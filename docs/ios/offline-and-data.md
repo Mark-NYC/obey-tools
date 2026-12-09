@@ -33,7 +33,16 @@ connection.
 4. **Mass-deletion guard.** An empty side (wiped browser, failed upload, empty account) never deletes the other side.
 5. **Accounts never mix.** Data synced with account A is never merged into account B on the same phone. Sync pauses with a notice instead.
 6. **Failures are harmless.** A failed upload leaves device data untouched and doesn't mark anything as synced. The next save, or coming back online, retries.
-7. **Sign-out and account deletion keep device data in the app.** Deletion detaches the device data from the deleted account. The website keeps its existing shared-computer behaviour: sign-out clears the browser, and the data stays safe in the account.
+   Uploads never delete the account copy first (Phase 1). Conversation Box
+   adds new and changed rows first, then removes only the exact old
+   versions this device last synced. Rows changed on another device are
+   never deleted. If the connection drops mid-save, the account holds old and
+   new rows, never fewer, and the next save finishes the job. Several rows for
+   one person resolve on read: the version changed elsewhere wins, and the
+   others go to Recovered from sync. Spiritual and discovery marks and green
+   lights work the same way, using their own last-synced copy
+   (`cbMarks-synced`). Tests: `app/tests/offline-first.mjs` section B11.
+7. **Sign-out and account deletion keep device data in the app.** Deletion detaches the device data from the deleted account. On the website, every sign-out removes every account-tied key from the browser (shared computers). That covers notes, sync copies, the recovery list and the Daily SOS and Navigators account copies. The data stays safe in the account. Anonymous use is unaffected, and you are warned before signing out with unsynced edits. Full key list: `docs/privacy-storage.md`.
 
 Commands of Christ and Stories of Hope progress keep their existing union merge
 (a checked step is never lost; un-checking on one device can come back from
@@ -60,7 +69,7 @@ are the website's existing ones, so behaviour matches the website exactly.
 | `conversations`, `submittedEvents`, `submittedGreenLights`, `user-name` | Conversation Box | **Yes**: names/notes about other people |
 | `churchAssessmentState`, `isChurch`, `churchGeneration`, `baptismCount` | Church Circle | Yes |
 | `command-*-progress(-steps)`, `hope-*-progress(-steps)`, `john-*-progress` | Studies | Low |
-| `obey-local-owner`, `conversations-synced`, `churchAssessment-synced`, `obey-sync-recovery`, `obey-pending-map-events` | Sync bookkeeping (new) | Contains copies of the above |
+| `obey-local-owner`, `conversations-synced`, `cbMarks-synced`, `churchAssessment-synced`, `obey-sync-recovery`, `obey-pending-map-events` | Sync bookkeeping (new) | Contains copies of the above |
 | `obeytools_lang`, `onboarding-*`, `*-hint-seen`, `loc-permission-seen`, `vp_*`, `band_device_id`, `obeyapp_reminder` | Preferences | No |
 | `obey-tools-auth` | Supabase session | Secret: **excluded** from backup and export |
 

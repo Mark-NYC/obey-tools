@@ -1,5 +1,7 @@
 # OBEY.TOOLS Privacy Policy (DRAFT)
 
+> **Superseded (December 9, 2026):** the published policy is `/privacy.html`. It was reconciled with the code in Phase 1 and is kept in step by `tests/privacy-policy.test.mjs`. This draft is historical.
+
 > **Draft for review, not published.** Written from what the code actually does
 > (November 2026, branch `claude/keen-heisenberg-czraan`). Items marked
 > **[CONFIRM]** need an answer from you. Have someone qualified review it

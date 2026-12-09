@@ -57,12 +57,20 @@ try{
    }
    if(label==='grow'){
     assert.equal(await page.locator('.hero h1').count(),1,'one hero headline')
-    assert.equal(await page.locator('.cards .card').count(),2,'two clear paths')
+    // Exactly the four daily practices, in order, each a visible, tappable card.
+    const cards=await page.locator('.cards .card').evaluateAll(els=>els.map(a=>({href:a.getAttribute('href'),title:a.querySelector('h3').innerText.trim()})))
+    assert.deepEqual(cards,[
+     {href:'/questions/',title:'QUESTIONS ABOUT FAITH'},
+     {href:'/navigators-bible-plan.html',title:'NAVIGATORS BIBLE PLAN'},
+     {href:'/daily-sos.html',title:'FOLLOWING JESUS’ WAY'},
+     {href:'/proverbs-daily.html',title:'PROVERBS FOR TODAY'}
+    ],'four daily practices')
+    for(const box of await page.locator('.cards .card').evaluateAll(els=>els.map(a=>{const r=a.getBoundingClientRect();return {w:r.width,h:r.height,x:r.x}})))
+     assert.ok(box.w>=200&&box.h>=44&&box.x>=0&&box.x+box.w<=width+1,'card fits and is tappable at '+width+'px: '+JSON.stringify(box))
     assert.equal(await page.locator('.card.sos h3').innerText(),'FOLLOWING JESUS’ WAY','study has its own name')
     assert.equal(await page.locator('.eyebrow').count(),0,'no repeated eyebrow labels')
-
-    assert.equal(await page.locator('a[href="/questions/"]').count(),1)
-    assert.equal(await page.locator('a[href="/daily-sos.html"]').count(),1)
+    for(const href of ['/questions/','/navigators-bible-plan.html','/daily-sos.html','/proverbs-daily.html'])
+     assert.equal(await page.locator('a[href="'+href+'"]').count(),1,'one link to '+href)
    }
    if(label==='sos'){
     const layout=await page.locator('.shell').evaluate(el=>({

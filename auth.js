@@ -3,6 +3,7 @@
 import { supabase } from './supabase.js'
 import { t } from './i18n.js'
 import { initAccountOverlay } from './account-overlay.js'
+import { clearAccountDeviceData, hasUnsyncedChanges } from './device-privacy.js'
 
 // Where email confirmation links land after Supabase verifies them.
 const EMAIL_REDIRECT = window.location.origin + '/index.html'
@@ -205,29 +206,17 @@ export async function resendConfirmation(email) {
     else       showAuthMessage(t('auth.confirm_email_sent', { email }), { type: 'success' })
 }
 
-// Everything on this device that names other people or ministry activity.
-// Signing out wipes it so a lost or seized phone shows nothing; signing back
-// in reloads it from Supabase. Kept: the user's own display name (not synced,
-// names no one else) and story progress (no names).
-const PRIVATE_DEVICE_KEYS = [
-    'conversations', 'submittedEvents', 'submittedGreenLights', 'firstOnMapChecked',
-    'churchAssessmentState', 'isChurch', 'churchGeneration', 'baptismCount',
-    // Sync bookkeeping (local-sync.js) must go with the data it describes, or
-    // a later sign-in would read "empty device" as "user deleted everything".
-    'conversations-synced', 'churchAssessment-synced', 'obey-local-owner'
-]
-
-export function clearDeviceData() {
-    // iOS app: the phone is the person's own, and "No account" is a promise —
-    // signing out never deletes what they saved on it. (Website keeps its
-    // shared-computer wipe.)
-    if (window.ObeyApp && window.ObeyApp.keepDeviceData) return
-    PRIVATE_DEVICE_KEYS.forEach(k => { try { localStorage.removeItem(k) } catch {} })
-}
+// What signing out removes from this browser lives in device-privacy.js, and
+// supabase.js applies it to every sign-out (this page's or any other).
+// Kept for pages that import it.
+export function clearDeviceData() { clearAccountDeviceData() }
 
 export async function authLogOut() {
-    // Wipe first: pages reload from device storage the moment sign-out fires.
-    clearDeviceData()
+    // Offline edits that have not reached the account would be removed with
+    // the rest of the device copy: ask first (website only).
+    const user = window._supabaseUser
+    if (!(window.ObeyApp && window.ObeyApp.keepDeviceData) && user && hasUnsyncedChanges(user.id) &&
+        !window.confirm(t('auth.unsynced_signout_confirm'))) return
     // 'local' signs this device out without a network call, so it works offline.
     const { error } = await supabase.auth.signOut({ scope: 'local' })
     if (error) showNotification(error.message)

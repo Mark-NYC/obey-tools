@@ -890,19 +890,50 @@ function saveConversations() {
         const PERSON_FIELDS = ['color', 'next_step', 'person_note', 'follow_up_date'];
         const samePerson = (a, b) => PERSON_FIELDS.every(f => (a[f] || null) === (b[f] || null));
 
+        // One account row per person, normalised so rows can be compared exactly.
+        const ROW_FIELDS = ['box_name', 'person_name', 'color', 'next_step', 'person_note', 'follow_up_date'];
+        const personRow = (box, p) => ({ box_name: box, person_name: p.name, color: p.color || null, next_step: p.next_step || null, person_note: p.person_note || null, follow_up_date: p.follow_up_date || null });
+        const normRow = (r) => Object.fromEntries(ROW_FIELDS.map(f => [f, r[f] || null]));
+        const rowKey = (r) => JSON.stringify(ROW_FIELDS.map(f => r[f] || null));
+        const rowPerson = (r) => ({ name: r.person_name, date: '', color: r.color || null, next_step: r.next_step || null, person_note: r.person_note || null, follow_up_date: r.follow_up_date || null });
+        function peopleRows(conv) {
+            const rows = [];
+            BOXES.forEach(box => ((conv && conv[box]) || []).forEach(p => rows.push(personRow(box, p))));
+            return rows;
+        }
+        const markEventRows = () => {
+            const rows = [];
+            ['spiritual', 'discovery'].forEach(type => submittedEvents[type].forEach(key => {
+                rows.push({ person_name: key.slice(0, -(type.length + 1)), event_type: type });
+            }));
+            return rows;
+        };
+        const markLightRows = () => {
+            const userName = localStorage.getItem('user-name') || 'Anonymous';
+            return submittedGreenLights.map(key => ({ person_name: key.startsWith(userName + '-') ? key.slice(userName.length + 1) : key }));
+        };
+
         // Read the account copy. Throws on any error (offline, server) so the
-        // caller keeps the device copy untouched.
-        async function fetchCloud(userId) {
+        // caller keeps the device copy untouched. A person can briefly have
+        // more than one row (an interrupted save, two devices saving at once);
+        // `pick` chooses which one this device sees, the rest stay recoverable.
+        async function fetchCloud(userId, pick) {
             const { data: people, error } = await window.supabase
                 .from('conversation_people')
                 .select('person_name, box_name, color, next_step, person_note, follow_up_date')
                 .eq('user_id', userId);
             if (error) throw error;
-            const conv = { casual: [], meaningful: [], spiritual: [], discovery: [] };
+            const groups = {};
             (people || []).forEach(row => {
-                if (conv[row.box_name] && !conv[row.box_name].some(p => p.name === row.person_name)) {
-                    conv[row.box_name].push({ name: row.person_name, date: '', color: row.color, next_step: row.next_step || null, person_note: row.person_note || null, follow_up_date: row.follow_up_date || null });
-                }
+                if (!BOXES.includes(row.box_name)) return;
+                const key = row.box_name + SEP + row.person_name;
+                const list = groups[key] || (groups[key] = []);
+                if (!list.some(r => rowKey(r) === rowKey(row))) list.push(normRow(row));
+            });
+            const map = {};
+            Object.entries(groups).forEach(([key, rows]) => {
+                const row = rows.length > 1 && pick ? pick(key, rows) : rows[0];
+                map[key] = rowPerson(row);
             });
             const { data: events, error: evErr } = await window.supabase
                 .from('submitted_events').select('person_name, event_type').eq('user_id', userId);
@@ -912,7 +943,7 @@ function saveConversations() {
             if (glErr) throw glErr;
             const userName = localStorage.getItem('user-name') || 'Anonymous';
             return {
-                people: conv,
+                people: unflattenPeople(map),
                 events: (events || []).map(r => ({ type: r.event_type, key: r.person_name + '-' + r.event_type })),
                 greenLights: (greenLights || []).map(r => `${userName}-${r.person_name}`)
             };
@@ -940,11 +971,27 @@ function saveConversations() {
             }
             _reconciling = true;
             try {
-                let cloud;
-                try { cloud = await fetchCloud(user.id); }
-                catch (err) { console.warn('Sync postponed (device copy kept):', err && err.message); return; }
-
                 const base = ObeySync.base('conversations', user.id);
+                const baseMap = base ? flattenPeople(base) : {};
+                const localMap = flattenPeople(conversations);
+                // Several account rows for one person: prefer the one changed
+                // elsewhere (not this device's last-synced version), then the one
+                // matching this device; keep every other version recoverable.
+                const extra = [];
+                const pick = (key, rows) => {
+                    const same = (r, p) => p && samePerson(rowPerson(r), p);
+                    const changed = rows.filter(r => !same(r, baseMap[key]));
+                    const pool = changed.length ? changed : rows;
+                    const chosen = pool.find(r => same(r, localMap[key])) || pool[0];
+                    rows.forEach(r => { if (r !== chosen && !same(r, baseMap[key]) && !samePerson(rowPerson(r), rowPerson(chosen))) extra.push({ key, record: rowPerson(r) }); });
+                    return chosen;
+                };
+                let cloud;
+                try { cloud = await fetchCloud(user.id, pick); }
+                catch (err) { console.warn('Sync postponed (device copy kept):', err && err.message); return; }
+                extra.forEach(x => ObeySync.keep('conversation-box', x.key.split(SEP).reverse().join(' · '), x.record,
+                    'Your account had more than one version. This one was saved here.'));
+
                 const r = ObeySync.mergeKeyed(flattenPeople(conversations), flattenPeople(cloud.people),
                                               base ? flattenPeople(base) : null, samePerson);
                 r.conflicts.forEach(c => ObeySync.keep('conversation-box', c.key.split(SEP).reverse().join(' · '), c.other,
@@ -971,34 +1018,90 @@ function saveConversations() {
             if (_reconciledUserId === user.id) saveToSupabase();
         }
 
-        // Replace the account copy with this device's (already merged) copy.
+        // Bring the account copy in line with this device's (already merged)
+        // copy WITHOUT ever bulk-deleting: rows are added first, then only the
+        // exact versions this device last synced and has since changed or
+        // removed are deleted. A row changed on another device is never
+        // deleted here (the next merge handles it). If the connection drops
+        // part-way, the account holds old + new rows, never fewer; the last-
+        // synced state is not advanced, so the next save finishes the job.
         // Returns true only if every write succeeded.
-        async function pushToCloud(userId) {
+        async function pushToCloud(userId, snapshot, marks) {
             const check = (res) => { if (res && res.error) throw res.error; return res; };
+            // Filter matching one stored version of a row. A long text value
+            // (a long note) would not fit in a request URL, so it is matched
+            // by a prefix and suffix, grown until no row that must stay
+            // matches. Returns the filter plus any rows to keep that it still
+            // matches (only possible for versions differing deep inside a very
+            // long note); the caller puts those straight back.
+            const LONG = 300, WILD = /[%_*\\]/, MAX_URL = 6000;
+            const fits = (r, row, longs) => Object.entries(row).every(([c, v]) => {
+                const x = r[c] || null;
+                if (!longs[c]) return x === v;
+                const [pre, suf] = longs[c];
+                return typeof x === 'string' && x.length >= pre.length + suf.length && x.startsWith(pre) && x.endsWith(suf);
+            });
+            const cut = (v, n) => {
+                let pre = v.slice(0, n); const a = pre.search(WILD); if (a >= 0) pre = pre.slice(0, a);
+                let suf = v.slice(-n); for (let i = suf.length - 1; i >= 0; i--) if (WILD.test(suf[i])) { suf = suf.slice(i + 1); break; }
+                return [pre, suf];
+            };
+            function exact(q, row, keep) {
+                const longs = {};
+                for (const [c, v] of Object.entries(row)) {
+                    if (typeof v !== 'string' || v.length <= LONG) continue;
+                    for (let n = 40; ; n *= 2) {
+                        const half = Math.floor(v.length / 2);
+                        const next = cut(v, Math.min(n, half));
+                        if (longs[c] && encodeURIComponent(next.join('')).length > MAX_URL) break;
+                        longs[c] = next;
+                        if (!keep.some(r => fits(r, row, longs)) || n >= half) break;
+                    }
+                }
+                Object.entries(row).forEach(([c, v]) => {
+                    q = v === null ? q.is(c, null) : longs[c] ? q.like(c, longs[c][0] + '%' + longs[c][1]) : q.eq(c, v);
+                });
+                return { q, restore: keep.filter(r => fits(r, row, longs)) };
+            }
+            async function deltaPush(table, cols, desired, base, idCols) {
+                const { data: cloud, error } = await window.supabase.from(table).select(cols.join(', ')).eq('user_id', userId);
+                if (error) throw error;
+                const key = (r) => JSON.stringify(cols.map(c => r[c] || null));
+                const norm = (r) => Object.fromEntries(cols.map(c => [c, r[c] || null]));
+                const have = new Set((cloud || []).map(key));
+                const want = new Set(desired.map(key));
+                const old = new Set((base || []).map(key));
+                // A row this device did not change, whose person now has a
+                // different row in the account, was changed on another device:
+                // leave that version alone (the next merge decides).
+                const id = (r) => JSON.stringify((idCols || cols).map(c => r[c] || null));
+                const haveIds = new Set((cloud || []).map(id));
+                const adds = []; const seen = new Set();
+                desired.forEach(r => {
+                    const k = key(r);
+                    if (have.has(k) || seen.has(k) || (old.has(k) && haveIds.has(id(r)))) return;
+                    seen.add(k); adds.push({ user_id: userId, ...norm(r) });
+                });
+                if (adds.length) check(await window.supabase.from(table).insert(adds));
+                const gone = new Set();
+                for (const r of (cloud || [])) {
+                    const k = key(r);
+                    if (want.has(k) || !old.has(k) || gone.has(k)) continue;
+                    gone.add(k);
+                    const keep = (cloud || []).filter(x => key(x) !== k).map(norm).concat(adds.map(norm));
+                    const { q, restore } = exact(window.supabase.from(table).delete().eq('user_id', userId), norm(r), keep);
+                    check(await q);
+                    const back = [...new Map(restore.map(x => [key(x), x])).values()].map(x => ({ user_id: userId, ...x }));
+                    if (back.length) check(await window.supabase.from(table).insert(back));
+                }
+            }
             try {
                 await window.supabase.from('profiles').upsert({ id: userId }, { onConflict: 'id', ignoreDuplicates: true });
-
-                const peopleRows = [];
-                BOXES.forEach(box => (conversations[box] || []).forEach(p => {
-                    peopleRows.push({ user_id: userId, person_name: p.name, box_name: box, color: p.color || null, next_step: p.next_step || null, person_note: p.person_note || null, follow_up_date: p.follow_up_date || null });
-                }));
-                check(await window.supabase.from('conversation_people').delete().eq('user_id', userId));
-                if (peopleRows.length > 0) check(await window.supabase.from('conversation_people').insert(peopleRows));
-
-                const eventRows = [];
-                ['spiritual', 'discovery'].forEach(type => submittedEvents[type].forEach(key => {
-                    eventRows.push({ user_id: userId, person_name: key.slice(0, -(type.length + 1)), event_type: type });
-                }));
-                check(await window.supabase.from('submitted_events').delete().eq('user_id', userId));
-                if (eventRows.length > 0) check(await window.supabase.from('submitted_events').insert(eventRows));
-
-                const userName = localStorage.getItem('user-name') || 'Anonymous';
-                const glRows = submittedGreenLights.map(key => ({
-                    user_id: userId,
-                    person_name: key.startsWith(userName + '-') ? key.slice(userName.length + 1) : key
-                }));
-                check(await window.supabase.from('submitted_green_lights').delete().eq('user_id', userId));
-                if (glRows.length > 0) check(await window.supabase.from('submitted_green_lights').insert(glRows));
+                const base = ObeySync.base('conversations', userId);
+                const oldMarks = ObeySync.base('cbMarks', userId);
+                await deltaPush('conversation_people', ROW_FIELDS, peopleRows(snapshot), base ? peopleRows(base) : null, ['box_name', 'person_name']);
+                await deltaPush('submitted_events', ['person_name', 'event_type'], marks.events, oldMarks && oldMarks.events);
+                await deltaPush('submitted_green_lights', ['person_name'], marks.lights, oldMarks && oldMarks.lights);
                 return true;
             } catch (err) {
                 // Device copy is intact; the next save or reconnect retries.
@@ -1018,7 +1121,12 @@ function saveConversations() {
             _saving = true;
             _savePending = false;
             try {
-                if (await pushToCloud(user.id)) ObeySync.setBase('conversations', user.id, conversations);
+                const snapshot = JSON.parse(JSON.stringify(conversations));
+                const marks = { events: markEventRows(), lights: markLightRows() };
+                if (await pushToCloud(user.id, snapshot, marks)) {
+                    ObeySync.setBase('conversations', user.id, snapshot);
+                    ObeySync.setBase('cbMarks', user.id, marks);
+                }
             } finally {
                 _saving = false;
                 if (_savePending) saveToSupabase();

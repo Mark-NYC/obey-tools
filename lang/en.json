@@ -19,7 +19,8 @@
     "reset_email_sent": "Password reset email sent to {email} — check your inbox and spam folder.",
     "forgot_password": "Forgot password?",
     "invalid_link": "This sign-in link is invalid or expired. Request a new one.",
-    "signin_failed": "Sign-in failed. Please try again."
+    "signin_failed": "Sign-in failed. Please try again.",
+    "unsynced_signout_confirm": "Some changes on this browser haven't reached your account yet. Signing out removes them from this browser. Sign out anyway?"
   },
   "nav": {
     "home": "Home",

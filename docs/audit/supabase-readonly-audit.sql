@@ -1,0 +1,99 @@
+-- OBEY.TOOLS: read-only Supabase security audit (Phase 1).
+-- SAFE: every statement is a SELECT on catalog views. Nothing is written.
+-- Run in the Supabase SQL editor (project mjiswwujcsmayuytoaul) and save the
+-- results next to docs/audit/supabase-security-audit.md. Wrapped in a
+-- read-only transaction, so any accidental write fails.
+begin transaction read only;
+
+-- 1. Every public table: RLS enabled? forced? Table with RLS off = exposed.
+select c.relname as table, c.relrowsecurity as rls_enabled, c.relforcerowsecurity as rls_forced,
+       (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname) as policies
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+ where n.nspname = 'public' and c.relkind in ('r', 'p')
+ order by c.relrowsecurity, c.relname;
+
+-- 2. All policies (compare with supabase/migrations/*). Pay attention to:
+--    profiles (role), leader_invites, networks/network_members, mawl_*,
+--    checklist_*, church_assessments (leader read), conversation_people,
+--    conversation_events, map_*, live_sessions, band_data.
+select tablename, policyname, permissive, roles, cmd, qual, with_check
+  from pg_policies where schemaname = 'public' order by tablename, cmd, policyname;
+
+-- 3. Table privileges for anon / authenticated (RLS still applies, but
+--    anon INSERT/UPDATE/DELETE on any table deserves a reason).
+select table_name, grantee, string_agg(privilege_type, ', ' order by privilege_type) as privileges
+  from information_schema.role_table_grants
+ where table_schema = 'public' and grantee in ('anon', 'authenticated', 'public')
+ group by table_name, grantee order by table_name, grantee;
+
+-- 4. Functions: SECURITY DEFINER, search_path, who may EXECUTE.
+--    Flag: definer without search_path; anything executable by anon that
+--    writes or reveals user data (band_apply, get_leader_id_by_email, ...).
+select p.proname, pg_get_function_identity_arguments(p.oid) as args,
+       p.prosecdef as security_definer, p.proconfig as config,
+       has_function_privilege('anon', p.oid, 'execute') as anon_exec,
+       has_function_privilege('authenticated', p.oid, 'execute') as auth_exec,
+       pg_get_function_result(p.oid) as returns
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname in ('public', 'circles_private')
+ order by anon_exec desc, p.prosecdef desc, p.proname;
+
+-- 5. Bodies of the functions the audit could not see in the repo.
+select p.proname, pg_get_functiondef(p.oid)
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname = 'public'
+   and p.proname in ('delete_my_account', 'redeem_leader_invite', 'get_leader_id_by_email',
+                     'handle_new_user', 'band_apply');
+
+-- 6. Column list of tables without a schema in the repo.
+select table_name, column_name, data_type, is_nullable, column_default
+  from information_schema.columns
+ where table_schema = 'public'
+   and table_name in ('profiles', 'leader_invites', 'networks', 'network_members', 'mawl_checklists',
+                      'mawl_progress', 'checklist_collaborators', 'checklist_item_progress',
+                      'network_checklist_items', 'network_checklist_sections', 'command_progress',
+                      'conversation_people', 'submitted_events', 'submitted_green_lights')
+ order by table_name, ordinal_position;
+
+-- 7. Foreign keys to auth.users and their delete rule. RESTRICT / NO ACTION
+--    blocks account deletion unless delete_my_account clears the rows first
+--    (follow_circles.owner_id is RESTRICT in the repo: finding DEL-1).
+select con.conrelid::regclass as table, a.attname as column,
+       case con.confdeltype when 'a' then 'NO ACTION' when 'r' then 'RESTRICT' when 'c' then 'CASCADE'
+            when 'n' then 'SET NULL' when 'd' then 'SET DEFAULT' end as on_delete
+  from pg_constraint con
+  join pg_attribute a on a.attrelid = con.conrelid and a.attnum = any (con.conkey)
+ where con.contype = 'f' and con.confrelid = 'auth.users'::regclass
+ order by on_delete, 1;
+
+-- 8. Triggers on auth.users and public tables (role guards, new-user hooks).
+select event_object_schema, event_object_table, trigger_name, action_timing, event_manipulation, action_statement
+  from information_schema.triggers
+ where event_object_schema in ('auth', 'public') order by 1, 2, 3;
+
+-- 9. Views: security_invoker off means the view runs with its owner's rights
+--    and bypasses RLS of the tables it reads.
+select c.relname as view, coalesce(c.reloptions::text, '') as options,
+       has_table_privilege('anon', c.oid, 'select') as anon_select
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+ where n.nspname = 'public' and c.relkind in ('v', 'm') order by 1;
+
+-- 10. Storage buckets and storage policies.
+select id, name, public, file_size_limit, allowed_mime_types from storage.buckets order by name;
+select policyname, roles, cmd, qual, with_check from pg_policies where schemaname = 'storage' order by policyname;
+
+-- 11. Who holds elevated roles (counts only, no personal data).
+select role, count(*) from public.profiles group by role order by role;
+
+-- 12. Data integrity for the proposed migration 01 (counts only).
+select 'conversation_people exact duplicates' as check,
+       count(*) - count(distinct (user_id, box_name, person_name, color, next_step, person_note, follow_up_date)) as n
+  from public.conversation_people
+union all
+select 'submitted_events duplicates', count(*) - count(distinct (user_id, person_name, event_type)) from public.submitted_events
+union all
+select 'submitted_green_lights duplicates', count(*) - count(distinct (user_id, person_name)) from public.submitted_green_lights
+union all
+select 'circle owners (accounts whose deletion DEL-1 blocks)', count(distinct owner_id) from public.follow_circles;
+
+rollback;

@@ -21,9 +21,14 @@ let _lang = LANGS.has(requested) ? requested : LANGS.has(saved) ? saved : DEFAUL
 if (LANGS.has(requested)) { try { localStorage.setItem(LANG_KEY, _lang) } catch {} }
 let _strings = {}
 let _textKeys = {}
-document.documentElement.lang = _lang
-document.documentElement.dir = RTL_LANGS.has(_lang) ? 'rtl' : 'ltr'
-if (_lang === 'ur') {
+// A page whose content is not translated yet declares
+// <html data-content-lang="en">: messages from shared scripts still follow the
+// chosen language, but the page keeps its own language and direction, so
+// English text is never laid out right-to-left. See docs/translation-gaps.md.
+const _pageLang = document.documentElement.dataset.contentLang || _lang
+document.documentElement.lang = _pageLang
+document.documentElement.dir = RTL_LANGS.has(_pageLang) ? 'rtl' : 'ltr'
+if (_pageLang === 'ur') {
     const css = document.createElement('link')
     css.rel = 'stylesheet'
     css.href = '/urdu.css'
@@ -110,8 +115,8 @@ export function applyTranslations(root = document) {
         const val = t(key)
         if (val !== key) el.setAttribute(attr, val)
     })
-    document.documentElement.lang = _lang
-    document.documentElement.dir = RTL_LANGS.has(_lang) ? 'rtl' : 'ltr'
+    document.documentElement.lang = _pageLang
+    document.documentElement.dir = RTL_LANGS.has(_pageLang) ? 'rtl' : 'ltr'
 }
 
 // ── Initialisation ──────────────────────────────────────────────────────────
@@ -125,7 +130,7 @@ async function _init() {
             if (res.ok) _merge(_strings, await res.json())
         } catch {}
     }
-    if (_lang === 'ur') {
+    if (_pageLang === 'ur') {
         try { _textKeys = await (await fetch('/lang/ur-text-index.json')).json() } catch {}
     }
     // Re-expose with loaded strings
@@ -133,13 +138,13 @@ async function _init() {
     window.i18n.raw = raw
     applyTranslations()
     document.querySelectorAll('select[onchange*="i18n.setLang"]').forEach(select => { select.value = _lang })
-    if (_lang === 'ur') {
+    if (_pageLang === 'ur') {
         const { localizeUrduPage } = await import('/urdu.js')
         await localizeUrduPage()
     }
     // Only explicit translation markers in newly inserted UI are processed.
     // Text changes and user-entered data are deliberately not observed.
-    if (_lang === 'ur') new MutationObserver(records => {
+    if (_pageLang === 'ur') new MutationObserver(records => {
         for (const record of records) for (const node of record.addedNodes) {
             if (node.nodeType === 1) applyTranslations(node)
         }

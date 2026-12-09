@@ -23,7 +23,7 @@ for(const {ref} of refs){const [,book,ch,first,last]=/^([A-Z]{3}) (\d+):(\d+)-(\
 console.log(`PASS dictionary: ${Object.keys(e).length} values, placeholders, ${refs.length} embedded passages, exact presentation highlights`);
 const MIME={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.ttf':'font/ttf','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg'};
 const server=http.createServer((req,res)=>{let file=path.join(ROOT,decodeURIComponent(new URL(req.url,'http://local').pathname));if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');if(!fs.existsSync(file)&&fs.existsSync(file+'.html'))file+='.html';if(!file.startsWith(ROOT)||!fs.existsSync(file)){res.writeHead(404);res.end();return;}res.writeHead(200,{'Content-Type':(path.basename(file)==='uco'?'text/html':MIME[path.extname(file)])||'application/octet-stream'});fs.createReadStream(file).pipe(res);});
-const stub=`export function createClient(){const query=new Proxy(function(){},{get(t,k){if(k==='then')return resolve=>Promise.resolve(resolve({data:[],error:null}));if(k==='single'||k==='maybeSingle')return ()=>Promise.resolve({data:{data:{cities:[]}},error:null});return ()=>query;}});return {auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from:()=>query,rpc:async()=>({data:[],error:null}),channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}}}`;
+const stub=`export function createClient(){const query=new Proxy(function(){},{get(t,k){if(k==='then')return resolve=>Promise.resolve(resolve({data:[],error:null}));if(k==='single'||k==='maybeSingle')return ()=>Promise.resolve({data:{data:{cities:[]}},error:null});return ()=>query;}});return {auth:{getSession:async()=>({data:{session:null}}),getUser:async()=>({data:{user:null},error:null}),signOut:async()=>({error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from:()=>query,rpc:async()=>({data:[],error:null}),channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}}}`;
 (async()=>{
  await new Promise(r=>server.listen(8098,'127.0.0.1',r));
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
@@ -33,10 +33,21 @@ const stub=`export function createClient(){const query=new Proxy(function(){},{g
   const page=await context.newPage();let errors=[];page.on('pageerror',err=>errors.push(err.message));
   const pages=[...fs.readdirSync(ROOT).filter(x=>x.endsWith('.html')&&!x.startsWith('google')), 'bible-study/index.html', 'uco'].filter(file=>!fs.readFileSync(path.join(ROOT,file),'utf8').includes('http-equiv="refresh"'));
   const failures=[];
+  // Pages whose content is not translated yet (docs/translation-gaps.md). They
+  // must still initialise i18n and keep the chosen language, but lay out their
+  // English content left-to-right. Adding a page here is a reviewed decision:
+  // any other page that opts out fails this test.
+  const ENGLISH_ONLY=['daily-sos.html','follow-circles.html','follow-daily-confirm.html','follow-daily-manage.html','navigators-bible-plan.html','proverbs-daily.html','privacy.html','support.html'];
+  const optedOut=pages.filter(file=>/<html[^>]*data-content-lang="en"/.test(fs.readFileSync(path.join(ROOT,file),'utf8')));
+  assert.deepEqual(optedOut.sort(),[...ENGLISH_ONLY].sort(),'Only the reviewed English-only pages may opt out of Urdu layout');
   for(const file of pages){errors=[];await page.goto('http://127.0.0.1:8098/'+file+'?lang=ur',{waitUntil:'domcontentloaded'});try{await page.waitForFunction(()=>window.i18n?.isReady,{timeout:8000});}catch{failures.push({file,error:'i18n not ready',errors});continue;}
    const check=await page.evaluate(()=>({lang:document.documentElement.lang,dir:document.documentElement.dir,overflow:document.documentElement.scrollWidth>innerWidth+2,englishBible:document.querySelector('.bible-text')?.textContent.includes('Christian Standard Bible'),font:document.fonts.check('16px "Obey Urdu"')}));
    await page.evaluate(()=>document.fonts.ready);
-   if(check.lang!=='ur'||check.dir!=='rtl'||check.englishBible||errors.length)failures.push({file,...check,errors});
+   if(ENGLISH_ONLY.includes(file)){
+    const chosen=await page.evaluate(()=>window.i18n.getLang());
+    if(check.lang!=='en'||check.dir!=='ltr'||chosen!=='ur'||errors.length)failures.push({file,...check,chosen,errors});
+   }
+   else if(check.lang!=='ur'||check.dir!=='rtl'||check.englishBible||errors.length)failures.push({file,...check,errors});
    assert.equal(check.overflow,false,file+' must fit mobile width');
    if(process.env.I18N_AUDIT){const ascii=await page.evaluate(()=>{const found=[];const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const n=walker.currentNode,p=n.parentElement;if(!p||p.closest('script,style,option,select,.bible-attribution,[data-no-translate]')||!p.getClientRects().length)continue;const value=n.textContent.trim();if(/[A-Za-z]{3}/.test(value))found.push(value);}return [...new Set(found)];});if(ascii.length)console.log('TEXT REVIEW',file,JSON.stringify(ascii));}
 

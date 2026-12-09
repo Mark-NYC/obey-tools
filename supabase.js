@@ -1,6 +1,7 @@
 // Pinned version: an unpinned @2 import silently upgrades on every CDN refresh,
 // which can change auth behavior (e.g. default flow type) under our users.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.6/+esm'
+import { clearAccountDeviceData } from './device-privacy.js'
 
 const SUPABASE_URL = 'https://mjiswwujcsmayuytoaul.supabase.co'
 const SUPABASE_ANON_KEY = 'sb_publishable_aeoSNC04TluHCUKD34W3rg_xJ5QcmKW'
@@ -18,3 +19,20 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         flowType: 'implicit',
     }
 })
+
+// Every sign-out, from any page, removes this account's data from the browser
+// (device-privacy.js). It runs before the session ends, so pages that reload on
+// SIGNED_OUT find nothing, and again afterwards, because some pages (Daily SOS,
+// Navigators) save the signed-in copy while they handle SIGNED_OUT.
+// The iOS app keeps device data; clearAccountDeviceData() is a no-op there.
+if (supabase.auth && typeof supabase.auth.signOut === 'function') {
+    const signOut = supabase.auth.signOut.bind(supabase.auth)
+    supabase.auth.signOut = async function (options) {
+        clearAccountDeviceData()
+        try {
+            return await signOut(options)
+        } finally {
+            clearAccountDeviceData()
+        }
+    }
+}

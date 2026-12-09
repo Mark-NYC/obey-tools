@@ -35,7 +35,11 @@ const EXCLUDE = new Set([
   'CNAME', 'church-assessment-supabase-prompt.txt', 'google4e6ae98eb033b6e5.html',
   // Unlinked developer test pages for live facilitation.
   'hope-for-the-rejected-live-test.html', 'live-join-test.html',
+  // Ministry report with personal giving links (website only, App Store 3.2.1 / 3.1.1).
+  '2026-report',
 ])
+// Nested paths kept off the app for the same reason.
+const EXCLUDE_PATHS = ['assets/images/2026-report']
 
 const log = (...a) => console.log('[build-web]', ...a)
 
@@ -46,6 +50,7 @@ for (const entry of fs.readdirSync(SITE)) {
   if (EXCLUDE.has(entry) || entry.endsWith('.md')) continue
   fs.cpSync(path.join(SITE, entry), path.join(WWW, entry), { recursive: true })
 }
+for (const p of EXCLUDE_PATHS) fs.rmSync(path.join(WWW, p), { recursive: true, force: true })
 
 // ── 2. Vendor CDN dependencies ────────────────────────────────────────────
 const VENDOR = path.join(WWW, 'vendor')

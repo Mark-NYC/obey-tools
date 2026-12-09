@@ -34,7 +34,11 @@ const STUB = fs.readFileSync(path.join(APP, 'tests/mock-supabase.mjs'), 'utf8')
 
 // ── Mock cloud ─────────────────────────────────────────────────────────────
 let db = {}
-const cloud = { offline: false, failWrites: false }
+const cloud = { offline: false, failWrites: false, writesLeft: Infinity, ops: [] }
+// SQL LIKE as PostgREST applies it: % and * match any run, _ one character.
+const likeMatch = (val, pat) => typeof val === 'string' &&
+  new RegExp('^' + pat.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[%*]/g, '[\\s\\S]*').replace(/_/g, '[\\s\\S]') + '$').test(val)
+const BULK_GUARDED = new Set(['conversation_people', 'submitted_events', 'submitted_green_lights'])
 function exec(q) {
   if (q.rpc) {
     if (q.rpc === 'delete_my_account') {
@@ -45,12 +49,17 @@ function exec(q) {
     return { data: [], error: null }
   }
   const rows = (db[q.table] ||= [])
-  const match = (r) => q.filters.every(([c, v]) => r[c] === v)
+  const match = (r) => q.filters.every(([c, v, op]) => op === 'in' ? v.includes(r[c]) : op === 'is' ? (v === null ? r[c] == null : r[c] === v) : op === 'like' ? likeMatch(r[c], v) : r[c] === v)
   if (q.op === 'select') {
     const out = rows.filter(match).map((r) => ({ ...r }))
     return { data: q.single ? out[0] || null : out, error: null }
   }
   if (cloud.failWrites) return { data: null, error: { message: 'mock: write rejected' } }
+  // writesLeft simulates a connection dropping part-way through a save.
+  if (cloud.writesLeft <= 0) return { data: null, error: { message: 'mock: connection lost' } }
+  cloud.writesLeft--
+  cloud.ops.push(q.table + ':' + q.op + (q.op === 'delete' && q.filters.length <= 1 ? ':ALL' : ''))
+  if (q.op === 'delete') cloud.maxFilter = Math.max(cloud.maxFilter || 0, JSON.stringify(q.filters).length)
   if (q.op === 'insert') { const arr = [].concat(q.payload).map((r) => ({ id: Math.random().toString(36).slice(2), ...r })); rows.push(...arr); return { data: q.single ? arr[0] : arr, error: null } }
   if (q.op === 'upsert') {
     const keys = ((q.opts && q.opts.onConflict) || 'id').split(',')
@@ -61,7 +70,14 @@ function exec(q) {
     return { data: null, error: null }
   }
   if (q.op === 'update') { rows.filter(match).forEach((r) => Object.assign(r, q.payload)); return { data: null, error: null } }
-  if (q.op === 'delete') { db[q.table] = rows.filter((r) => !match(r)); return { data: null, error: null } }
+  if (q.op === 'delete') {
+    // Same rule as supabase/proposed/03_block_bulk_delete.sql: a signed-in
+    // client may not delete rows of more than one person in one request.
+    const hit = rows.filter(match)
+    if (BULK_GUARDED.has(q.table) && q.uid && new Set(hit.map((r) => r.user_id + '|' + r.person_name)).size > 1)
+      return { data: null, error: { message: 'mock: bulk delete refused (03_block_bulk_delete)' } }
+    db[q.table] = rows.filter((r) => !match(r)); return { data: null, error: null }
+  }
   return { data: null, error: { message: 'mock: unsupported' } }
 }
 
@@ -116,7 +132,9 @@ async function device({ base = APPURL, offline = false } = {}) {
   })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => page.__errors.push(e.message)); page.__errors = []
-  page.on('dialog', (d) => d.accept())
+  // Dialogs are accepted unless a test sets page.__dialog = 'dismiss'; messages are recorded.
+  page.__dialogs = []; page.__dialog = 'accept'
+  page.on('dialog', (d) => { page.__dialogs.push(d.message()); page.__dialog === 'dismiss' ? d.dismiss() : d.accept() })
   ctx.page = page
   ctx.setAirplane = async (on) => {
     ctx.__offline = on
@@ -342,6 +360,116 @@ const cloudPeople = (uid) => (db.conversation_people || []).filter((r) => r.user
   await d.close()
 }
 
+{
+  // B11. Conversation Box sync never bulk-deletes the account copy.
+  db = { conversation_people: [
+    { user_id: 'user-dee', person_name: 'Ada', box_name: 'casual', color: null, next_step: null, person_note: 'v1', follow_up_date: null },
+    { user_id: 'user-dee', person_name: 'Bo', box_name: 'meaningful', color: null, next_step: null, person_note: null, follow_up_date: null },
+  ] }
+  cloud.ops = []; cloud.writesLeft = Infinity
+  const d = await device(); const page = d.page
+  await open(page, APPURL + '/conversation-box.html'); await dismissOnboarding(page)
+  await signIn(page, 'dee@example.org')
+  await open(page, APPURL + '/conversation-box.html'); await page.waitForTimeout(900)
+  const rows = () => cloudPeople('user-dee').map((r) => `${r.person_name}:${r.person_note || ''}`).sort().join(',')
+  const edit = (fn, arg) => page.evaluate(([f, a]) => { new Function('a', f)(a); saveConversations() }, [fn.toString().replace(/^[^{]*{|}$/g, ''), arg])
+  await cbAdd(page, 'Cy'); await page.waitForTimeout(700)
+  check(rows() === 'Ada:v1,Bo:,Cy:', 'delta sync: new person added, existing rows untouched', rows())
+  check(!cloud.ops.some((o) => o.endsWith(':ALL')), 'delta sync: no delete-everything request is ever sent', cloud.ops)
+
+  // Edit replaces only that person's row.
+  await edit(() => { conversations.casual.find((p) => p.name === 'Ada').person_note = 'v2' }); await page.waitForTimeout(700)
+  check(rows() === 'Ada:v2,Bo:,Cy:', 'delta sync: an edit replaces just that row (no duplicate)', rows())
+
+  // Connection drops after the insert, before the old row is removed.
+  cloud.writesLeft = 2   // profile upsert + the insert; the delete then fails
+  const baseBefore = JSON.stringify(await ls(page, 'conversations-synced'))
+  await edit(() => { conversations.casual.find((p) => p.name === 'Ada').person_note = 'v3' }); await page.waitForTimeout(700)
+  check(rows() === 'Ada:v2,Ada:v3,Bo:,Cy:', 'interrupted save: account keeps old + new rows, nobody lost', rows())
+  check(JSON.stringify(await ls(page, 'conversations-synced')) === baseBefore, 'interrupted save: last-synced state not advanced')
+  cloud.writesLeft = 0
+  await edit(() => { conversations.meaningful.find((p) => p.name === 'Bo').person_note = 'x' }); await page.waitForTimeout(700)
+  check(rows() === 'Ada:v2,Ada:v3,Bo:,Cy:', 'failed save (no writes accepted): account unchanged', rows())
+  cloud.writesLeft = Infinity
+  await edit(() => {}); await page.waitForTimeout(800)
+  check(rows() === 'Ada:v3,Bo:x,Cy:', 'next save after failures: finishes the job, leftovers removed, no duplicates', rows())
+
+  // Reading an account copy with two versions of one person (another device saved meanwhile).
+  db.conversation_people.push({ user_id: 'user-dee', person_name: 'Ada', box_name: 'casual', color: null, next_step: null, person_note: 'laptop', follow_up_date: null })
+  await open(page, APPURL + '/conversation-box.html'); await page.waitForTimeout(1000)
+  let conv = await cbPeople(page)
+  check(conv.casual.filter((p) => p.name === 'Ada').length === 1 && conv.casual.find((p) => p.name === 'Ada').person_note === 'laptop', 'duplicate rows: shown once, the version changed on the other device wins', conv.casual)
+  check(rows() === 'Ada:laptop,Bo:x,Cy:', 'duplicate rows: account cleaned up to one row per person', rows())
+
+  // Two devices, same session: a change made elsewhere is never deleted by this device's save.
+  db.conversation_people.find((r) => r.person_name === 'Bo').person_note = 'tablet'
+  await cbAdd(page, 'Dov'); await page.waitForTimeout(800)
+  check(rows() === 'Ada:laptop,Bo:tablet,Cy:,Dov:', 'two devices: other device’s edit survives this device’s save', rows())
+  await open(page, APPURL + '/conversation-box.html'); await page.waitForTimeout(1000)
+  conv = await cbPeople(page)
+  check(conv.meaningful.find((p) => p.name === 'Bo')?.person_note === 'tablet' && rows() === 'Ada:laptop,Bo:tablet,Cy:,Dov:', 'two devices: next open brings that edit here', rows())
+
+  // Removing a person removes only that person.
+  await edit(() => { conversations.casual = conversations.casual.filter((p) => p.name !== 'Cy') }); await page.waitForTimeout(800)
+  check(rows() === 'Ada:laptop,Bo:tablet,Dov:', 'removing a person deletes just that row', rows())
+
+  // Marks (spiritual/discovery events): add, remove, and keep marks made elsewhere.
+  await page.evaluate(() => { submittedEvents.spiritual.add('Ada-spiritual'); saveConversations() }); await page.waitForTimeout(700)
+  const evs = () => (db.submitted_events || []).filter((r) => r.user_id === 'user-dee').map((r) => r.person_name + '-' + r.event_type).sort().join(',')
+  check(evs() === 'Ada-spiritual', 'marks: new mark synced', evs())
+  db.submitted_events.push({ user_id: 'user-dee', person_name: 'Bo', event_type: 'discovery' })
+  await page.evaluate(() => { submittedEvents.spiritual.delete('Ada-spiritual'); saveConversations() }); await page.waitForTimeout(700)
+  check(evs() === 'Bo-discovery', 'marks: removal synced; a mark made on another device is kept', evs())
+
+  // Long notes: the delete must not put the whole note in the request URL,
+  // and must never remove the version being kept.
+  const adaRows = () => cloudPeople('user-dee').filter((r) => r.person_name === 'Ada').map((r) => r.person_note)
+  const setAda = (note) => edit(function () { conversations.casual.find((p) => p.name === 'Ada').person_note = a }, note)
+  const long1 = 'Prayed together after work. '.repeat(90)
+  const long2 = long1 + 'Follow up Sunday.'
+  const long3 = long2.slice(0, 800) + 'X' + long2.slice(801)
+  cloud.maxFilter = 0
+  await setAda(long1); await page.waitForTimeout(700)
+  await setAda(long2); await page.waitForTimeout(700)
+  check(adaRows().length === 1 && adaRows()[0] === long2, 'long note edited (appended): one row, new version kept', adaRows().map((n) => n && n.length))
+  await setAda(long3); await page.waitForTimeout(700)
+  check(adaRows().length === 1 && adaRows()[0] === long3, 'long note edited (middle): one row, new version kept', adaRows().map((n) => n && n.length))
+  check(cloud.maxFilter < 8000, 'long notes: delete requests stay small (no whole-note URL)', cloud.maxFilter)
+  const urdu1 = 'دعا اور شکر '.repeat(300)
+  const mid = Math.floor(urdu1.length / 2)
+  const urdu2 = urdu1.slice(0, mid) + 'ب' + urdu1.slice(mid + 1)
+  await setAda(urdu1); await page.waitForTimeout(700)
+  cloud.ops = []
+  await setAda(urdu2); await page.waitForTimeout(900)
+  const seq = cloud.ops.filter((o) => o.startsWith('conversation_people:')).join(' ')
+  check(/delete conversation_people:insert/.test(seq.replace(/conversation_people:delete/g, 'delete')), 'very long note: fallback path used (delete, then the kept version re-inserted)', seq)
+  check(adaRows().length === 1 && adaRows()[0] === urdu2, 'very long note differing only in the middle: one row, new version kept', adaRows().map((n) => n && n.length))
+  check(JSON.stringify(await ls(page, 'conversations-synced')).includes('ب'), 'very long note: save completes and last-synced advances')
+  await setAda('offline-prep'); await page.waitForTimeout(700)
+
+  // Offline edits, then reconnect: delta applied, nothing deleted wholesale.
+  cloud.ops = []
+  await d.setAirplane(true)
+  await open(page, APPURL + '/conversation-box.html')
+  await cbAdd(page, 'Eli')
+  await edit(() => { conversations.casual.find((p) => p.name === 'Ada').person_note = 'offline' })
+  await d.setAirplane(false)
+  await page.evaluate(() => window.dispatchEvent(new Event('online'))); await page.waitForTimeout(1200)
+  check(rows() === 'Ada:offline,Bo:tablet,Dov:,Eli:', 'offline edits sync on reconnect', rows())
+  check(!cloud.ops.some((o) => o.endsWith(':ALL')), 'reconnect sync: no delete-everything request', cloud.ops)
+  // An older build (delete-all, then insert its own copy) cannot wipe records
+  // once 03_block_bulk_delete is applied: the delete is refused before insert.
+  const before = rows()
+  const oldSave = await page.evaluate(async () => {
+    const uid = JSON.parse(localStorage.getItem('__mock_session')).user.id
+    const del = await window.supabase.from('conversation_people').delete().eq('user_id', uid)
+    return del.error ? 'refused' : 'deleted'
+  })
+  check(oldSave === 'refused' && rows() === before, 'older app build: delete-everything save refused, every record kept', { oldSave, before, after: rows() })
+  await page.evaluate(() => localStorage.removeItem('__mock_session'))
+  await d.close()
+}
+
 // ════════════════════════════════════════════════════════════════════════
 console.log('\n── C. Durable storage (native backup) ──')
 {
@@ -387,6 +515,105 @@ console.log('\n── D. Website regressions ──')
   await page.evaluate(() => window.authLogOut()); await page.waitForTimeout(300)
   check((await page.evaluate(() => localStorage.getItem('conversations'))) === null && cloudPeople('user-web').length === 1,
     'website: sign-out still clears this browser (data safe in account)')
+  await d.close()
+}
+
+// ── D2. Website sign-out removes every account-tied key (shared computers) ──
+{
+  const UID = 'user-shared'
+  // Everything a signed-in person can leave in this browser, plus what must stay.
+  const seed = (uid) => {
+    const put = (k, v) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v))
+    put('conversations', { casual: [{ name: 'Private Pat', person_note: 'note' }], meaningful: [], spiritual: [], discovery: [] })
+    put('conversations-synced', { userId: uid, data: { casual: [{ name: 'Private Pat', person_note: 'note' }], meaningful: [], spiritual: [], discovery: [] } })
+    put('obey-local-owner', uid)
+    put('obey-sync-recovery', [{ kind: 'conversation-box', label: 'casual · Conflict Carl', data: { name: 'Conflict Carl', person_note: 'secret' } }])
+    put('cb-huddle-picks', { c1: { week: '2026-12-07', names: ['Huddle Hana'] } })
+    put('cb-prayers', [{ name: 'Prayer Priya', circle: 'c1', post: 'p1', at: new Date().toISOString() }])
+    put('cb-steps', [{ from: 'casual', to: 'meaningful' }]); put('cb-share-pref', { c1: true })
+    put('obey-pending-map-events', [{ user_id: uid, event_type: 'spiritual', city: 'Somewhere' }])
+    put('submittedEvents', { spiritual: ['Private Pat-spiritual'], discovery: [] }); put('submittedGreenLights', ['me-Private Pat'])
+    put('firstOnMapChecked', ['country_code:US'])
+    put('churchAssessmentState', { a: 2 }); put('isChurch', true); put('churchGeneration', 'gen2+'); put('baptismCount', '3')
+    put('churchAssessment-synced', { userId: uid, data: { assessment_state: { a: 2 }, is_church: true, church_generation: 'gen2+', baptism_count: 3 } })
+    put('obeytools:following:seen:v1', ['post-1']); put('mawl_last_network', 'n1'); put('mawl_last_checklist', 'c1')
+    put('live-host-abc', 'token')
+    // Daily SOS: the working copy belongs to the account; the guest has their own bucket.
+    put('obeytools:daily-sos:sync-owner:v1', uid)
+    put('obeytools:daily-sos:v2', { day: 4, entries: { 3: { say: 'ACCOUNT reflection' } } })
+    put('obeytools:daily-sos:revisions:v1', { '4:say': 'acct' })
+    put('obeytools:daily-sos:bucket:v1:' + uid, { state: { day: 4, entries: { 3: { say: 'ACCOUNT reflection' } } }, revisions: {} })
+    put('obeytools:daily-sos:bucket:v1:guest', { state: { day: 1, entries: { 0: { say: 'GUEST reflection' } } }, revisions: { '1:say': 'g' } })
+    // Navigators: account working copy, no guest bucket.
+    put('obey-navigators-owner-v1', uid); put('obey-navigators-reading-v1', { month: 2, day: 3, items: { x: 'ACCOUNT note' } })
+    put('obey-navigators-bucket:' + uid, { month: 2, day: 3, items: { x: 'ACCOUNT note' } })
+    // Kept: anonymous, non-personal or the person's own.
+    put('obeytools_lang', 'es'); put('onboarding-seen', 'true'); put('command-pray-progress', ['care']); put('user-name', 'Me')
+  }
+  const KEPT = ['obeytools_lang', 'onboarding-seen', 'command-pray-progress', 'user-name', 'obeytools:daily-sos:bucket:v1:guest']
+  const leftovers = (page) => page.evaluate(() => {
+    const out = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i), v = localStorage.getItem(k)
+      if (/Private Pat|Conflict Carl|Huddle Hana|Prayer Priya|ACCOUNT|user-shared|secret/.test(v) || /user-shared/.test(k)) out.push(k)
+    }
+    return out
+  })
+  const kept = (page) => page.evaluate((keys) => keys.filter((k) => localStorage.getItem(k) === null), KEPT)
+
+  // 1. The shared sign-out (Log Out, account overlay).
+  db = {}
+  let d = await device({ base: SITEURL }); let page = d.page
+  await open(page, SITEURL + '/index.html')
+  await page.evaluate(seed, UID); await signIn(page, 'shared@example.org')
+  await open(page, SITEURL + '/conversation-box.html'); await dismissOnboarding(page); await page.waitForTimeout(400)
+  await page.evaluate(() => window.authLogOut()); await page.waitForTimeout(400)
+  check((await leftovers(page)).length === 0, 'website sign-out: no names, notes, recovery copies, reflections or account ids left', await leftovers(page))
+  check((await kept(page)).length === 0, 'website sign-out: language, onboarding, study progress, own name and guest readings kept', await kept(page))
+  const sos = await ls(page, 'obeytools:daily-sos:v2')
+  check(sos && sos.entries && sos.entries[0] && sos.entries[0].say === 'GUEST reflection' && (await ls(page, 'obeytools:daily-sos:sync-owner:v1')) === 'guest',
+    'website sign-out: Daily SOS returns to the guest\'s own readings', sos)
+  check((await ls(page, 'obey-navigators-reading-v1')) === null && (await ls(page, 'obey-navigators-owner-v1')) === 'guest',
+    'website sign-out: Navigators account copy removed (no guest copy existed)')
+  await d.close()
+
+  // 2. A page that calls supabase.auth.signOut() itself (Daily SOS, Navigators),
+  //    including one that re-saves the account copy while handling SIGNED_OUT.
+  d = await device({ base: SITEURL }); page = d.page
+  await open(page, SITEURL + '/index.html')
+  await page.evaluate(seed, UID); await signIn(page, 'shared@example.org')
+  await open(page, SITEURL + '/conversation-box.html'); await dismissOnboarding(page); await page.waitForTimeout(400)
+  await page.evaluate(async (uid) => {
+    window.supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') localStorage.setItem('obeytools:daily-sos:bucket:v1:' + uid, JSON.stringify({ state: { entries: { 3: { say: 'ACCOUNT reflection' } } } }))
+    })
+    await window.supabase.auth.signOut()
+  }, UID)
+  await page.waitForTimeout(300)
+  check((await leftovers(page)).length === 0, 'website: any page\'s own signOut() clears the account data too, even if it re-saves on SIGNED_OUT', await leftovers(page))
+  await d.close()
+
+  // 3. Unsynced changes: the person is asked before they are removed.
+  db = {}
+  d = await device({ base: SITEURL }); page = d.page
+  await open(page, SITEURL + '/conversation-box.html'); await dismissOnboarding(page)
+  await signIn(page, 'unsynced@example.org'); await open(page, SITEURL + '/conversation-box.html'); await page.waitForTimeout(500)
+  await cbAdd(page, 'Synced Sam'); await page.waitForTimeout(600)
+  page.__dialogs = []
+  await page.evaluate(() => window.authLogOut()); await page.waitForTimeout(300)
+  check(page.__dialogs.length === 0, 'website sign-out: no question when everything is in the account', page.__dialogs)
+  await signIn(page, 'unsynced@example.org'); await open(page, SITEURL + '/conversation-box.html'); await page.waitForTimeout(700)
+  cloud.offline = true
+  await cbAdd(page, 'Offline Olga'); await page.waitForTimeout(400)
+  page.__dialog = 'dismiss'; page.__dialogs = []
+  await page.evaluate(() => window.authLogOut()); await page.waitForTimeout(300)
+  check(page.__dialogs.length === 1 && names(await cbPeople(page)).casual.includes('Offline Olga') &&
+        (await page.evaluate(() => !!localStorage.getItem('__mock_session'))),
+    'website sign-out with unsynced edits: asks first; "Cancel" keeps the edits and the session', page.__dialogs)
+  page.__dialog = 'accept'
+  await page.evaluate(() => window.authLogOut()); await page.waitForTimeout(300)
+  check((await ls(page, 'conversations')) === null, 'website sign-out with unsynced edits: confirming signs out and clears the browser')
+  cloud.offline = false
   await d.close()
 }
 
