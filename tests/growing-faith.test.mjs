@@ -154,16 +154,30 @@ test('Longer videos are bounded to under eight minutes',()=>{
  }
 })
 
-test('Growing Faith landing has only one hero headline and two concise choices',()=>{
+// The Follow Daily hub offers exactly four daily practices, in this order.
+// Each must keep its own name, link, one-line description and a real page.
+const HUB_OPTIONS=[
+ {cls:'questions', href:'/questions/', title:'QUESTIONS ABOUT FAITH', file:'questions/index.html', body:/Explore the tough questions about God, Jesus, and the Bible\./},
+ {cls:'navigators', href:'/navigators-bible-plan.html', title:'NAVIGATORS BIBLE PLAN', file:'navigators-bible-plan.html', body:/four-reading, 25-day-per-month plan/},
+ {cls:'sos', href:'/daily-sos.html', title:'FOLLOWING JESUS’ WAY', file:'daily-sos.html', body:/A 365-day SOS study through the Gospels/},
+ {cls:'proverbs', href:'/proverbs-daily.html', title:'PROVERBS FOR TODAY', file:'proverbs-daily.html', body:/Proverbs chapter matching today/}
+]
+test('Follow Daily hub has one hero headline and exactly the four daily practices',()=>{
+ assert.equal((hub.match(/<h1\b/g)||[]).length,1,'one hero headline')
  assert.equal((hub.match(/class="eyebrow/g)||[]).length,0)
- assert.equal((hub.match(/class="card-top"/g)||[]).length,2)
- assert.equal((hub.match(/class="card-body"/g)||[]).length,2)
+ const cards=[...hub.matchAll(/<a href="([^"]+)" class="card ([a-z]+)"><div class="card-top"><h3>([^<]+)<\/h3>/g)].map(m=>({href:m[1],cls:m[2],title:m[3]}))
+ assert.deepEqual(cards,HUB_OPTIONS.map(({href,cls,title})=>({href,cls,title})),'hub cards (order, link, class, title)')
+ assert.equal((hub.match(/class="card-top"/g)||[]).length,4)
+ assert.equal((hub.match(/class="card-body"/g)||[]).length,4,'every option has a description')
+ for(const o of HUB_OPTIONS){
+  assert.match(hub,o.body,'missing description for '+o.title)
+  assert.ok(existsSync(resolve(root,o.file)),'hub links to a missing page: '+o.file)
+  assert.equal(hub.split('href="'+o.href+'"').length-1,1,'exactly one link to '+o.href)
+ }
  assert.ok(!hub.includes('class="features"'))
  assert.ok(!hub.includes('class="section-bridge"'))
  assert.ok(!hub.includes('class="purpose"'))
  assert.ok(!hub.includes('.hero::after'),'Hero should not contain decorative rings')
- assert.match(hub,/Explore the tough questions about God, Jesus, and the Bible\./)
- assert.match(hub,/A 365-day SOS study through the Gospels/)
 })
 
 test('All 15 short-video question pages have fallback links and no internal QA disclaimers',()=>{
