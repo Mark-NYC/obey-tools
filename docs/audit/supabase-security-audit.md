@@ -1,5 +1,11 @@
 # Supabase security audit (Phase 1, read-only), December 9, 2026
 
+> **Update (closeout):** the owner ran the audit in production. Confirmed:
+> profile INSERT could set a role; invite SELECT/UPDATE too permissive; the
+> email lookup callable anonymously; deletion blocked by Circle ownership and
+> by network and MAWL records. Corrections: `supabase/proposed/05_security_and_account_deletion.sql`.
+> The "Unverified" labels below are the original, pre-audit status.
+
 Project: `mjiswwujcsmayuytoaul`.
 
 **What was and was not possible.** This environment cannot reach the
@@ -13,7 +19,8 @@ database could not be queried. This audit:
 3. provides **`docs/audit/supabase-readonly-audit.sql`**: catalog-only SELECTs
    in a `read only` transaction, checked locally, for the owner to run in the
    SQL editor. It answers every "unverified" item below;
-4. proposes corrections in `supabase/proposed/02_security_hardening.sql`,
+4. proposed corrections, now `supabase/proposed/05_security_and_account_deletion.sql`
+   (production-informed; 02 is withdrawn),
    **not applied**, each tested locally with a rollback.
 
 Labels: **Verified** (shown by code or a local test), **Unverified**
@@ -76,8 +83,8 @@ grant execute on function public.get_leader_id_by_email(text) to authenticated;
 ## Order of operations (owner)
 1. Run `supabase-readonly-audit.sql`; attach the output.
 2. Mark each Unverified row above as confirmed or not.
-3. Apply `supabase/proposed/02_security_hardening.sql`, only the sections
-   whose gap is confirmed and whose preconditions hold.
+3. Apply `supabase/proposed/05_security_and_account_deletion.sql` after review
+   (audit query 14 first). 02 is withdrawn.
 4. Conversation Box sync integrity is `supabase/proposed/04_conversation_box_transactional_sync.sql`.
    Apply it before merging the website; order and rollback are in `supabase/proposed/README.md`.
    (The earlier 01 and 03 are withdrawn.)

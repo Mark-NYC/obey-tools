@@ -33,10 +33,11 @@ The earlier `01_delete_my_account.sql` is a superseded draft. Do not apply it.
 - **Blocker found (DEL-1).** Deleting the account of anyone who started a
   Follow Daily Circle fails in the repo schema: `follow_circles.owner_id` is
   `ON DELETE RESTRICT`. The app shows the error and deletes nothing, but the
-  person cannot delete their account. The proposed fix (not applied) is
-  `supabase/proposed/02_security_hardening.sql` §D: Circles pass to another
-  member, and a Circle with no one else is removed. Confirm with
-  `docs/audit/supabase-readonly-audit.sql` q5/q7 first.
+  person cannot delete their account. Confirmed in production, together with
+  network and MAWL blockers. The proposed fix (not applied) is
+  `supabase/proposed/05_security_and_account_deletion.sql`: Circles, networks
+  and checklists pass to an eligible existing member, and attribution columns
+  no longer block deletion. Confirm with audit query 14 first.
 - `privacy.html` now describes this flow as deployed: explicit confirmation
   before shared resources you own are deleted.
 - After deletion the app also clears `cbMarks-synced`.
