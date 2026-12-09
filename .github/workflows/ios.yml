@@ -24,6 +24,7 @@ on:
       - '*.css'
       - 'lang/**'
       - 'assets/**'
+      - 'tests/**'
   workflow_dispatch:
 
 concurrency:
@@ -51,8 +52,13 @@ jobs:
       - name: Install Playwright Chromium (test only)
         run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - run: npm test
-      - name: Growing Faith routes and design consistency
-        run: node ../tests/growing-faith.test.mjs
+      - name: Site unit tests (Growing Faith, Daily SOS, device privacy, privacy policy)
+        run: node --test ../tests/*.test.mjs
+      - name: Translation suite (Urdu + Arabic, every page)
+        run: node ../tests/i18n/run.cjs
+        env:
+          NODE_PATH: ${{ github.workspace }}/app/node_modules
+          I18N_SHOTS: ${{ github.workspace }}/app/test-output/i18n
       - name: Growing Faith desktop and mobile browser audit
         run: node tests/growing-faith-visual.mjs
       - name: Offline-first suite (airplane mode, sync safety, durable storage)

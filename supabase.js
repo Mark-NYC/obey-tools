@@ -25,12 +25,14 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 // SIGNED_OUT find nothing, and again afterwards, because some pages (Daily SOS,
 // Navigators) save the signed-in copy while they handle SIGNED_OUT.
 // The iOS app keeps device data; clearAccountDeviceData() is a no-op there.
-const signOut = supabase.auth.signOut.bind(supabase.auth)
-supabase.auth.signOut = async function (options) {
-    clearAccountDeviceData()
-    try {
-        return await signOut(options)
-    } finally {
+if (supabase.auth && typeof supabase.auth.signOut === 'function') {
+    const signOut = supabase.auth.signOut.bind(supabase.auth)
+    supabase.auth.signOut = async function (options) {
         clearAccountDeviceData()
+        try {
+            return await signOut(options)
+        } finally {
+            clearAccountDeviceData()
+        }
     }
 }
