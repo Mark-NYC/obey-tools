@@ -109,8 +109,10 @@ const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/java
 export function serve(root, port, log = []) {
   const server = http.createServer(async (req, res) => {
     if (req.url === '/__db' && req.method === 'POST') {
-      let raw = ''; for await (const c of req) raw += c;
-      const body = JSON.parse(raw);
+      // Join the bytes before decoding: decoding chunk by chunk splits multi-byte
+      // characters at chunk boundaries (seen with long non-Latin notes).
+      const parts = []; for await (const c of req) parts.push(c);
+      const body = JSON.parse(Buffer.concat(parts).toString('utf8'));
       let out; try { out = await handle(body); } catch (e) { out = {data: null, error: {message: e.message}}; }
       log.push({body, error: out.error});
       res.writeHead(200, {'content-type': 'application/json'}); res.end(JSON.stringify(out)); return;
