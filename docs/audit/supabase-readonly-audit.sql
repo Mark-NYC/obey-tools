@@ -85,8 +85,16 @@ select policyname, roles, cmd, qual, with_check from pg_policies where schemanam
 -- 11. Who holds elevated roles (counts only, no personal data).
 select role, count(*) from public.profiles group by role order by role;
 
--- 12. Data integrity for the proposed migration 01 (counts only).
-select 'conversation_people exact duplicates' as check,
+-- 12. Conversation Box data before the proposed migration 04 (counts only).
+--     Same-name rows are legacy duplicates: 04 keeps every row; the app later
+--     keeps one per name and moves the others to conversation_people_removed.
+select 'conversation_people rows' as check, count(*) as n from public.conversation_people
+union all
+select 'accounts with Conversation Box rows', count(distinct user_id) from public.conversation_people
+union all
+select 'conversation_people same-name rows beyond the first', count(*) - count(distinct (user_id, person_name)) from public.conversation_people
+union all
+select 'conversation_people exact duplicates',
        count(*) - count(distinct (user_id, box_name, person_name, color, next_step, person_note, follow_up_date)) as n
   from public.conversation_people
 union all
@@ -95,5 +103,25 @@ union all
 select 'submitted_green_lights duplicates', count(*) - count(distinct (user_id, person_name)) from public.submitted_green_lights
 union all
 select 'circle owners (accounts whose deletion DEL-1 blocks)', count(distinct owner_id) from public.follow_circles;
+
+-- 13. Before migration 04: anything else that writes the Conversation Box
+--     tables. 04 revokes direct writes from client roles; a production-only
+--     trigger, function or view that writes them must be reviewed first.
+--     Also confirms the column types 04's preflight expects.
+select 'function' as kind, n.nspname || '.' || p.proname as name
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname not in ('pg_catalog', 'information_schema')
+   and p.prosrc ~* '(conversation_people|submitted_events|submitted_green_lights)'
+union all
+select 'trigger', tgrelid::regclass || '.' || tgname from pg_trigger
+ where not tgisinternal and tgrelid in ('public.conversation_people'::regclass, 'public.submitted_events'::regclass, 'public.submitted_green_lights'::regclass)
+union all
+select 'column', table_name || '.' || column_name || ' ' || data_type from information_schema.columns
+ where table_schema = 'public' and table_name in ('conversation_people', 'submitted_events', 'submitted_green_lights')
+union all
+select 'grant', table_name || ': ' || grantee || ' ' || string_agg(privilege_type, ',' order by privilege_type)
+  from information_schema.role_table_grants
+ where table_schema = 'public' and table_name in ('conversation_people', 'submitted_events', 'submitted_green_lights')
+ group by table_name, grantee;
 
 rollback;

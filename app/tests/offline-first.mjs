@@ -33,33 +33,85 @@ fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive:
 const STUB = fs.readFileSync(path.join(APP, 'tests/mock-supabase.mjs'), 'utf8')
 
 // ── Mock cloud ─────────────────────────────────────────────────────────────
+// Models the database AFTER supabase/proposed/04_conversation_box_transactional_sync.sql:
+// Conversation Box rows have record_id/rev/updated_at; clients cannot write the
+// three sync tables directly; cb_sync applies a save atomically with per-record
+// revision checks. The SQL itself is tested in scripts/cb-transactional-sync-test.sql
+// and end to end in scripts/e2e/conversation-box-sync.e2e.mjs (real Postgres).
 let db = {}
-const cloud = { offline: false, failWrites: false, writesLeft: Infinity, ops: [] }
-// SQL LIKE as PostgREST applies it: % and * match any run, _ one character.
-const likeMatch = (val, pat) => typeof val === 'string' &&
-  new RegExp('^' + pat.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[%*]/g, '[\\s\\S]*').replace(/_/g, '[\\s\\S]') + '$').test(val)
-const BULK_GUARDED = new Set(['conversation_people', 'submitted_events', 'submitted_green_lights'])
+const cloud = { offline: false, failWrites: false, loseReply: 0, ops: [] }
+const SYNC_TABLES = new Set(['conversation_people', 'submitted_events', 'submitted_green_lights'])
+const BOXES = ['casual', 'meaningful', 'discovery', 'spiritual']
+let clock = 0
+const tick = () => new Date(Date.UTC(2026, 11, 9) + ++clock * 1000).toISOString()
+const uuid = () => crypto.randomUUID()
+// "Another device" changes a cloud record the way cb_sync would (new revision).
+function cloudEdit(row, patch) { Object.assign(row, patch); row.rev = (row.rev || 1) + 1; row.updated_at = tick() }
+function normalize() { // the migration gives every existing row an id and a revision
+  for (const r of (db.conversation_people ||= [])) {
+    if (!r.record_id) { r.record_id = uuid(); r.rev = 1; r.updated_at = tick() }
+    for (const f of ['color', 'next_step', 'person_note', 'follow_up_date']) if (r[f] === undefined) r[f] = null
+  }
+}
+const PERSON = ['box_name', 'person_name', 'color', 'next_step', 'person_note', 'follow_up_date']
+function cbSync(uid, people, marks) {
+  // Atomic: compute on copies, commit at the end.
+  const rows = db.conversation_people.map((r) => ({ ...r })), removed = [...(db.conversation_people_removed ||= [])]
+  const results = []
+  for (const op of people || []) {
+    const valid = /^[0-9a-f-]{36}$/i.test(op.id || '') && (op.delete || (BOXES.includes(op.box_name) && op.person_name && op.person_name.length <= 200 && (op.person_note || '').length <= 50000))
+    if (!valid) { results.push({ id: op.id, status: 'invalid' }); continue }
+    const i = rows.findIndex((r) => r.record_id === op.id), cur = rows[i]
+    if (cur && cur.user_id !== uid) { results.push({ id: op.id, status: 'invalid' }); continue }
+    const server = () => ({ record_id: cur.record_id, rev: cur.rev, ...Object.fromEntries(PERSON.map((f) => [f, cur[f]])), updated_at: cur.updated_at })
+    if (op.delete) {
+      if (!cur) results.push({ id: op.id, status: 'ok' })
+      else if (op.base_rev !== cur.rev) results.push({ id: op.id, status: 'conflict', server: server() })
+      else { removed.push({ record_id: cur.record_id, user_id: uid, person: server() }); rows.splice(i, 1); results.push({ id: op.id, status: 'ok' }) }
+    } else if (!cur) {
+      if (op.base_rev != null || removed.some((d) => d.record_id === op.id)) results.push({ id: op.id, status: 'removed' })
+      else { rows.push({ record_id: op.id, user_id: uid, ...Object.fromEntries(PERSON.map((f) => [f, op[f] || null])), rev: 1, updated_at: tick() }); results.push({ id: op.id, status: 'ok', rev: 1 }) }
+    } else if (PERSON.every((f) => (cur[f] || null) === (op[f] || null))) results.push({ id: op.id, status: 'ok', rev: cur.rev })
+    else if (op.base_rev === cur.rev) { PERSON.forEach((f) => { cur[f] = op[f] || null }); cur.rev++; cur.updated_at = tick(); results.push({ id: op.id, status: 'ok', rev: cur.rev }) }
+    else results.push({ id: op.id, status: 'conflict', server: server() })
+  }
+  let ev = [...(db.submitted_events ||= [])], gl = [...(db.submitted_green_lights ||= [])]
+  for (const m of marks.events_remove || []) ev = ev.filter((r) => !(r.user_id === uid && r.person_name === m.person_name && r.event_type === m.event_type))
+  for (const m of marks.lights_remove || []) gl = gl.filter((r) => !(r.user_id === uid && r.person_name === m.person_name))
+  for (const m of marks.events_add || []) if (!ev.some((r) => r.user_id === uid && r.person_name === m.person_name && r.event_type === m.event_type)) ev.push({ user_id: uid, ...m })
+  for (const m of marks.lights_add || []) if (!gl.some((r) => r.user_id === uid && r.person_name === m.person_name)) gl.push({ user_id: uid, person_name: m.person_name })
+  db.conversation_people = rows; db.conversation_people_removed = removed; db.submitted_events = ev; db.submitted_green_lights = gl
+  return { people: results }
+}
 function exec(q) {
+  normalize()
   if (q.rpc) {
     if (q.rpc === 'delete_my_account') {
       if (!q.uid) return { data: null, error: { message: 'not signed in' } }
       for (const t of Object.keys(db)) db[t] = db[t].filter((r) => r.user_id !== q.uid && r.id !== q.uid)
       return { data: null, error: null }
     }
+    if (q.rpc === 'cb_sync') {
+      if (!q.uid) return { data: null, error: { message: 'permission denied for function cb_sync', code: '42501' } }
+      cloud.ops.push('rpc:cb_sync')
+      if (cloud.failWrites) return { data: null, error: { message: 'mock: write rejected' } }
+      const data = cbSync(q.uid, q.args.p_people, q.args.p_marks || {})
+      // The transaction committed but the reply never arrived (connection dropped).
+      if (cloud.loseReply > 0) { cloud.loseReply--; return { data: null, error: { message: 'TypeError: Failed to fetch' } } }
+      return { data, error: null }
+    }
     return { data: [], error: null }
   }
   const rows = (db[q.table] ||= [])
-  const match = (r) => q.filters.every(([c, v, op]) => op === 'in' ? v.includes(r[c]) : op === 'is' ? (v === null ? r[c] == null : r[c] === v) : op === 'like' ? likeMatch(r[c], v) : r[c] === v)
+  const match = (r) => q.filters.every(([c, v, op]) => op === 'in' ? v.includes(r[c]) : op === 'is' ? (v === null ? r[c] == null : r[c] === v) : r[c] === v)
   if (q.op === 'select') {
     const out = rows.filter(match).map((r) => ({ ...r }))
     return { data: q.single ? out[0] || null : out, error: null }
   }
+  cloud.ops.push(q.table + ':' + q.op)
+  // Migration 04 revokes direct writes on the sync tables: every client, old or new, is refused.
+  if (SYNC_TABLES.has(q.table)) return { data: null, error: { message: 'permission denied for table ' + q.table, code: '42501' } }
   if (cloud.failWrites) return { data: null, error: { message: 'mock: write rejected' } }
-  // writesLeft simulates a connection dropping part-way through a save.
-  if (cloud.writesLeft <= 0) return { data: null, error: { message: 'mock: connection lost' } }
-  cloud.writesLeft--
-  cloud.ops.push(q.table + ':' + q.op + (q.op === 'delete' && q.filters.length <= 1 ? ':ALL' : ''))
-  if (q.op === 'delete') cloud.maxFilter = Math.max(cloud.maxFilter || 0, JSON.stringify(q.filters).length)
   if (q.op === 'insert') { const arr = [].concat(q.payload).map((r) => ({ id: Math.random().toString(36).slice(2), ...r })); rows.push(...arr); return { data: q.single ? arr[0] : arr, error: null } }
   if (q.op === 'upsert') {
     const keys = ((q.opts && q.opts.onConflict) || 'id').split(',')
@@ -70,14 +122,7 @@ function exec(q) {
     return { data: null, error: null }
   }
   if (q.op === 'update') { rows.filter(match).forEach((r) => Object.assign(r, q.payload)); return { data: null, error: null } }
-  if (q.op === 'delete') {
-    // Same rule as supabase/proposed/03_block_bulk_delete.sql: a signed-in
-    // client may not delete rows of more than one person in one request.
-    const hit = rows.filter(match)
-    if (BULK_GUARDED.has(q.table) && q.uid && new Set(hit.map((r) => r.user_id + '|' + r.person_name)).size > 1)
-      return { data: null, error: { message: 'mock: bulk delete refused (03_block_bulk_delete)' } }
-    db[q.table] = rows.filter((r) => !match(r)); return { data: null, error: null }
-  }
+  if (q.op === 'delete') { db[q.table] = rows.filter((r) => !match(r)); return { data: null, error: null } }
   return { data: null, error: { message: 'mock: unsupported' } }
 }
 
@@ -266,14 +311,14 @@ const cloudPeople = (uid) => (db.conversation_people || []).filter((r) => r.user
   check(await page.evaluate(() => localStorage.getItem('obey-local-owner')) === 'user-ana', 'device data now linked to that account')
 
   // B2. Edit made on another device flows in (no conflict).
-  db.conversation_people.find((r) => r.person_name === 'John').person_note = 'edited on laptop'
+  cloudEdit(db.conversation_people.find((r) => r.person_name === 'John'), { person_note: 'edited on laptop' })
   await open(page, APPURL + '/conversation-box.html'); await page.waitForTimeout(800)
   conv = await cbPeople(page)
   check(conv.meaningful.find((p) => p.name === 'John')?.person_note === 'edited on laptop', 'edit made in the account on another device is applied here')
 
   // B3. True conflict: both changed → this device kept, account version recoverable, user told.
   await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('conversations')); c.casual.find((p) => p.name === 'Maria').person_note = 'phone note'; localStorage.setItem('conversations', JSON.stringify(c)) })
-  db.conversation_people.find((r) => r.person_name === 'Maria').person_note = 'laptop note'
+  cloudEdit(db.conversation_people.find((r) => r.person_name === 'Maria'), { person_note: 'laptop note' })
   await open(page, APPURL + '/conversation-box.html'); await page.waitForTimeout(900)
   conv = await cbPeople(page)
   const rec = await ls(page, 'obey-sync-recovery')
@@ -360,112 +405,153 @@ const cloudPeople = (uid) => (db.conversation_people || []).filter((r) => r.user
   await d.close()
 }
 
+const settle = (page, ms = 800) => page.waitForTimeout(ms)
+const edit = (page, fn, arg) => page.evaluate(([f, a]) => { new Function('a', f)(a); saveConversations() }, [fn.toString().replace(/^[^{]*{|}$/g, ''), arg])
+const rows = (uid = 'user-dee') => cloudPeople(uid).map((r) => `${r.person_name}:${r.person_note || ''}`).sort().join(',')
+const rec = (uid, name) => cloudPeople(uid).filter((r) => r.person_name === name)
 {
-  // B11. Conversation Box sync never bulk-deletes the account copy.
+  // B11. Transactional sync with stable record ids (migration 04 + cb_sync).
   db = { conversation_people: [
-    { user_id: 'user-dee', person_name: 'Ada', box_name: 'casual', color: null, next_step: null, person_note: 'v1', follow_up_date: null },
-    { user_id: 'user-dee', person_name: 'Bo', box_name: 'meaningful', color: null, next_step: null, person_note: null, follow_up_date: null },
+    { user_id: 'user-dee', person_name: 'Ada', box_name: 'casual', person_note: 'v1' },
+    { user_id: 'user-dee', person_name: 'Bo', box_name: 'meaningful' },
   ] }
-  cloud.ops = []; cloud.writesLeft = Infinity
+  cloud.ops = []; cloud.failWrites = false; cloud.loseReply = 0
+  const join = async (email) => {
+    const d = await device(); const page = d.page
+    await open(page, APPURL + '/conversation-box.html'); await dismissOnboarding(page)
+    await signIn(page, email); await open(page, APPURL + '/conversation-box.html'); await settle(page, 1000)
+    return d
+  }
+  const A = await join('dee@example.org'), pa = A.page
+  const adaId = rec('user-dee', 'Ada')[0].record_id
+  await cbAdd(pa, 'Cy'); await settle(pa)
+  check(rows() === 'Ada:v1,Bo:,Cy:', 'sync: new person added, existing records untouched', rows())
+  check(cloud.ops.length > 0 && cloud.ops.every((o) => o === 'rpc:cb_sync' || !/^(conversation_people|submitted_events|submitted_green_lights):/.test(o)),
+    'sync: every account write goes through cb_sync (no direct table writes)', cloud.ops)
+  const localIds = (await cbPeople(pa)).casual.map((p) => p.id)
+  check(localIds.includes(adaId) && localIds.every(Boolean), 'sync: device people carry their stable record ids', localIds)
+
+  await edit(pa, () => { conversations.casual.find((p) => p.name === 'Ada').person_note = 'v2' }); await settle(pa)
+  check(rows() === 'Ada:v2,Bo:,Cy:' && rec('user-dee', 'Ada')[0].record_id === adaId && rec('user-dee', 'Ada')[0].rev === 2,
+    'edit updates the same record (stable id, next revision)', rec('user-dee', 'Ada'))
+  await pa.evaluate(() => moveConversation('Ada', 'casual', 'meaningful')); await settle(pa)
+  await edit(pa, () => { conversations.meaningful.find((p) => p.name === 'Ada').name = 'Adaeze' }); await settle(pa)
+  const moved = cloudPeople('user-dee').find((r) => r.record_id === adaId)
+  check(moved && moved.person_name === 'Adaeze' && moved.box_name === 'meaningful' && cloudPeople('user-dee').length === 3,
+    'move and rename keep the same record (never delete + re-add)', cloudPeople('user-dee'))
+
+  // Interrupted connections.
+  cloud.failWrites = true
+  const baseBefore = JSON.stringify(await ls(pa, 'conversations-synced'))
+  await edit(pa, () => { conversations.meaningful.find((p) => p.name === 'Bo').person_note = 'x1' }); await settle(pa)
+  check(rows() === 'Adaeze:v2,Bo:,Cy:' && JSON.stringify(await ls(pa, 'conversations-synced')) === baseBefore &&
+    (await cbPeople(pa)).meaningful.find((p) => p.name === 'Bo').person_note === 'x1',
+    'interrupted before commit: account unchanged, device keeps the edit, last-synced not advanced', rows())
+  cloud.failWrites = false; cloud.loseReply = 1
+  await edit(pa, () => { conversations.casual.push({ name: 'Dov', date: '', color: null }) }); await settle(pa)
+  check(rows() === 'Adaeze:v2,Bo:x1,Cy:,Dov:', 'reply lost after commit: the save is in the account exactly once', rows())
+  await edit(pa, () => {}); await settle(pa)
+  check(rec('user-dee', 'Dov').length === 1 && rec('user-dee', 'Bo')[0].rev === 2 && rows() === 'Adaeze:v2,Bo:x1,Cy:,Dov:',
+    'retry after a lost reply: no duplicate record, no extra revision', cloudPeople('user-dee'))
+
+  // Two devices on the same account.
+  const B = await join('dee@example.org'), pb = B.page
+  const onB = Object.values(await cbPeople(pb)).flat().map((p) => p.name).sort().join()
+  check(onB === 'Adaeze,Bo,Cy,Dov', 'second device receives the account copy', onB)
+  await edit(pa, () => { conversations.meaningful.find((p) => p.name === 'Bo').person_note = 'phone' }); await settle(pa)
+  await edit(pb, () => { conversations.meaningful.find((p) => p.name === 'Bo').person_note = 'laptop' }); await settle(pb)
+  const recB = await ls(pb, 'obey-sync-recovery')
+  check(rec('user-dee', 'Bo').length === 1 && rec('user-dee', 'Bo')[0].person_note === 'laptop',
+    'concurrent edits of one person: one record, never two', rec('user-dee', 'Bo'))
+  check(Array.isArray(recB) && recB.some((r) => r.data && r.data.person_note === 'phone'),
+    'concurrent edits: the other device’s version is kept in Recovered from sync (nothing lost)', recB)
+  await edit(pa, () => { conversations.casual.push({ name: 'Eli', date: '', color: null }) }); await settle(pa)
+  await edit(pb, () => { conversations.casual.find((p) => p.name === 'Cy').person_note = 'from B' }); await settle(pb)
+  check(rows() === 'Adaeze:v2,Bo:laptop,Cy:from B,Dov:,Eli:', 'concurrent edits of different people: both kept', rows())
+  await open(pb, APPURL + '/conversation-box.html'); await settle(pb, 1000)
+  await edit(pb, () => { conversations.casual.find((p) => p.name === 'Dov').person_note = 'still talking' }); await settle(pb)
+  await edit(pa, () => { conversations.casual = conversations.casual.filter((p) => p.name !== 'Dov') }); await settle(pa)
+  check(rec('user-dee', 'Dov')[0]?.person_note === 'still talking' && (await cbPeople(pa)).casual.some((p) => p.name === 'Dov' && p.person_note === 'still talking'),
+    'removing a person another device just edited keeps their edit (on both)', rec('user-dee', 'Dov'))
+  await edit(pa, () => { conversations.casual = conversations.casual.filter((p) => p.name !== 'Eli') }); await settle(pa)
+  check(!rec('user-dee', 'Eli').length && (db.conversation_people_removed || []).some((d) => d.person.person_name === 'Eli'),
+    'removing a person moves the record aside on the server (kept, not destroyed)')
+  await edit(pb, () => { conversations.casual.find((p) => p.name === 'Eli').person_note = 'edited on B' }); await settle(pb)
+  check(rec('user-dee', 'Eli').length === 1 && rec('user-dee', 'Eli')[0].person_note === 'edited on B',
+    'editing a person removed elsewhere keeps the edit as a new record', rec('user-dee', 'Eli'))
+  await open(pa, APPURL + '/conversation-box.html'); await settle(pa, 1000)
+  await open(pb, APPURL + '/conversation-box.html'); await settle(pb, 1000)
+  const flat = (c) => Object.values(c).flat().map((p) => `${p.name}:${p.person_note || ''}`).sort().join(',')
+  check(flat(await cbPeople(pa)) === rows() && flat(await cbPeople(pb)) === rows(), 'both devices converge on the account copy', { a: flat(await cbPeople(pa)), b: flat(await cbPeople(pb)), cloud: rows() })
+  for (const d of [A, B]) { await d.page.evaluate(() => localStorage.removeItem('__mock_session')); await d.close() }
+}
+{
+  // B12. Single-person account, older app builds, long multilingual notes, marks, offline.
+  db.conversation_people.push({ user_id: 'user-solo', person_name: 'Only', box_name: 'casual', person_note: 'keep me' })
+  db.submitted_green_lights.push({ user_id: 'user-solo', person_name: 'Only' })
   const d = await device(); const page = d.page
   await open(page, APPURL + '/conversation-box.html'); await dismissOnboarding(page)
-  await signIn(page, 'dee@example.org')
-  await open(page, APPURL + '/conversation-box.html'); await page.waitForTimeout(900)
-  const rows = () => cloudPeople('user-dee').map((r) => `${r.person_name}:${r.person_note || ''}`).sort().join(',')
-  const edit = (fn, arg) => page.evaluate(([f, a]) => { new Function('a', f)(a); saveConversations() }, [fn.toString().replace(/^[^{]*{|}$/g, ''), arg])
-  await cbAdd(page, 'Cy'); await page.waitForTimeout(700)
-  check(rows() === 'Ada:v1,Bo:,Cy:', 'delta sync: new person added, existing rows untouched', rows())
-  check(!cloud.ops.some((o) => o.endsWith(':ALL')), 'delta sync: no delete-everything request is ever sent', cloud.ops)
+  await signIn(page, 'solo@example.org')
+  // An older build saves by deleting everything first, then inserting its copy.
+  const old = await page.evaluate(async () => {
+    const sb = (await import('/vendor/supabase-js.mjs')).createClient()
+    const uid = JSON.parse(localStorage.getItem('__mock_session')).user.id
+    const del = await sb.from('conversation_people').delete().eq('user_id', uid)
+    const dm = await sb.from('submitted_green_lights').delete().eq('user_id', uid)
+    const ins = await sb.from('conversation_people').insert([{ user_id: uid, person_name: 'Only', box_name: 'casual' }])
+    return [del.error, dm.error, ins.error].map((e) => e ? 'refused' : 'done').join()
+  })
+  check(old === 'refused,refused,refused' && rows('user-solo') === 'Only:keep me' && db.submitted_green_lights.some((r) => r.user_id === 'user-solo'),
+    'older app build on a single-person account: delete-everything and direct inserts refused, the record is kept', { old, rows: rows('user-solo') })
+  await open(page, APPURL + '/conversation-box.html'); await settle(page, 1000)
+  const longNote = 'دعا اور شکر · الحمد لله · 祈祷 · प्रार्थना · 🙏🏽 · Müller '.repeat(600)
+  const setOnly = (n) => edit(page, function () { conversations.casual.find((p) => p.name === 'Only').person_note = a }, n)
+  await setOnly(longNote); await settle(page)
+  await setOnly(longNote + ' Follow up Sunday 🙏'); await settle(page)
+  const mid = Math.floor(longNote.length / 2)
+  const middle = longNote.slice(0, mid) + 'ب' + longNote.slice(mid + 1) + ' Follow up Sunday 🙏'
+  await setOnly(middle); await settle(page)
+  check(rec('user-solo', 'Only').length === 1 && rec('user-solo', 'Only')[0].person_note === middle,
+    'long multilingual note (~' + Math.round(middle.length / 1000) + 'k chars), edited at the end and in the middle: one record, exact text', rec('user-solo', 'Only').map((r) => r.person_note.length))
+  await open(page, APPURL + '/conversation-box.html'); await settle(page, 1000)
+  check((await cbPeople(page)).casual.find((p) => p.name === 'Only').person_note === middle, 'long multilingual note survives reopen and merge unchanged')
 
-  // Edit replaces only that person's row.
-  await edit(() => { conversations.casual.find((p) => p.name === 'Ada').person_note = 'v2' }); await page.waitForTimeout(700)
-  check(rows() === 'Ada:v2,Bo:,Cy:', 'delta sync: an edit replaces just that row (no duplicate)', rows())
+  const evs = () => (db.submitted_events || []).filter((r) => r.user_id === 'user-solo').map((r) => r.person_name + '-' + r.event_type).sort().join(',')
+  await page.evaluate(() => { submittedEvents.spiritual.add('Only-spiritual'); saveConversations() }); await settle(page)
+  check(evs() === 'Only-spiritual', 'marks: new mark synced', evs())
+  db.submitted_events.push({ user_id: 'user-solo', person_name: 'Other', event_type: 'discovery' })
+  await page.evaluate(() => { submittedEvents.spiritual.delete('Only-spiritual'); saveConversations() }); await settle(page)
+  check(evs() === 'Other-discovery', 'marks: removal synced; a mark made on another device is kept', evs())
 
-  // Connection drops after the insert, before the old row is removed.
-  cloud.writesLeft = 2   // profile upsert + the insert; the delete then fails
-  const baseBefore = JSON.stringify(await ls(page, 'conversations-synced'))
-  await edit(() => { conversations.casual.find((p) => p.name === 'Ada').person_note = 'v3' }); await page.waitForTimeout(700)
-  check(rows() === 'Ada:v2,Ada:v3,Bo:,Cy:', 'interrupted save: account keeps old + new rows, nobody lost', rows())
-  check(JSON.stringify(await ls(page, 'conversations-synced')) === baseBefore, 'interrupted save: last-synced state not advanced')
-  cloud.writesLeft = 0
-  await edit(() => { conversations.meaningful.find((p) => p.name === 'Bo').person_note = 'x' }); await page.waitForTimeout(700)
-  check(rows() === 'Ada:v2,Ada:v3,Bo:,Cy:', 'failed save (no writes accepted): account unchanged', rows())
-  cloud.writesLeft = Infinity
-  await edit(() => {}); await page.waitForTimeout(800)
-  check(rows() === 'Ada:v3,Bo:x,Cy:', 'next save after failures: finishes the job, leftovers removed, no duplicates', rows())
-
-  // Reading an account copy with two versions of one person (another device saved meanwhile).
-  db.conversation_people.push({ user_id: 'user-dee', person_name: 'Ada', box_name: 'casual', color: null, next_step: null, person_note: 'laptop', follow_up_date: null })
-  await open(page, APPURL + '/conversation-box.html'); await page.waitForTimeout(1000)
-  let conv = await cbPeople(page)
-  check(conv.casual.filter((p) => p.name === 'Ada').length === 1 && conv.casual.find((p) => p.name === 'Ada').person_note === 'laptop', 'duplicate rows: shown once, the version changed on the other device wins', conv.casual)
-  check(rows() === 'Ada:laptop,Bo:x,Cy:', 'duplicate rows: account cleaned up to one row per person', rows())
-
-  // Two devices, same session: a change made elsewhere is never deleted by this device's save.
-  db.conversation_people.find((r) => r.person_name === 'Bo').person_note = 'tablet'
-  await cbAdd(page, 'Dov'); await page.waitForTimeout(800)
-  check(rows() === 'Ada:laptop,Bo:tablet,Cy:,Dov:', 'two devices: other device’s edit survives this device’s save', rows())
-  await open(page, APPURL + '/conversation-box.html'); await page.waitForTimeout(1000)
-  conv = await cbPeople(page)
-  check(conv.meaningful.find((p) => p.name === 'Bo')?.person_note === 'tablet' && rows() === 'Ada:laptop,Bo:tablet,Cy:,Dov:', 'two devices: next open brings that edit here', rows())
-
-  // Removing a person removes only that person.
-  await edit(() => { conversations.casual = conversations.casual.filter((p) => p.name !== 'Cy') }); await page.waitForTimeout(800)
-  check(rows() === 'Ada:laptop,Bo:tablet,Dov:', 'removing a person deletes just that row', rows())
-
-  // Marks (spiritual/discovery events): add, remove, and keep marks made elsewhere.
-  await page.evaluate(() => { submittedEvents.spiritual.add('Ada-spiritual'); saveConversations() }); await page.waitForTimeout(700)
-  const evs = () => (db.submitted_events || []).filter((r) => r.user_id === 'user-dee').map((r) => r.person_name + '-' + r.event_type).sort().join(',')
-  check(evs() === 'Ada-spiritual', 'marks: new mark synced', evs())
-  db.submitted_events.push({ user_id: 'user-dee', person_name: 'Bo', event_type: 'discovery' })
-  await page.evaluate(() => { submittedEvents.spiritual.delete('Ada-spiritual'); saveConversations() }); await page.waitForTimeout(700)
-  check(evs() === 'Bo-discovery', 'marks: removal synced; a mark made on another device is kept', evs())
-
-  // Long notes: the delete must not put the whole note in the request URL,
-  // and must never remove the version being kept.
-  const adaRows = () => cloudPeople('user-dee').filter((r) => r.person_name === 'Ada').map((r) => r.person_note)
-  const setAda = (note) => edit(function () { conversations.casual.find((p) => p.name === 'Ada').person_note = a }, note)
-  const long1 = 'Prayed together after work. '.repeat(90)
-  const long2 = long1 + 'Follow up Sunday.'
-  const long3 = long2.slice(0, 800) + 'X' + long2.slice(801)
-  cloud.maxFilter = 0
-  await setAda(long1); await page.waitForTimeout(700)
-  await setAda(long2); await page.waitForTimeout(700)
-  check(adaRows().length === 1 && adaRows()[0] === long2, 'long note edited (appended): one row, new version kept', adaRows().map((n) => n && n.length))
-  await setAda(long3); await page.waitForTimeout(700)
-  check(adaRows().length === 1 && adaRows()[0] === long3, 'long note edited (middle): one row, new version kept', adaRows().map((n) => n && n.length))
-  check(cloud.maxFilter < 8000, 'long notes: delete requests stay small (no whole-note URL)', cloud.maxFilter)
-  const urdu1 = 'دعا اور شکر '.repeat(300)
-  const mid = Math.floor(urdu1.length / 2)
-  const urdu2 = urdu1.slice(0, mid) + 'ب' + urdu1.slice(mid + 1)
-  await setAda(urdu1); await page.waitForTimeout(700)
-  cloud.ops = []
-  await setAda(urdu2); await page.waitForTimeout(900)
-  const seq = cloud.ops.filter((o) => o.startsWith('conversation_people:')).join(' ')
-  check(/delete conversation_people:insert/.test(seq.replace(/conversation_people:delete/g, 'delete')), 'very long note: fallback path used (delete, then the kept version re-inserted)', seq)
-  check(adaRows().length === 1 && adaRows()[0] === urdu2, 'very long note differing only in the middle: one row, new version kept', adaRows().map((n) => n && n.length))
-  check(JSON.stringify(await ls(page, 'conversations-synced')).includes('ب'), 'very long note: save completes and last-synced advances')
-  await setAda('offline-prep'); await page.waitForTimeout(700)
-
-  // Offline edits, then reconnect: delta applied, nothing deleted wholesale.
   cloud.ops = []
   await d.setAirplane(true)
   await open(page, APPURL + '/conversation-box.html')
-  await cbAdd(page, 'Eli')
-  await edit(() => { conversations.casual.find((p) => p.name === 'Ada').person_note = 'offline' })
+  await cbAdd(page, 'Pia')
+  await setOnly('offline note')
+  check(rows('user-solo') !== '' && !rec('user-solo', 'Pia').length, 'offline: edits stay on the device')
   await d.setAirplane(false)
-  await page.evaluate(() => window.dispatchEvent(new Event('online'))); await page.waitForTimeout(1200)
-  check(rows() === 'Ada:offline,Bo:tablet,Dov:,Eli:', 'offline edits sync on reconnect', rows())
-  check(!cloud.ops.some((o) => o.endsWith(':ALL')), 'reconnect sync: no delete-everything request', cloud.ops)
-  // An older build (delete-all, then insert its own copy) cannot wipe records
-  // once 03_block_bulk_delete is applied: the delete is refused before insert.
-  const before = rows()
-  const oldSave = await page.evaluate(async () => {
-    const uid = JSON.parse(localStorage.getItem('__mock_session')).user.id
-    const del = await window.supabase.from('conversation_people').delete().eq('user_id', uid)
-    return del.error ? 'refused' : 'deleted'
-  })
-  check(oldSave === 'refused' && rows() === before, 'older app build: delete-everything save refused, every record kept', { oldSave, before, after: rows() })
+  await page.evaluate(() => window.dispatchEvent(new Event('online'))); await settle(page, 1200)
+  check(rows('user-solo') === 'Only:offline note,Pia:', 'back online: offline edits synced through cb_sync', rows('user-solo'))
+  await page.evaluate(() => localStorage.removeItem('__mock_session'))
+  await d.close()
+}
+{
+  // B13. Records saved twice before ids existed (legacy duplicates).
+  db.conversation_people.push(
+    { user_id: 'user-dup', person_name: 'Kim', box_name: 'casual', person_note: 'first' },
+    { user_id: 'user-dup', person_name: 'Kim', box_name: 'casual', person_note: 'second' })
+  normalize(); const kims = rec('user-dup', 'Kim')
+  const d = await device(); const page = d.page
+  await open(page, APPURL + '/conversation-box.html'); await dismissOnboarding(page)
+  await signIn(page, 'dup@example.org'); await open(page, APPURL + '/conversation-box.html'); await settle(page, 1200)
+  const shown = (await cbPeople(page)).casual.filter((p) => p.name === 'Kim')
+  const kept = [...rec('user-dup', 'Kim'), ...(db.conversation_people_removed || []).filter((x) => x.user_id === 'user-dup').map((x) => x.person)]
+  check(shown.length === 1 && rec('user-dup', 'Kim').length === 1, 'legacy duplicates: one person shown, one live record', rec('user-dup', 'Kim'))
+  check(kims.every((k) => kept.some((x) => x.record_id === k.record_id && x.person_note === k.person_note)),
+    'legacy duplicates: the other version is moved aside on the server, not destroyed', kept)
+  const recovered = await ls(page, 'obey-sync-recovery')
+  check(Array.isArray(recovered) && recovered.some((r) => r.data && ['first', 'second'].includes(r.data.person_note) && r.data.person_note !== shown[0].person_note),
+    'legacy duplicates: the other version is also in Recovered from sync on the device', recovered)
   await page.evaluate(() => localStorage.removeItem('__mock_session'))
   await d.close()
 }

@@ -33,15 +33,18 @@ connection.
 4. **Mass-deletion guard.** An empty side (wiped browser, failed upload, empty account) never deletes the other side.
 5. **Accounts never mix.** Data synced with account A is never merged into account B on the same phone. Sync pauses with a notice instead.
 6. **Failures are harmless.** A failed upload leaves device data untouched and doesn't mark anything as synced. The next save, or coming back online, retries.
-   Uploads never delete the account copy first (Phase 1). Conversation Box
-   adds new and changed rows first, then removes only the exact old
-   versions this device last synced. Rows changed on another device are
-   never deleted. If the connection drops mid-save, the account holds old and
-   new rows, never fewer, and the next save finishes the job. Several rows for
-   one person resolve on read: the version changed elsewhere wins, and the
-   others go to Recovered from sync. Spiritual and discovery marks and green
-   lights work the same way, using their own last-synced copy
-   (`cbMarks-synced`). Tests: `app/tests/offline-first.mjs` section B11.
+   Conversation Box uploads go through one authenticated RPC, `cb_sync`
+   (proposed migration 04, not yet applied). Every person has a stable record
+   id and a revision. Each save is one transaction: a change applies only if
+   the account still has the revision this device last saw. Otherwise the
+   device gets the stored version back, keeps it in Recovered from sync, and
+   saves on top. A retry of a save that already landed changes nothing.
+   Removed people are kept server-side (`conversation_people_removed`).
+   After 04, older builds cannot write to these tables at all; they still
+   read. Marks and green lights go through the same RPC, using their own
+   last-synced copy (`cbMarks-synced`). Tests: `app/tests/offline-first.mjs`
+   B11–B13, `scripts/cb-transactional-sync-test.sql`,
+   `scripts/e2e/conversation-box-sync.e2e.mjs`.
 7. **Sign-out and account deletion keep device data in the app.** Deletion detaches the device data from the deleted account. On the website, every sign-out removes every account-tied key from the browser (shared computers). That covers notes, sync copies, the recovery list and the Daily SOS and Navigators account copies. The data stays safe in the account. Anonymous use is unaffected, and you are warned before signing out with unsynced edits. Full key list: `docs/privacy-storage.md`.
 
 Commands of Christ and Stories of Hope progress keep their existing union merge

@@ -78,6 +78,7 @@ grant execute on function public.get_leader_id_by_email(text) to authenticated;
 2. Mark each Unverified row above as confirmed or not.
 3. Apply `supabase/proposed/02_security_hardening.sql`, only the sections
    whose gap is confirmed and whose preconditions hold.
-4. Apply `supabase/proposed/01_conversation_box_sync_integrity.sql`; it is
-   independent of the app release.
+4. Conversation Box sync integrity is `supabase/proposed/04_conversation_box_transactional_sync.sql`.
+   Apply it before merging the website; order and rollback are in `supabase/proposed/README.md`.
+   (The earlier 01 and 03 are withdrawn.)
 5. Re-run q1–q4 and the app's sign-in and sync smoke test.

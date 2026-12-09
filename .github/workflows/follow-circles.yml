@@ -15,6 +15,8 @@ on:
       - 'scripts/test-circle-conversations.mjs'
       - 'scripts/test-circles-unified.mjs'
       - 'scripts/e2e/**'
+      - 'supabase/proposed/**'
+      - 'scripts/cb-transactional-sync-*'
   push:
     paths:
       - 'follow-circles.*'
@@ -29,6 +31,8 @@ on:
       - 'scripts/test-circle-conversations.mjs'
       - 'scripts/test-circles-unified.mjs'
       - 'scripts/e2e/**'
+      - 'supabase/proposed/**'
+      - 'scripts/cb-transactional-sync-*'
 jobs:
   static-contracts:
     runs-on: ubuntu-latest
@@ -85,6 +89,43 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261124090000_follow_circle_activities.sql
       - name: Exercise Circle activities and daily-reading contracts
         run: psql -v ON_ERROR_STOP=1 -f scripts/circles-activities-tests.sql
+  cb-sync-integrity:
+    # Proposed migration 04 (Conversation Box transactional sync), on throwaway
+    # PostgreSQL only. Never production.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: testpassword
+          POSTGRES_DB: cb_sync_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cb_sync_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: testpassword
+      PGDATABASE: cb_sync_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Migration 04, older builds refused, CAS, long notes, interrupted transactions, rollback
+        run: |
+          psql -v ON_ERROR_STOP=1 -f scripts/circles-test-bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/cb-transactional-sync-test.sql
+      - name: Two real concurrent transactions on the same record
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "create database cb_race"
+          export PGDATABASE=cb_race
+          psql -v ON_ERROR_STOP=1 -f scripts/circles-test-bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -c "create table public.submitted_events(user_id uuid not null references auth.users(id), person_name text not null, event_type text not null); create table public.submitted_green_lights(user_id uuid not null references auth.users(id), person_name text not null);"
+          psql -v ON_ERROR_STOP=1 -f supabase/proposed/04_conversation_box_transactional_sync.sql
+          bash scripts/cb-transactional-sync-concurrency.sh
   browser-e2e:
     # Real pages, real migrations and RLS, through a test-only SQL bridge.
     runs-on: ubuntu-latest
@@ -118,6 +159,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -c "create database circles_unified"
           PGDATABASE=circles_unified node scripts/e2e/circles-unified.e2e.mjs e2e-shots/unified
+      - name: Conversation Box sync integrity E2E on a third empty database
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "create database cb_sync_e2e"
+          PGDATABASE=cb_sync_e2e node scripts/e2e/conversation-box-sync.e2e.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
