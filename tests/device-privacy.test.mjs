@@ -71,7 +71,7 @@ test('every storage key the website uses is classified for sign-out', () => {
 })
 
 test('the keys found in the audit as left behind are now removed on sign-out', () => {
-    for (const k of ['obey-sync-recovery', 'cb-huddle-picks', 'cb-prayers', 'cb-steps', 'cb-share-pref', 'obey-pending-map-events'])
+    for (const k of ['obey-sync-recovery', 'cbMarks-synced', 'conversations-synced', 'cb-huddle-picks', 'cb-prayers', 'cb-steps', 'cb-share-pref', 'obey-pending-map-events'])
         assert.ok(PRIVATE_DEVICE_KEYS.includes(k), k)
 })
 

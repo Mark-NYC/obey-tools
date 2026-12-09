@@ -25,7 +25,7 @@ The iOS app is the person's own phone, so it **keeps** device data on sign-out a
 | `cb-steps`, `cb-share-pref` | Conversation Box × Circles | Stage moves, Circle IDs |
 | `obey-pending-map-events` | Conversation Box | Unsent milestones: user ID and approximate place |
 | `churchAssessmentState`, `isChurch`, `churchGeneration`, `baptismCount` | Church Circle | Church record |
-| `conversations-synced`, `churchAssessment-synced`, `obey-local-owner` | Sync bookkeeping | Copies of the above, account ID |
+| `conversations-synced`, `cbMarks-synced`, `churchAssessment-synced`, `obey-local-owner` | Sync bookkeeping | Copies of the above, account ID |
 | `obey-sync-recovery` | Sync bookkeeping | **Full people records and notes** from sync conflicts |
 | `obeytools:following:seen:v1` | Follow Daily Circles | Post IDs seen |
 | `mawl_last_network`, `mawl_last_checklist` | MAWL | Network and checklist IDs |

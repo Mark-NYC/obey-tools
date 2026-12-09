@@ -34,7 +34,7 @@ const STUB = fs.readFileSync(path.join(APP, 'tests/mock-supabase.mjs'), 'utf8')
 
 // ── Mock cloud ─────────────────────────────────────────────────────────────
 let db = {}
-const cloud = { offline: false, failWrites: false }
+const cloud = { offline: false, failWrites: false, writesLeft: Infinity, ops: [] }
 function exec(q) {
   if (q.rpc) {
     if (q.rpc === 'delete_my_account') {
@@ -45,12 +45,16 @@ function exec(q) {
     return { data: [], error: null }
   }
   const rows = (db[q.table] ||= [])
-  const match = (r) => q.filters.every(([c, v, op]) => op === 'in' ? v.includes(r[c]) : r[c] === v)
+  const match = (r) => q.filters.every(([c, v, op]) => op === 'in' ? v.includes(r[c]) : op === 'is' ? (v === null ? r[c] == null : r[c] === v) : r[c] === v)
   if (q.op === 'select') {
     const out = rows.filter(match).map((r) => ({ ...r }))
     return { data: q.single ? out[0] || null : out, error: null }
   }
   if (cloud.failWrites) return { data: null, error: { message: 'mock: write rejected' } }
+  // writesLeft simulates a connection dropping part-way through a save.
+  if (cloud.writesLeft <= 0) return { data: null, error: { message: 'mock: connection lost' } }
+  cloud.writesLeft--
+  cloud.ops.push(q.table + ':' + q.op + (q.op === 'delete' && q.filters.length <= 1 ? ':ALL' : ''))
   if (q.op === 'insert') { const arr = [].concat(q.payload).map((r) => ({ id: Math.random().toString(36).slice(2), ...r })); rows.push(...arr); return { data: q.single ? arr[0] : arr, error: null } }
   if (q.op === 'upsert') {
     const keys = ((q.opts && q.opts.onConflict) || 'id').split(',')
@@ -341,6 +345,81 @@ const cloudPeople = (uid) => (db.conversation_people || []).filter((r) => r.user
   check(kept.includes('Kofi') && kept.includes('Yusuf') && +(await ls(page, 'churchAssessmentState'))[0] === 2, 'account deletion: everything on the device kept', kept)
   check((await page.evaluate(() => localStorage.getItem('obey-local-owner'))) === null, 'account deletion: device data detached from deleted account')
   await page.screenshot({ path: path.join(OUT, 'B-settings-after-deletion.png'), fullPage: true })
+  await d.close()
+}
+
+{
+  // B11. Conversation Box sync never bulk-deletes the account copy.
+  db = { conversation_people: [
+    { user_id: 'user-dee', person_name: 'Ada', box_name: 'casual', color: null, next_step: null, person_note: 'v1', follow_up_date: null },
+    { user_id: 'user-dee', person_name: 'Bo', box_name: 'meaningful', color: null, next_step: null, person_note: null, follow_up_date: null },
+  ] }
+  cloud.ops = []; cloud.writesLeft = Infinity
+  const d = await device(); const page = d.page
+  await open(page, APPURL + '/conversation-box.html'); await dismissOnboarding(page)
+  await signIn(page, 'dee@example.org')
+  await open(page, APPURL + '/conversation-box.html'); await page.waitForTimeout(900)
+  const rows = () => cloudPeople('user-dee').map((r) => `${r.person_name}:${r.person_note || ''}`).sort().join(',')
+  const edit = (fn, arg) => page.evaluate(([f, a]) => { new Function('a', f)(a); saveConversations() }, [fn.toString().replace(/^[^{]*{|}$/g, ''), arg])
+  await cbAdd(page, 'Cy'); await page.waitForTimeout(700)
+  check(rows() === 'Ada:v1,Bo:,Cy:', 'delta sync: new person added, existing rows untouched', rows())
+  check(!cloud.ops.some((o) => o.endsWith(':ALL')), 'delta sync: no delete-everything request is ever sent', cloud.ops)
+
+  // Edit replaces only that person's row.
+  await edit(() => { conversations.casual.find((p) => p.name === 'Ada').person_note = 'v2' }); await page.waitForTimeout(700)
+  check(rows() === 'Ada:v2,Bo:,Cy:', 'delta sync: an edit replaces just that row (no duplicate)', rows())
+
+  // Connection drops after the insert, before the old row is removed.
+  cloud.writesLeft = 2   // profile upsert + the insert; the delete then fails
+  const baseBefore = JSON.stringify(await ls(page, 'conversations-synced'))
+  await edit(() => { conversations.casual.find((p) => p.name === 'Ada').person_note = 'v3' }); await page.waitForTimeout(700)
+  check(rows() === 'Ada:v2,Ada:v3,Bo:,Cy:', 'interrupted save: account keeps old + new rows, nobody lost', rows())
+  check(JSON.stringify(await ls(page, 'conversations-synced')) === baseBefore, 'interrupted save: last-synced state not advanced')
+  cloud.writesLeft = 0
+  await edit(() => { conversations.meaningful.find((p) => p.name === 'Bo').person_note = 'x' }); await page.waitForTimeout(700)
+  check(rows() === 'Ada:v2,Ada:v3,Bo:,Cy:', 'failed save (no writes accepted): account unchanged', rows())
+  cloud.writesLeft = Infinity
+  await edit(() => {}); await page.waitForTimeout(800)
+  check(rows() === 'Ada:v3,Bo:x,Cy:', 'next save after failures: finishes the job, leftovers removed, no duplicates', rows())
+
+  // Reading an account copy with two versions of one person (another device saved meanwhile).
+  db.conversation_people.push({ user_id: 'user-dee', person_name: 'Ada', box_name: 'casual', color: null, next_step: null, person_note: 'laptop', follow_up_date: null })
+  await open(page, APPURL + '/conversation-box.html'); await page.waitForTimeout(1000)
+  let conv = await cbPeople(page)
+  check(conv.casual.filter((p) => p.name === 'Ada').length === 1 && conv.casual.find((p) => p.name === 'Ada').person_note === 'laptop', 'duplicate rows: shown once, the version changed on the other device wins', conv.casual)
+  check(rows() === 'Ada:laptop,Bo:x,Cy:', 'duplicate rows: account cleaned up to one row per person', rows())
+
+  // Two devices, same session: a change made elsewhere is never deleted by this device's save.
+  db.conversation_people.find((r) => r.person_name === 'Bo').person_note = 'tablet'
+  await cbAdd(page, 'Dov'); await page.waitForTimeout(800)
+  check(rows() === 'Ada:laptop,Bo:tablet,Cy:,Dov:', 'two devices: other device’s edit survives this device’s save', rows())
+  await open(page, APPURL + '/conversation-box.html'); await page.waitForTimeout(1000)
+  conv = await cbPeople(page)
+  check(conv.meaningful.find((p) => p.name === 'Bo')?.person_note === 'tablet' && rows() === 'Ada:laptop,Bo:tablet,Cy:,Dov:', 'two devices: next open brings that edit here', rows())
+
+  // Removing a person removes only that person.
+  await edit(() => { conversations.casual = conversations.casual.filter((p) => p.name !== 'Cy') }); await page.waitForTimeout(800)
+  check(rows() === 'Ada:laptop,Bo:tablet,Dov:', 'removing a person deletes just that row', rows())
+
+  // Marks (spiritual/discovery events): add, remove, and keep marks made elsewhere.
+  await page.evaluate(() => { submittedEvents.spiritual.add('Ada-spiritual'); saveConversations() }); await page.waitForTimeout(700)
+  const evs = () => (db.submitted_events || []).filter((r) => r.user_id === 'user-dee').map((r) => r.person_name + '-' + r.event_type).sort().join(',')
+  check(evs() === 'Ada-spiritual', 'marks: new mark synced', evs())
+  db.submitted_events.push({ user_id: 'user-dee', person_name: 'Bo', event_type: 'discovery' })
+  await page.evaluate(() => { submittedEvents.spiritual.delete('Ada-spiritual'); saveConversations() }); await page.waitForTimeout(700)
+  check(evs() === 'Bo-discovery', 'marks: removal synced; a mark made on another device is kept', evs())
+
+  // Offline edits, then reconnect: delta applied, nothing deleted wholesale.
+  cloud.ops = []
+  await d.setAirplane(true)
+  await open(page, APPURL + '/conversation-box.html')
+  await cbAdd(page, 'Eli')
+  await edit(() => { conversations.casual.find((p) => p.name === 'Ada').person_note = 'offline' })
+  await d.setAirplane(false)
+  await page.evaluate(() => window.dispatchEvent(new Event('online'))); await page.waitForTimeout(1200)
+  check(rows() === 'Ada:offline,Bo:tablet,Dov:,Eli:', 'offline edits sync on reconnect', rows())
+  check(!cloud.ops.some((o) => o.endsWith(':ALL')), 'reconnect sync: no delete-everything request', cloud.ops)
+  await page.evaluate(() => localStorage.removeItem('__mock_session'))
   await d.close()
 }
 

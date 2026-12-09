@@ -24,7 +24,7 @@ class Query {
   eq(c, v) { this.q.filters.push([c, v]); return this }
   in(c, v) { this.q.filters.push([c, v, 'in']); return this }
   order() { return this } limit() { return this } gte() { return this } lte() { return this }
-  neq() { return this } is() { return this } not() { return this } range() { return this } match() { return this }
+  neq() { return this } is(c, v) { this.q.filters.push([c, v, 'is']); return this } not() { return this } range() { return this } match() { return this }
   maybeSingle() { this.q.single = 'maybe'; return this }
   single() { this.q.single = 'one'; return this }
   insert(p) { this.q.op = 'insert'; this.q.payload = p; return this }

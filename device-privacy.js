@@ -30,7 +30,7 @@ export const PRIVATE_DEVICE_KEYS = [
     'churchAssessmentState', 'isChurch', 'churchGeneration', 'baptismCount',
     // Sync bookkeeping (local-sync.js). The recovery list holds full copies of
     // people records and notes from sync conflicts.
-    'conversations-synced', 'churchAssessment-synced', 'obey-local-owner', 'obey-sync-recovery',
+    'conversations-synced', 'cbMarks-synced', 'churchAssessment-synced', 'obey-local-owner', 'obey-sync-recovery',
     // Follow Daily Circles: which friends' reflections were seen
     'obeytools:following:seen:v1',
     // Leader tools: last network and checklist opened
