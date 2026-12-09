@@ -9,7 +9,7 @@
     "build": "node scripts/build-web.mjs",
     "assets": "node scripts/generate-assets.mjs",
     "sync": "npm run build && npx cap sync ios",
-    "test": "node tests/offline-smoke.mjs",
+    "test": "node tests/bundle-content.mjs && node tests/offline-smoke.mjs",
     "check": "npm run build && npm test"
   },
   "dependencies": {

@@ -128,7 +128,7 @@
     // Keep the offline-first device data but sever its sync ownership.
     await authLogOut()
     window.ObeySync?.setOwner(null)
-    ;['conversations-synced', 'churchAssessment-synced'].forEach(k => localStorage.removeItem(k))
+    ;['conversations-synced', 'cbMarks-synced', 'churchAssessment-synced'].forEach(k => localStorage.removeItem(k))
     deletionImpact = null
     showAuthMessage('Your account was deleted. Data saved on this iPhone was kept.', { type: 'success' })
   })
