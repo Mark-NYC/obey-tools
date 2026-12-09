@@ -1028,10 +1028,41 @@ function saveConversations() {
         // Returns true only if every write succeeded.
         async function pushToCloud(userId, snapshot, marks) {
             const check = (res) => { if (res && res.error) throw res.error; return res; };
-            const exact = (q, row) => {
-                Object.entries(row).forEach(([c, v]) => { q = v === null ? q.is(c, null) : q.eq(c, v); });
-                return q;
+            // Filter matching one stored version of a row. A long text value
+            // (a long note) would not fit in a request URL, so it is matched
+            // by a prefix and suffix, grown until no row that must stay
+            // matches. Returns the filter plus any rows to keep that it still
+            // matches (only possible for versions differing deep inside a very
+            // long note); the caller puts those straight back.
+            const LONG = 300, WILD = /[%_*\\]/, MAX_URL = 6000;
+            const fits = (r, row, longs) => Object.entries(row).every(([c, v]) => {
+                const x = r[c] || null;
+                if (!longs[c]) return x === v;
+                const [pre, suf] = longs[c];
+                return typeof x === 'string' && x.length >= pre.length + suf.length && x.startsWith(pre) && x.endsWith(suf);
+            });
+            const cut = (v, n) => {
+                let pre = v.slice(0, n); const a = pre.search(WILD); if (a >= 0) pre = pre.slice(0, a);
+                let suf = v.slice(-n); for (let i = suf.length - 1; i >= 0; i--) if (WILD.test(suf[i])) { suf = suf.slice(i + 1); break; }
+                return [pre, suf];
             };
+            function exact(q, row, keep) {
+                const longs = {};
+                for (const [c, v] of Object.entries(row)) {
+                    if (typeof v !== 'string' || v.length <= LONG) continue;
+                    for (let n = 40; ; n *= 2) {
+                        const half = Math.floor(v.length / 2);
+                        const next = cut(v, Math.min(n, half));
+                        if (longs[c] && encodeURIComponent(next.join('')).length > MAX_URL) break;
+                        longs[c] = next;
+                        if (!keep.some(r => fits(r, row, longs)) || n >= half) break;
+                    }
+                }
+                Object.entries(row).forEach(([c, v]) => {
+                    q = v === null ? q.is(c, null) : longs[c] ? q.like(c, longs[c][0] + '%' + longs[c][1]) : q.eq(c, v);
+                });
+                return { q, restore: keep.filter(r => fits(r, row, longs)) };
+            }
             async function deltaPush(table, cols, desired, base, idCols) {
                 const { data: cloud, error } = await window.supabase.from(table).select(cols.join(', ')).eq('user_id', userId);
                 if (error) throw error;
@@ -1057,7 +1088,11 @@ function saveConversations() {
                     const k = key(r);
                     if (want.has(k) || !old.has(k) || gone.has(k)) continue;
                     gone.add(k);
-                    check(await exact(window.supabase.from(table).delete().eq('user_id', userId), norm(r)));
+                    const keep = (cloud || []).filter(x => key(x) !== k).map(norm).concat(adds.map(norm));
+                    const { q, restore } = exact(window.supabase.from(table).delete().eq('user_id', userId), norm(r), keep);
+                    check(await q);
+                    const back = [...new Map(restore.map(x => [key(x), x])).values()].map(x => ({ user_id: userId, ...x }));
+                    if (back.length) check(await window.supabase.from(table).insert(back));
                 }
             }
             try {

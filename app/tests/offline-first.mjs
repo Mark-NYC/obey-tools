@@ -35,6 +35,10 @@ const STUB = fs.readFileSync(path.join(APP, 'tests/mock-supabase.mjs'), 'utf8')
 // ── Mock cloud ─────────────────────────────────────────────────────────────
 let db = {}
 const cloud = { offline: false, failWrites: false, writesLeft: Infinity, ops: [] }
+// SQL LIKE as PostgREST applies it: % and * match any run, _ one character.
+const likeMatch = (val, pat) => typeof val === 'string' &&
+  new RegExp('^' + pat.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[%*]/g, '[\\s\\S]*').replace(/_/g, '[\\s\\S]') + '$').test(val)
+const BULK_GUARDED = new Set(['conversation_people', 'submitted_events', 'submitted_green_lights'])
 function exec(q) {
   if (q.rpc) {
     if (q.rpc === 'delete_my_account') {
@@ -45,7 +49,7 @@ function exec(q) {
     return { data: [], error: null }
   }
   const rows = (db[q.table] ||= [])
-  const match = (r) => q.filters.every(([c, v, op]) => op === 'in' ? v.includes(r[c]) : op === 'is' ? (v === null ? r[c] == null : r[c] === v) : r[c] === v)
+  const match = (r) => q.filters.every(([c, v, op]) => op === 'in' ? v.includes(r[c]) : op === 'is' ? (v === null ? r[c] == null : r[c] === v) : op === 'like' ? likeMatch(r[c], v) : r[c] === v)
   if (q.op === 'select') {
     const out = rows.filter(match).map((r) => ({ ...r }))
     return { data: q.single ? out[0] || null : out, error: null }
@@ -55,6 +59,7 @@ function exec(q) {
   if (cloud.writesLeft <= 0) return { data: null, error: { message: 'mock: connection lost' } }
   cloud.writesLeft--
   cloud.ops.push(q.table + ':' + q.op + (q.op === 'delete' && q.filters.length <= 1 ? ':ALL' : ''))
+  if (q.op === 'delete') cloud.maxFilter = Math.max(cloud.maxFilter || 0, JSON.stringify(q.filters).length)
   if (q.op === 'insert') { const arr = [].concat(q.payload).map((r) => ({ id: Math.random().toString(36).slice(2), ...r })); rows.push(...arr); return { data: q.single ? arr[0] : arr, error: null } }
   if (q.op === 'upsert') {
     const keys = ((q.opts && q.opts.onConflict) || 'id').split(',')
@@ -65,7 +70,14 @@ function exec(q) {
     return { data: null, error: null }
   }
   if (q.op === 'update') { rows.filter(match).forEach((r) => Object.assign(r, q.payload)); return { data: null, error: null } }
-  if (q.op === 'delete') { db[q.table] = rows.filter((r) => !match(r)); return { data: null, error: null } }
+  if (q.op === 'delete') {
+    // Same rule as supabase/proposed/03_block_bulk_delete.sql: a signed-in
+    // client may not delete rows of more than one person in one request.
+    const hit = rows.filter(match)
+    if (BULK_GUARDED.has(q.table) && q.uid && new Set(hit.map((r) => r.user_id + '|' + r.person_name)).size > 1)
+      return { data: null, error: { message: 'mock: bulk delete refused (03_block_bulk_delete)' } }
+    db[q.table] = rows.filter((r) => !match(r)); return { data: null, error: null }
+  }
   return { data: null, error: { message: 'mock: unsupported' } }
 }
 
@@ -409,6 +421,32 @@ const cloudPeople = (uid) => (db.conversation_people || []).filter((r) => r.user
   await page.evaluate(() => { submittedEvents.spiritual.delete('Ada-spiritual'); saveConversations() }); await page.waitForTimeout(700)
   check(evs() === 'Bo-discovery', 'marks: removal synced; a mark made on another device is kept', evs())
 
+  // Long notes: the delete must not put the whole note in the request URL,
+  // and must never remove the version being kept.
+  const adaRows = () => cloudPeople('user-dee').filter((r) => r.person_name === 'Ada').map((r) => r.person_note)
+  const setAda = (note) => edit(function () { conversations.casual.find((p) => p.name === 'Ada').person_note = a }, note)
+  const long1 = 'Prayed together after work. '.repeat(90)
+  const long2 = long1 + 'Follow up Sunday.'
+  const long3 = long2.slice(0, 800) + 'X' + long2.slice(801)
+  cloud.maxFilter = 0
+  await setAda(long1); await page.waitForTimeout(700)
+  await setAda(long2); await page.waitForTimeout(700)
+  check(adaRows().length === 1 && adaRows()[0] === long2, 'long note edited (appended): one row, new version kept', adaRows().map((n) => n && n.length))
+  await setAda(long3); await page.waitForTimeout(700)
+  check(adaRows().length === 1 && adaRows()[0] === long3, 'long note edited (middle): one row, new version kept', adaRows().map((n) => n && n.length))
+  check(cloud.maxFilter < 8000, 'long notes: delete requests stay small (no whole-note URL)', cloud.maxFilter)
+  const urdu1 = 'دعا اور شکر '.repeat(300)
+  const mid = Math.floor(urdu1.length / 2)
+  const urdu2 = urdu1.slice(0, mid) + 'ب' + urdu1.slice(mid + 1)
+  await setAda(urdu1); await page.waitForTimeout(700)
+  cloud.ops = []
+  await setAda(urdu2); await page.waitForTimeout(900)
+  const seq = cloud.ops.filter((o) => o.startsWith('conversation_people:')).join(' ')
+  check(/delete conversation_people:insert/.test(seq.replace(/conversation_people:delete/g, 'delete')), 'very long note: fallback path used (delete, then the kept version re-inserted)', seq)
+  check(adaRows().length === 1 && adaRows()[0] === urdu2, 'very long note differing only in the middle: one row, new version kept', adaRows().map((n) => n && n.length))
+  check(JSON.stringify(await ls(page, 'conversations-synced')).includes('ب'), 'very long note: save completes and last-synced advances')
+  await setAda('offline-prep'); await page.waitForTimeout(700)
+
   // Offline edits, then reconnect: delta applied, nothing deleted wholesale.
   cloud.ops = []
   await d.setAirplane(true)
@@ -419,6 +457,15 @@ const cloudPeople = (uid) => (db.conversation_people || []).filter((r) => r.user
   await page.evaluate(() => window.dispatchEvent(new Event('online'))); await page.waitForTimeout(1200)
   check(rows() === 'Ada:offline,Bo:tablet,Dov:,Eli:', 'offline edits sync on reconnect', rows())
   check(!cloud.ops.some((o) => o.endsWith(':ALL')), 'reconnect sync: no delete-everything request', cloud.ops)
+  // An older build (delete-all, then insert its own copy) cannot wipe records
+  // once 03_block_bulk_delete is applied: the delete is refused before insert.
+  const before = rows()
+  const oldSave = await page.evaluate(async () => {
+    const uid = JSON.parse(localStorage.getItem('__mock_session')).user.id
+    const del = await window.supabase.from('conversation_people').delete().eq('user_id', uid)
+    return del.error ? 'refused' : 'deleted'
+  })
+  check(oldSave === 'refused' && rows() === before, 'older app build: delete-everything save refused, every record kept', { oldSave, before, after: rows() })
   await page.evaluate(() => localStorage.removeItem('__mock_session'))
   await d.close()
 }
