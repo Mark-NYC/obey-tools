@@ -22,7 +22,7 @@ the Simulator. Nobody has tested it on a real device yet.
 | Third-party code | Loaded from CDNs: supabase-js 2.110.6 (jsDelivr), html2canvas, qrcode-generator, Leaflet (unpkg), Google Analytics on 47 pages. Map tiles from ArcGIS, reverse geocoding from Nominatim. |
 | i18n | 12 languages via `lang/*.json`, RTL for Arabic/Urdu, bundled Urdu Bible text. |
 | PWA | `manifest.json` plus a no-op service worker. No offline caching. |
-| Tests | `tests/i18n` (Urdu, Playwright), `tests/band` and `tests/live` (mock Supabase). |
+| Tests | CI (iOS workflow, web job) runs:<br>- the bundle content check and offline smoke test;<br>- every root unit test (`node --test tests/*.test.mjs`);<br>- the translation suite (`tests/i18n`);<br>- Growing Faith visual, offline-first and navigation audits.<br>Then the Simulator job runs. `tests/band` and `tests/live` (mock Supabase) are manual. |
 
 **What this means for iOS:** nothing has to be rewritten. The whole site can be
 bundled into the app. The work is making a multi-page, CDN-dependent website
@@ -63,6 +63,7 @@ offline, and every site deploy would ship to app users without review.
 4. `location.origin` → `https://obey.tools`, so auth emails and shared links point at the website.
 5. Native shell (`app/native-shell/`) injected into every page.
 6. Two unlinked developer test pages (`*-live-test.html`, `live-join-test.html`) left out.
+7. The 2026 ministry report (`/2026-report`, with personal giving links) and its images left out. The website keeps it. `app/tests/bundle-content.mjs` (part of `npm test`) fails the build if the report, any giving or payment link, or repo-only files reach the app.
 
 ### Accounts and data are preserved
 

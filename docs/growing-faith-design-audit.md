@@ -1,5 +1,14 @@
 # Growing Faith visual and navigation audit
 
+> **Update (December 9, 2026):** the Follow Daily hub now offers four daily practices:
+> - Questions
+> - Navigators Bible Plan
+> - Daily SOS
+> - Proverbs
+>
+> The two-option description below is historical.
+> `tests/growing-faith.test.mjs` and `app/tests/growing-faith-visual.mjs` assert the four-card hub.
+
 ## Purpose and information architecture
 
 - **Growing Faith** (`/grow/`): umbrella for spiritual growth, not only intellectual exploration

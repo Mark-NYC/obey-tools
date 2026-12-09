@@ -27,3 +27,16 @@ Production Supabase project: `mjiswwujcsmayuytoaul` (OBEY.TOOLS).
 5. Obtain sign-off on the explicit choice to destroy shared resource data instead of transferring ownership.
 
 The earlier `01_delete_my_account.sql` is a superseded draft. Do not apply it.
+
+## Phase 1 review (2026-12-09)
+
+- **Blocker found (DEL-1).** Deleting the account of anyone who started a
+  Follow Daily Circle fails in the repo schema: `follow_circles.owner_id` is
+  `ON DELETE RESTRICT`. The app shows the error and deletes nothing, but the
+  person cannot delete their account. The proposed fix (not applied) is
+  `supabase/proposed/02_security_hardening.sql` §D: Circles pass to another
+  member, and a Circle with no one else is removed. Confirm with
+  `docs/audit/supabase-readonly-audit.sql` q5/q7 first.
+- `privacy.html` now describes this flow as deployed: explicit confirmation
+  before shared resources you own are deleted.
+- After deletion the app also clears `cbMarks-synced`.
