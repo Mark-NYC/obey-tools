@@ -22,7 +22,8 @@ class Query {
   constructor(table) { this.q = { table, op: 'select', filters: [], payload: null, single: null, opts: null } }
   select() { return this }
   eq(c, v) { this.q.filters.push([c, v]); return this }
-  in() { return this } order() { return this } limit() { return this } gte() { return this } lte() { return this }
+  in(c, v) { this.q.filters.push([c, v, 'in']); return this }
+  order() { return this } limit() { return this } gte() { return this } lte() { return this }
   neq() { return this } is() { return this } not() { return this } range() { return this } match() { return this }
   maybeSingle() { this.q.single = 'maybe'; return this }
   single() { this.q.single = 'one'; return this }

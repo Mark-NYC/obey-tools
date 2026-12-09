@@ -45,7 +45,7 @@ function exec(q) {
     return { data: [], error: null }
   }
   const rows = (db[q.table] ||= [])
-  const match = (r) => q.filters.every(([c, v]) => r[c] === v)
+  const match = (r) => q.filters.every(([c, v, op]) => op === 'in' ? v.includes(r[c]) : r[c] === v)
   if (q.op === 'select') {
     const out = rows.filter(match).map((r) => ({ ...r }))
     return { data: q.single ? out[0] || null : out, error: null }
@@ -116,7 +116,9 @@ async function device({ base = APPURL, offline = false } = {}) {
   })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => page.__errors.push(e.message)); page.__errors = []
-  page.on('dialog', (d) => d.accept())
+  // Dialogs are accepted unless a test sets page.__dialog = 'dismiss'; messages are recorded.
+  page.__dialogs = []; page.__dialog = 'accept'
+  page.on('dialog', (d) => { page.__dialogs.push(d.message()); page.__dialog === 'dismiss' ? d.dismiss() : d.accept() })
   ctx.page = page
   ctx.setAirplane = async (on) => {
     ctx.__offline = on
@@ -387,6 +389,105 @@ console.log('\n── D. Website regressions ──')
   await page.evaluate(() => window.authLogOut()); await page.waitForTimeout(300)
   check((await page.evaluate(() => localStorage.getItem('conversations'))) === null && cloudPeople('user-web').length === 1,
     'website: sign-out still clears this browser (data safe in account)')
+  await d.close()
+}
+
+// ── D2. Website sign-out removes every account-tied key (shared computers) ──
+{
+  const UID = 'user-shared'
+  // Everything a signed-in person can leave in this browser, plus what must stay.
+  const seed = (uid) => {
+    const put = (k, v) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v))
+    put('conversations', { casual: [{ name: 'Private Pat', person_note: 'note' }], meaningful: [], spiritual: [], discovery: [] })
+    put('conversations-synced', { userId: uid, data: { casual: [{ name: 'Private Pat', person_note: 'note' }], meaningful: [], spiritual: [], discovery: [] } })
+    put('obey-local-owner', uid)
+    put('obey-sync-recovery', [{ kind: 'conversation-box', label: 'casual · Conflict Carl', data: { name: 'Conflict Carl', person_note: 'secret' } }])
+    put('cb-huddle-picks', { c1: { week: '2026-12-07', names: ['Huddle Hana'] } })
+    put('cb-prayers', [{ name: 'Prayer Priya', circle: 'c1', post: 'p1', at: new Date().toISOString() }])
+    put('cb-steps', [{ from: 'casual', to: 'meaningful' }]); put('cb-share-pref', { c1: true })
+    put('obey-pending-map-events', [{ user_id: uid, event_type: 'spiritual', city: 'Somewhere' }])
+    put('submittedEvents', { spiritual: ['Private Pat-spiritual'], discovery: [] }); put('submittedGreenLights', ['me-Private Pat'])
+    put('firstOnMapChecked', ['country_code:US'])
+    put('churchAssessmentState', { a: 2 }); put('isChurch', true); put('churchGeneration', 'gen2+'); put('baptismCount', '3')
+    put('churchAssessment-synced', { userId: uid, data: { assessment_state: { a: 2 }, is_church: true, church_generation: 'gen2+', baptism_count: 3 } })
+    put('obeytools:following:seen:v1', ['post-1']); put('mawl_last_network', 'n1'); put('mawl_last_checklist', 'c1')
+    put('live-host-abc', 'token')
+    // Daily SOS: the working copy belongs to the account; the guest has their own bucket.
+    put('obeytools:daily-sos:sync-owner:v1', uid)
+    put('obeytools:daily-sos:v2', { day: 4, entries: { 3: { say: 'ACCOUNT reflection' } } })
+    put('obeytools:daily-sos:revisions:v1', { '4:say': 'acct' })
+    put('obeytools:daily-sos:bucket:v1:' + uid, { state: { day: 4, entries: { 3: { say: 'ACCOUNT reflection' } } }, revisions: {} })
+    put('obeytools:daily-sos:bucket:v1:guest', { state: { day: 1, entries: { 0: { say: 'GUEST reflection' } } }, revisions: { '1:say': 'g' } })
+    // Navigators: account working copy, no guest bucket.
+    put('obey-navigators-owner-v1', uid); put('obey-navigators-reading-v1', { month: 2, day: 3, items: { x: 'ACCOUNT note' } })
+    put('obey-navigators-bucket:' + uid, { month: 2, day: 3, items: { x: 'ACCOUNT note' } })
+    // Kept: anonymous, non-personal or the person's own.
+    put('obeytools_lang', 'es'); put('onboarding-seen', 'true'); put('command-pray-progress', ['care']); put('user-name', 'Me')
+  }
+  const KEPT = ['obeytools_lang', 'onboarding-seen', 'command-pray-progress', 'user-name', 'obeytools:daily-sos:bucket:v1:guest']
+  const leftovers = (page) => page.evaluate(() => {
+    const out = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i), v = localStorage.getItem(k)
+      if (/Private Pat|Conflict Carl|Huddle Hana|Prayer Priya|ACCOUNT|user-shared|secret/.test(v) || /user-shared/.test(k)) out.push(k)
+    }
+    return out
+  })
+  const kept = (page) => page.evaluate((keys) => keys.filter((k) => localStorage.getItem(k) === null), KEPT)
+
+  // 1. The shared sign-out (Log Out, account overlay).
+  db = {}
+  let d = await device({ base: SITEURL }); let page = d.page
+  await open(page, SITEURL + '/index.html')
+  await page.evaluate(seed, UID); await signIn(page, 'shared@example.org')
+  await open(page, SITEURL + '/conversation-box.html'); await dismissOnboarding(page); await page.waitForTimeout(400)
+  await page.evaluate(() => window.authLogOut()); await page.waitForTimeout(400)
+  check((await leftovers(page)).length === 0, 'website sign-out: no names, notes, recovery copies, reflections or account ids left', await leftovers(page))
+  check((await kept(page)).length === 0, 'website sign-out: language, onboarding, study progress, own name and guest readings kept', await kept(page))
+  const sos = await ls(page, 'obeytools:daily-sos:v2')
+  check(sos && sos.entries && sos.entries[0] && sos.entries[0].say === 'GUEST reflection' && (await ls(page, 'obeytools:daily-sos:sync-owner:v1')) === 'guest',
+    'website sign-out: Daily SOS returns to the guest\'s own readings', sos)
+  check((await ls(page, 'obey-navigators-reading-v1')) === null && (await ls(page, 'obey-navigators-owner-v1')) === 'guest',
+    'website sign-out: Navigators account copy removed (no guest copy existed)')
+  await d.close()
+
+  // 2. A page that calls supabase.auth.signOut() itself (Daily SOS, Navigators),
+  //    including one that re-saves the account copy while handling SIGNED_OUT.
+  d = await device({ base: SITEURL }); page = d.page
+  await open(page, SITEURL + '/index.html')
+  await page.evaluate(seed, UID); await signIn(page, 'shared@example.org')
+  await open(page, SITEURL + '/conversation-box.html'); await dismissOnboarding(page); await page.waitForTimeout(400)
+  await page.evaluate(async (uid) => {
+    window.supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') localStorage.setItem('obeytools:daily-sos:bucket:v1:' + uid, JSON.stringify({ state: { entries: { 3: { say: 'ACCOUNT reflection' } } } }))
+    })
+    await window.supabase.auth.signOut()
+  }, UID)
+  await page.waitForTimeout(300)
+  check((await leftovers(page)).length === 0, 'website: any page\'s own signOut() clears the account data too, even if it re-saves on SIGNED_OUT', await leftovers(page))
+  await d.close()
+
+  // 3. Unsynced changes: the person is asked before they are removed.
+  db = {}
+  d = await device({ base: SITEURL }); page = d.page
+  await open(page, SITEURL + '/conversation-box.html'); await dismissOnboarding(page)
+  await signIn(page, 'unsynced@example.org'); await open(page, SITEURL + '/conversation-box.html'); await page.waitForTimeout(500)
+  await cbAdd(page, 'Synced Sam'); await page.waitForTimeout(600)
+  page.__dialogs = []
+  await page.evaluate(() => window.authLogOut()); await page.waitForTimeout(300)
+  check(page.__dialogs.length === 0, 'website sign-out: no question when everything is in the account', page.__dialogs)
+  await signIn(page, 'unsynced@example.org'); await open(page, SITEURL + '/conversation-box.html'); await page.waitForTimeout(700)
+  cloud.offline = true
+  await cbAdd(page, 'Offline Olga'); await page.waitForTimeout(400)
+  page.__dialog = 'dismiss'; page.__dialogs = []
+  await page.evaluate(() => window.authLogOut()); await page.waitForTimeout(300)
+  check(page.__dialogs.length === 1 && names(await cbPeople(page)).casual.includes('Offline Olga') &&
+        (await page.evaluate(() => !!localStorage.getItem('__mock_session'))),
+    'website sign-out with unsynced edits: asks first; "Cancel" keeps the edits and the session', page.__dialogs)
+  page.__dialog = 'accept'
+  await page.evaluate(() => window.authLogOut()); await page.waitForTimeout(300)
+  check((await ls(page, 'conversations')) === null, 'website sign-out with unsynced edits: confirming signs out and clears the browser')
+  cloud.offline = false
   await d.close()
 }
 
