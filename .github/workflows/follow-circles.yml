@@ -17,6 +17,9 @@ on:
       - 'scripts/e2e/**'
       - 'supabase/proposed/**'
       - 'scripts/cb-transactional-sync-*'
+      - 'scripts/security-account-deletion-test.sql'
+      - 'scripts/retention-test.sql'
+      - 'supabase/account-deletion/**'
   push:
     paths:
       - 'follow-circles.*'
@@ -33,6 +36,9 @@ on:
       - 'scripts/e2e/**'
       - 'supabase/proposed/**'
       - 'scripts/cb-transactional-sync-*'
+      - 'scripts/security-account-deletion-test.sql'
+      - 'scripts/retention-test.sql'
+      - 'supabase/account-deletion/**'
 jobs:
   static-contracts:
     runs-on: ubuntu-latest
@@ -90,8 +96,8 @@ jobs:
       - name: Exercise Circle activities and daily-reading contracts
         run: psql -v ON_ERROR_STOP=1 -f scripts/circles-activities-tests.sql
   cb-sync-integrity:
-    # Proposed migration 04 (Conversation Box transactional sync), on throwaway
-    # PostgreSQL only. Never production.
+    # Migration 04 (applied in production) and proposed migration 05, on
+    # throwaway PostgreSQL only. Never production.
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -126,6 +132,19 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c "create table public.submitted_events(user_id uuid not null references auth.users(id), person_name text not null, event_type text not null); create table public.submitted_green_lights(user_id uuid not null references auth.users(id), person_name text not null);"
           psql -v ON_ERROR_STOP=1 -f supabase/proposed/04_conversation_box_transactional_sync.sql
           bash scripts/cb-transactional-sync-concurrency.sh
+      - name: Proposed migration 05 (security, account deletion hand-over), with rollback
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "create database sec05"
+          export PGDATABASE=sec05
+          psql -v ON_ERROR_STOP=1 -f scripts/circles-test-bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261122120000_follow_multiplying_circles.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/security-account-deletion-test.sql
+      - name: Proposed migration 06 (retention), with rollback
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "create database ret06"
+          export PGDATABASE=ret06
+          psql -v ON_ERROR_STOP=1 -f scripts/circles-test-bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/retention-test.sql
   browser-e2e:
     # Real pages, real migrations and RLS, through a test-only SQL bridge.
     runs-on: ubuntu-latest

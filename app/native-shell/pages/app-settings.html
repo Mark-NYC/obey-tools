@@ -86,16 +86,21 @@
       return
     }
     deletionImpact = data
+    // Reported by the server once ownership hand-over is enabled (proposed migration 05).
+    const handedOn = (data.circles_handed_on || 0) + (data.networks_handed_on || 0)
+    const handOverNote = handedOn > 0
+      ? ' ' + handedOn + ' Circle(s) or network(s) you started will pass to another member instead of being deleted.'
+      : ''
     if (destructiveCount(data) > 0) {
       $('delete-summary').textContent =
         'This account owns ' + data.owned_networks + ' network(s), ' +
         data.owned_checklists + ' additional checklist(s), and ' +
         data.other_progress + ' progress record(s) in others’ checklists. ' +
-        'Deleting these networks also permanently removes their members, shared checklists and progress. Other people may lose access. Export or transfer anything you need before continuing. Your iPhone’s local data will be kept.'
+        'Deleting these networks also permanently removes their members, shared checklists and progress. Other people may lose access. Export or transfer anything you need before continuing. Your iPhone’s local data will be kept.' + handOverNote
       $('delete-owned-option').hidden = false
     } else {
       $('delete-summary').textContent =
-        'This permanently deletes your sign-in and synced personal data. It cannot be undone. Information saved on this iPhone stays on this device.'
+        'This permanently deletes your sign-in and synced personal data. It cannot be undone. Information saved on this iPhone stays on this device.' + handOverNote
       $('delete-confirm').disabled = false
     }
   })

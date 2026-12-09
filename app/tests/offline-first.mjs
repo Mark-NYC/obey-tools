@@ -91,6 +91,10 @@ function exec(q) {
       for (const t of Object.keys(db)) db[t] = db[t].filter((r) => r.user_id !== q.uid && r.id !== q.uid)
       return { data: null, error: null }
     }
+    if (q.rpc === 'account_deletion_impact') {
+      if (!q.uid) return { data: null, error: { message: 'Sign in to inspect your account' } }
+      return { data: { owned_networks: 0, owned_checklists: 0, other_progress: 0, ...(cloud.impact || {}) }, error: null }
+    }
     if (q.rpc === 'cb_sync') {
       if (!q.uid) return { data: null, error: { message: 'permission denied for function cb_sync', code: '42501' } }
       cloud.ops.push('rpc:cb_sync')
@@ -395,7 +399,16 @@ const cloudPeople = (uid) => (db.conversation_people || []).filter((r) => r.user
 
   // B10. Account deletion (Settings) deletes the account copy, keeps the device copy.
   await open(page, APPURL + '/app-settings.html'); await page.waitForTimeout(500)
-  await page.click('#account-delete'); await page.click('#delete-confirm'); await page.waitForTimeout(800)
+  await page.click('#account-delete'); await page.waitForTimeout(300)
+  const plain = await page.textContent('#delete-summary')
+  check(/permanently deletes your sign-in/.test(plain) && !/pass to another member/.test(plain), 'deletion preview: no hand-over line before the server reports one', plain)
+  await page.click('#delete-cancel')
+  cloud.impact = { circles_handed_on: 1, networks_handed_on: 1 }
+  await page.click('#account-delete'); await page.waitForTimeout(300)
+  check(/2 Circle\(s\) or network\(s\) you started will pass to another member/.test(await page.textContent('#delete-summary')),
+    'deletion preview: says shared Circles and networks pass to another member (migration 05)')
+  cloud.impact = null
+  await page.click('#delete-confirm'); await page.waitForTimeout(800)
   const left = cloudPeople('user-cy').length + (db.church_assessments || []).filter((r) => r.user_id === 'user-cy').length
   const kept = names(await cbPeople(page)).casual
   check(left === 0, 'account deletion: account data removed (mock server)')

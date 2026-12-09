@@ -124,4 +124,42 @@ select 'grant', table_name || ': ' || grantee || ' ' || string_agg(privilege_typ
  where table_schema = 'public' and table_name in ('conversation_people', 'submitted_events', 'submitted_green_lights')
  group by table_name, grantee;
 
+
+-- 14. Before migration 05 (security and account deletion). No personal data.
+--     a) Every foreign key to auth.users or profiles that can block an
+--        account deletion (RESTRICT / NO ACTION). 05 hands over ownership
+--        columns and sets attribution columns to SET NULL; anything else
+--        listed here still blocks and needs review.
+select 'blocking fk' as item, c.conrelid::regclass || '.' || a.attname as name,
+       case c.confdeltype when 'r' then 'restrict' else 'no action' end as detail
+  from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+ where c.contype = 'f' and c.confdeltype in ('r', 'a')
+   and c.confrelid in ('auth.users'::regclass, to_regclass('public.profiles'))
+union all
+--     b) What 05's preflight and hand-over read.
+select 'column', table_name || '.' || column_name, data_type || coalesce(' default ' || column_default, '')
+  from information_schema.columns
+ where table_schema = 'public'
+   and table_name in ('profiles', 'leader_invites', 'networks', 'network_members', 'mawl_checklists',
+                      'mawl_progress', 'checklist_collaborators', 'network_checklist_sections',
+                      'network_checklist_items', 'checklist_item_progress')
+union all
+select 'policy', tablename || '.' || policyname, permissive || ' ' || cmd || ' to ' || array_to_string(roles, ',')
+  from pg_policies where schemaname = 'public' and tablename in ('leader_invites', 'profiles')
+union all
+select 'trigger', tgrelid::regclass || '.' || tgname, pg_get_triggerdef(oid)
+  from pg_trigger where not tgisinternal and tgrelid in (to_regclass('public.profiles'), 'auth.users'::regclass)
+union all
+select 'rls', relname, 'enabled=' || relrowsecurity || ' forced=' || relforcerowsecurity
+  from pg_class where oid = to_regclass('public.leader_invites')
+union all
+select 'function', p.oid::regprocedure::text, 'security_definer=' || p.prosecdef || ' anon_execute=' || has_function_privilege('anon', p.oid, 'execute')
+  from pg_proc p
+ where p.pronamespace = 'public'::regnamespace
+   and p.proname in ('delete_my_account', 'delete_my_account_with_owned_content', 'account_deletion_impact',
+                     'redeem_leader_invite', 'get_leader_id_by_email');
+--     c) The body of delete_my_account: 05 assumes it deletes the auth user
+--        and does not itself delete networks, checklists or others' progress.
+select pg_get_functiondef('public.delete_my_account()'::regprocedure);
+
 rollback;
