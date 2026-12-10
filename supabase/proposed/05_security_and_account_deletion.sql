@@ -58,6 +58,13 @@ begin
     'public.account_deletion_impact()', 'public.delete_my_account_with_owned_content(text)'] loop
     if to_regprocedure(f) is null then raise exception '05 preflight: function % not found', f; end if;
   end loop;
+  -- A network with no eligible leader is deleted only on the confirmed path;
+  -- checklists other leaders created in it are detached and kept, which
+  -- needs mawl_checklists.network_id to be nullable.
+  if (select is_nullable from information_schema.columns where table_schema = 'public'
+        and table_name = 'mawl_checklists' and column_name = 'network_id') <> 'YES' then
+    raise exception '05 preflight: mawl_checklists.network_id is NOT NULL; other leaders'' checklists could not be kept';
+  end if;
   if not exists (select 1 from pg_proc where proname = 'redeem_leader_invite' and pronamespace = 'public'::regnamespace and prosecdef) then
     raise exception '05 preflight: redeem_leader_invite must exist and be SECURITY DEFINER (invite redemption bypasses the new invite policies)';
   end if;
@@ -128,9 +135,12 @@ grant execute on function public.get_leader_id_by_email(text) to authenticated;
 -- ── D/E. Hand shared things to an eligible member at account deletion ──────
 -- Circle: another steward first, then the longest-standing member
 --   (the model of follow_circle_transfer). No one else: the Circle is removed.
--- Network: another member of that network who is a leader (networks are a
---   leader tool), same member role first, then longest-standing. No eligible
---   leader: it stays "owned content", which needs the explicit confirmation.
+-- Network: only another member of that network who is a leader (networks are
+--   a leader tool), same member role first, then longest-standing. Never a
+--   non-leader. No eligible leader: it is not handed on; the preview counts
+--   it as owned content; ordinary deletion is refused with nothing changed;
+--   only the confirmed "DELETE SHARED DATA" path deletes it, after detaching
+--   checklists other leaders created in it (they keep them).
 -- Checklist: a collaborator first, then the network's owner (or its heir).
 --   No one: it stays "owned content".
 create or replace function circles_private.circle_heir(p_circle uuid, p_user uuid)
@@ -280,6 +290,11 @@ begin
   end if;
   -- Hand on everything an eligible member can take; only the rest is deleted.
   perform circles_private.hand_over_owned(uid);
+  -- A network with no other leader cannot be handed on, so it is deleted
+  -- (this confirmed path only). Checklists other leaders created in it are
+  -- detached first and stay theirs; its members lose access to it.
+  update public.mawl_checklists set network_id = null
+   where created_by <> uid and network_id in (select id from public.networks where created_by = uid);
   delete from public.networks where created_by = uid;
   delete from public.mawl_checklists where created_by = uid;
   -- Progress in others' checklists is kept (updated_by becomes null).

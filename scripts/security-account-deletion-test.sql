@@ -69,6 +69,8 @@ insert into auth.users(id, email) values
  ('b0000000-0000-4000-8000-000000000004', 'lead4@example.test'),   -- solo leader (nothing shared)
  ('b0000000-0000-4000-8000-000000000005', 'member5@example.test'), -- network member, not a leader
  ('b0000000-0000-4000-8000-000000000006', 'lead6@example.test');   -- progress contributor in lead1's checklist
+insert into auth.users(id, email) values ('b0000000-0000-4000-8000-000000000007', 'lead7@example.test');   -- leader with a checklist in lead1's no-leader network
+insert into public.profiles values ('b0000000-0000-4000-8000-000000000007', 'leader');
 insert into public.profiles values ('b0000000-0000-4000-8000-000000000001', 'leader'), ('b0000000-0000-4000-8000-000000000002', 'leader'),
  ('b0000000-0000-4000-8000-000000000004', 'leader'), ('b0000000-0000-4000-8000-000000000005', 'user'), ('b0000000-0000-4000-8000-000000000006', 'leader');
 insert into public.leader_invites(token, invited_by, status) values ('tok-lead1', 'b0000000-0000-4000-8000-000000000001', 'pending'),
@@ -164,6 +166,8 @@ insert into public.mawl_checklists(id, created_by, network_id, coached_name) val
  ('d1000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000001', null, 'Personal, alone'),
  ('d1000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000002', null, 'lead2 own');
 insert into public.checklist_collaborators(checklist_id, user_id) values ('d1000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002');
+insert into public.mawl_checklists(id, created_by, network_id, coached_name) values
+ ('d1000000-0000-4000-8000-000000000007', 'b0000000-0000-4000-8000-000000000007', 'a1000000-0000-4000-8000-000000000002', 'lead7 in no-leader network');
 insert into public.mawl_progress values
  ('d1000000-0000-4000-8000-000000000002', 'step-1', 'b0000000-0000-4000-8000-000000000006'),
  ('d1000000-0000-4000-8000-000000000004', 'step-1', 'b0000000-0000-4000-8000-000000000001');   -- lead1's progress in lead2's checklist
@@ -202,6 +206,14 @@ do $$ begin
   end if;
   if (select count(*) from public.network_members where network_id = 'a1000000-0000-4000-8000-000000000001') <> 2 then raise exception 'FAIL E: network members lost'; end if;
   if exists (select 1 from public.networks where id = 'a1000000-0000-4000-8000-000000000002') then raise exception 'FAIL E: no-leader network should be removed (confirmed)'; end if;
+  -- No eligible leader: never handed to the non-leader member; deleted only
+  -- because the owner confirmed; another leader's checklist in it is kept.
+  if exists (select 1 from public.networks where created_by = 'b0000000-0000-4000-8000-000000000005') then raise exception 'FAIL E: network handed to a non-leader'; end if;
+  if not exists (select 1 from public.mawl_checklists where id = 'd1000000-0000-4000-8000-000000000007'
+                  and network_id is null and created_by = 'b0000000-0000-4000-8000-000000000007') then
+    raise exception 'FAIL E: another leader''s checklist in the deleted network was not kept as theirs';
+  end if;
+  if exists (select 1 from public.network_members where network_id = 'a1000000-0000-4000-8000-000000000002') then raise exception 'FAIL E: memberships of the deleted network remain'; end if;
   -- Checklists
   if (select created_by from public.mawl_checklists where id = 'd1000000-0000-4000-8000-000000000001') <> 'b0000000-0000-4000-8000-000000000002' then
     raise exception 'FAIL E: network checklist should follow the network heir';
