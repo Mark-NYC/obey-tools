@@ -1,5 +1,5 @@
--- PROPOSED: NOT APPLIED. Needs owner approval of the 30-day period and an
--- independent review. Retention for data kept after it leaves a person's view.
+-- PROPOSED: NOT APPLIED. 30-day period approved by the owner (December 10,
+-- 2026). Needs an independent review. Retention for data kept after it leaves a person's view.
 --
 -- 1. Removed Conversation Box people (public.conversation_people_removed,
 --    added by migration 04) are kept for 30 days so a mistaken removal can

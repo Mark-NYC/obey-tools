@@ -1,6 +1,6 @@
 # OBEY.TOOLS Phase 1: post-launch stabilization, closeout report
 
-Updated December 9, 2026. Band is out of scope (`band-security-note.md`).
+Updated December 10, 2026. Band is out of scope (`band-security-note.md`).
 Finding IDs refer to `docs/audit/README.md`.
 
 **How to read the labels.**
@@ -19,7 +19,7 @@ Finding IDs refer to `docs/audit/README.md`.
 | Live site runtime | **Verified here:** all 60 root pages load (200) with no JavaScript errors and no failed requests to obey.tools, Supabase or the CDN. Signed out, Conversation Box keeps a person across reloads and makes no account writes. |
 | Signed-in production smoke test | **Not yet verified.** Signup needs email confirmation, so no test account could be created from here. The script is ready: `scripts/production-smoke/cb-sync-smoke.mjs` (§2a). |
 | CI on `main` | Circles, Daily SOS, Pages and the iOS web job: **success**. The iOS Simulator job was **cancelled after 15 minutes waiting for a macOS runner** (no steps ran). It can't be re-run from here; the same code passed the Simulator job on this branch (§6). |
-| Migrations 05 (security, deletion hand-over) and 06 (retention) | **Proposed, not applied.** Tested locally and in CI with rollbacks. |
+| Migrations 05 (security, deletion hand-over) and 06 (retention) | **Proposed, not applied.** Tested locally and in CI with rollbacks. The owner approved the rules they implement: networks pass only to another eligible leader, and removed people are kept 30 days (§4b, §4c). |
 | Next TestFlight build | Prepared (`docs/ios/next-testflight-release.md`). It needs the owner to run the workflow and a physical iPhone. |
 
 ## 1. Resolved findings
@@ -94,9 +94,20 @@ OBEY_SMOKE_EMAIL=… OBEY_SMOKE_PASSWORD=… OBEY_SMOKE_CONFIRM=production node 
 | `app/tests/offline-first.mjs` (A, B incl. B10 deletion preview and B11–B13 sync, C, D/D2) | ALL PASS |
 | `tests/i18n/run.cjs` | ALL PASS |
 | `scripts/cb-transactional-sync-test.sql`, concurrency script, `conversation-box-sync.e2e.mjs` (20 checks), both Circles e2e | PASS (CI `cb-sync-integrity`, `browser-e2e`) |
-| `scripts/security-account-deletion-test.sql` (05: A–E, re-apply, rollback) | ALL PASS. Mutation-checked: dropping the leader rule for network heirs, or the invite read restriction, fails it. |
-| `scripts/retention-test.sql` (06, rollback) | ALL PASS |
+| `scripts/security-account-deletion-test.sql` (05: A–E, no eligible leader, re-apply, rollback) | ALL PASS (Postgres 16, local). Mutation-checked, each of these fails it: network heirs not required to be leaders; another leader's checklist not detached before a no-leader network is deleted; a no-leader network deleted outside the confirmed path; checklists or Circles deleted instead of handed on. (An earlier run also failed it with the invite read restriction removed.) |
+| `scripts/retention-test.sql` (06, rollback) | ALL PASS (Postgres 16, local). Mutation-checked: a 29-day or 31-day period, or a purge without the date condition, fails it. |
 | `docs/audit/supabase-readonly-audit.sql` incl. new query 14 | runs clean in a read-only transaction |
+
+**Test hardening (December 10).** One 05 check passed with the code it
+protects removed. When a row had been cascaded away, the check compared
+`(select …) <> value`, which is NULL for a missing row, and `if NULL` does
+nothing, so the test stayed silent. That check now requires the row to
+exist with the expected values (`if not exists (… and network_id is null
+and created_by = …)`). It was re-run with the detach step removed: the old
+check passed, the new one fails. Every other value assertion in the 04, 05
+and 06 tests now uses `is distinct from`, which treats a missing row as a
+mismatch. The 05 preflight checks use it too, so a missing column aborts.
+All three suites still pass.
 
 ## 4. Database changes
 
@@ -118,7 +129,7 @@ Backup, off-site strategy and retention: `docs/operations/backup-and-retention.m
 | Invite SELECT/UPDATE too permissive | Restrictive policies: read own invites only. Update only own pending invites, and only to `revoked`. UPDATE privilege narrowed to the `status` column. | Leaders create, list and revoke invites; invitees redeem via RPC |
 | Email lookup callable anonymously | EXECUTE revoked from `public` and `anon`; kept for `authenticated` | Signed-in collaborator lookup in MAWL |
 | Circle ownership blocks deletion | At deletion, the Circle passes to another steward, else the longest-standing member, who becomes steward (the `follow_circle_transfer` model). A Circle with no one else is removed. | Covers every deletion path, including the dashboard (trigger on `auth.users`) |
-| Networks and MAWL block deletion | A network passes to another member who is a leader. A checklist passes to a collaborator, else the network owner or heir. Attribution columns become SET NULL, so other leaders' progress and sections are **kept** (before, the owner path deleted them). Only shared things with no eligible member still need the explicit "DELETE SHARED DATA" confirmation. | The preview counts only what would still be destroyed |
+| Networks and MAWL block deletion | A network passes only to another member who is a leader (§4b). A checklist passes to a collaborator, else the network owner or heir. Attribution columns become SET NULL, so other leaders' progress and sections are **kept** (before, the owner path deleted them). Only shared things with no eligible member still need the explicit "DELETE SHARED DATA" confirmation. | The preview counts only what would still be destroyed |
 
 **Assumptions 05 checks before changing anything:**
 - the columns it reads exist;
@@ -133,7 +144,41 @@ If any fails, the whole migration aborts with nothing changed.
 - the deployed body of `delete_my_account`;
 - that no other blocking foreign keys exist.
 
-**Ministry-model choice to confirm:** network heirs must be leaders.
+**Ministry-model choice:** network heirs must be leaders. **Approved by the
+owner on December 10.**
+
+### 4b. Network with no eligible leader
+
+An eligible leader is another member of that network whose profile role is
+`leader`. A leader who isn't a member, or a member who isn't a leader, is
+not eligible. When there is none (all verified here by
+`scripts/security-account-deletion-test.sql`, locally):
+
+| Path | Result |
+|---|---|
+| Deletion preview | Counts the network as owned content (`owned_networks`), not as handed on. The app explains that no other leader can take it over, and deletion waits for the "DELETE SHARED DATA" confirmation (`offline-first` B10). |
+| Ordinary deletion (`delete_my_account`) | Refused. The account, profile, network and memberships are unchanged. |
+| Dashboard / admin deletion (`delete from auth.users`) | Refused the same way, nothing changed. |
+| Confirmed deletion | The network and its memberships are deleted. Checklists other leaders created in it are detached first and stay theirs. It is never handed to a non-leader. |
+| A leader joins before deletion | The network is no longer counted as owned. Deletion hands it to that leader, who takes the owner role. |
+
+05's preflight aborts if `mawl_checklists.network_id` is NOT NULL in
+production, because those checklists could not then be kept.
+
+### 4c. Retention of removed people (06)
+
+The owner approved 30 days on December 10. Verified here by
+`scripts/retention-test.sql`, locally:
+
+- Removed more than 30 days ago (31 days, 30 days and 1 hour, and another
+  account's 45-day-old row): purged.
+- Removed less than 30 days ago (29 days and 23 hours, 29 days): kept and
+  restorable.
+- A second purge removes nothing more. Clients cannot call the purge.
+
+**Not yet verified:** the daily schedule. pg_cron isn't installed locally,
+so 06 printed its notice instead. After applying 06, confirm the job with
+`select * from cron.job where jobname = 'purge-removed-conversation-people'`.
 
 ## 5. App Store readiness
 
@@ -193,7 +238,7 @@ older builds use.
      > passes to another member (for networks, another leader) when you
      > delete your account. Anything no one else can take over is deleted
      > only after you confirm."
-2. **Approve 30 days and apply 06.** Then add to the privacy policy:
+2. **Apply 06** (30 days approved December 10). Then add to the privacy policy:
    > "Removed Conversation Box people are kept in your account's archive for
    > 30 days, then deleted. When you delete your account, your data is also
    > removed from our maintenance copies."

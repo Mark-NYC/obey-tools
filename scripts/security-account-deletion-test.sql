@@ -69,6 +69,8 @@ insert into auth.users(id, email) values
  ('b0000000-0000-4000-8000-000000000004', 'lead4@example.test'),   -- solo leader (nothing shared)
  ('b0000000-0000-4000-8000-000000000005', 'member5@example.test'), -- network member, not a leader
  ('b0000000-0000-4000-8000-000000000006', 'lead6@example.test');   -- progress contributor in lead1's checklist
+insert into auth.users(id, email) values ('b0000000-0000-4000-8000-000000000007', 'lead7@example.test');   -- leader with a checklist in lead1's no-leader network
+insert into public.profiles values ('b0000000-0000-4000-8000-000000000007', 'leader');
 insert into public.profiles values ('b0000000-0000-4000-8000-000000000001', 'leader'), ('b0000000-0000-4000-8000-000000000002', 'leader'),
  ('b0000000-0000-4000-8000-000000000004', 'leader'), ('b0000000-0000-4000-8000-000000000005', 'user'), ('b0000000-0000-4000-8000-000000000006', 'leader');
 insert into public.leader_invites(token, invited_by, status) values ('tok-lead1', 'b0000000-0000-4000-8000-000000000001', 'pending'),
@@ -103,8 +105,8 @@ end $$;
 update public.leader_invites set status = 'revoked' where token = 'tok-lead1';
 set request.jwt.claim.sub = 'b0000000-0000-4000-8000-000000000001';
 do $$ begin
-  if (select status from public.leader_invites where token = 'tok-lead1') <> 'pending' then raise exception 'FAIL B: non-inviter changed an invite'; end if;
-  if (select count(*) from public.leader_invites) <> 2 then raise exception 'FAIL B: inviter cannot list own invites'; end if;
+  if (select status from public.leader_invites where token = 'tok-lead1') is distinct from 'pending' then raise exception 'FAIL B: non-inviter changed an invite'; end if;
+  if (select count(*) from public.leader_invites) is distinct from 2 then raise exception 'FAIL B: inviter cannot list own invites'; end if;
   begin update public.leader_invites set expires_at = now() + interval '1 year' where token = 'tok-lead1'; raise exception 'FAIL B: inviter changed expiry';
   exception when insufficient_privilege then null; end;
   begin update public.leader_invites set invited_by = 'b0000000-0000-4000-8000-000000000002' where token = 'tok-lead1'; raise exception 'FAIL B: inviter reassigned invite';
@@ -112,9 +114,9 @@ do $$ begin
 end $$;
 update public.leader_invites set status = 'revoked' where token = 'tok-lead1' and status = 'pending';   -- leader-tools.html revoke
 do $$ begin
-  if (select status from public.leader_invites where token = 'tok-lead1') <> 'revoked' then raise exception 'FAIL B: revoke'; end if;
+  if (select status from public.leader_invites where token = 'tok-lead1') is distinct from 'revoked' then raise exception 'FAIL B: revoke'; end if;
   begin update public.leader_invites set status = 'pending' where token = 'tok-lead1';
-    if (select status from public.leader_invites where token = 'tok-lead1') <> 'revoked' then raise exception 'FAIL B: un-revoked'; end if;
+    if (select status from public.leader_invites where token = 'tok-lead1') is distinct from 'revoked' then raise exception 'FAIL B: un-revoked'; end if;
   exception when insufficient_privilege then null; end;
 end $$;
 insert into public.leader_invites(token, invited_by, status) values ('tok-new', auth.uid(), 'pending');   -- leaders still create invites
@@ -126,7 +128,7 @@ end $$;
 
 -- ── C. email lookup: signed-in only ───────────────────────────────────────
 do $$ begin
-  if public.get_leader_id_by_email('lead2@example.test') <> 'b0000000-0000-4000-8000-000000000002' then raise exception 'FAIL C: collaborator lookup broken'; end if;
+  if public.get_leader_id_by_email('lead2@example.test') is distinct from 'b0000000-0000-4000-8000-000000000002' then raise exception 'FAIL C: collaborator lookup broken'; end if;
 end $$;
 reset role; set role anon; set request.jwt.claim.sub = '';
 do $$ begin
@@ -164,6 +166,8 @@ insert into public.mawl_checklists(id, created_by, network_id, coached_name) val
  ('d1000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000001', null, 'Personal, alone'),
  ('d1000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000002', null, 'lead2 own');
 insert into public.checklist_collaborators(checklist_id, user_id) values ('d1000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002');
+insert into public.mawl_checklists(id, created_by, network_id, coached_name) values
+ ('d1000000-0000-4000-8000-000000000007', 'b0000000-0000-4000-8000-000000000007', 'a1000000-0000-4000-8000-000000000002', 'lead7 in no-leader network');
 insert into public.mawl_progress values
  ('d1000000-0000-4000-8000-000000000002', 'step-1', 'b0000000-0000-4000-8000-000000000006'),
  ('d1000000-0000-4000-8000-000000000004', 'step-1', 'b0000000-0000-4000-8000-000000000001');   -- lead1's progress in lead2's checklist
@@ -174,8 +178,8 @@ insert into public.network_checklist_sections(network_id, title, created_by) val
 -- Preview for lead1: only the no-leader network and the lone checklist would be destroyed.
 set role authenticated; set request.jwt.claim.sub = 'b0000000-0000-4000-8000-000000000001';
 do $$ declare i jsonb := public.account_deletion_impact(); begin
-  if (i->>'owned_networks')::int <> 1 or (i->>'owned_checklists')::int <> 1 or (i->>'other_progress')::int <> 0
-     or (i->>'circles_handed_on')::int <> 1 or (i->>'networks_handed_on')::int <> 1 then
+  if (i->>'owned_networks')::int is distinct from 1 or (i->>'owned_checklists')::int is distinct from 1 or (i->>'other_progress')::int is distinct from 0
+     or (i->>'circles_handed_on')::int is distinct from 1 or (i->>'networks_handed_on')::int is distinct from 1 then
     raise exception 'FAIL E: impact preview %', i;
   end if;
 end $$;
@@ -185,28 +189,38 @@ reset role;
 do $$ begin
   if exists (select 1 from auth.users where id = 'b0000000-0000-4000-8000-000000000001') then raise exception 'FAIL: account not deleted'; end if;
   -- Circles
-  if (select owner_id from public.follow_circles where id = 'c1000000-0000-4000-8000-000000000001') <> 'b0000000-0000-4000-8000-000000000005' then
+  if (select owner_id from public.follow_circles where id = 'c1000000-0000-4000-8000-000000000001') is distinct from 'b0000000-0000-4000-8000-000000000005' then
     raise exception 'FAIL D: Circle should pass to the longest-standing member';
   end if;
-  if (select role from public.follow_circle_members where circle_id = 'c1000000-0000-4000-8000-000000000001' and user_id = 'b0000000-0000-4000-8000-000000000005') <> 'steward' then
+  if (select role from public.follow_circle_members where circle_id = 'c1000000-0000-4000-8000-000000000001' and user_id = 'b0000000-0000-4000-8000-000000000005') is distinct from 'steward' then
     raise exception 'FAIL D: heir is not steward';
   end if;
-  if (select count(*) from public.follow_circle_members where circle_id = 'c1000000-0000-4000-8000-000000000001') <> 2 then raise exception 'FAIL D: members lost'; end if;
+  if (select count(*) from public.follow_circle_members where circle_id = 'c1000000-0000-4000-8000-000000000001') is distinct from 2 then raise exception 'FAIL D: members lost'; end if;
   if exists (select 1 from public.follow_circles where id = 'c1000000-0000-4000-8000-000000000002') then raise exception 'FAIL D: solo Circle kept'; end if;
   -- Networks: the shared one goes to the leader member, not the earlier non-leader.
-  if (select created_by from public.networks where id = 'a1000000-0000-4000-8000-000000000001') <> 'b0000000-0000-4000-8000-000000000002' then
+  if (select created_by from public.networks where id = 'a1000000-0000-4000-8000-000000000001') is distinct from 'b0000000-0000-4000-8000-000000000002' then
     raise exception 'FAIL E: network should pass to the leader member';
   end if;
-  if (select role from public.network_members where network_id = 'a1000000-0000-4000-8000-000000000001' and user_id = 'b0000000-0000-4000-8000-000000000002') <> 'owner' then
+  if (select role from public.network_members where network_id = 'a1000000-0000-4000-8000-000000000001' and user_id = 'b0000000-0000-4000-8000-000000000002') is distinct from 'owner' then
     raise exception 'FAIL E: network heir did not take the owner role';
   end if;
-  if (select count(*) from public.network_members where network_id = 'a1000000-0000-4000-8000-000000000001') <> 2 then raise exception 'FAIL E: network members lost'; end if;
+  if (select count(*) from public.network_members where network_id = 'a1000000-0000-4000-8000-000000000001') is distinct from 2 then raise exception 'FAIL E: network members lost'; end if;
   if exists (select 1 from public.networks where id = 'a1000000-0000-4000-8000-000000000002') then raise exception 'FAIL E: no-leader network should be removed (confirmed)'; end if;
+  -- No eligible leader: never handed to the non-leader member; deleted only
+  -- because the owner confirmed; another leader's checklist in it is kept.
+  if exists (select 1 from public.networks where created_by = 'b0000000-0000-4000-8000-000000000005') then raise exception 'FAIL E: network handed to a non-leader'; end if;
+  -- lead7 is a leader but not a member of that network, so not eligible either.
+  if exists (select 1 from public.networks where created_by = 'b0000000-0000-4000-8000-000000000007') then raise exception 'FAIL E: network handed to a leader who is not a member'; end if;
+  if not exists (select 1 from public.mawl_checklists where id = 'd1000000-0000-4000-8000-000000000007'
+                  and network_id is null and created_by = 'b0000000-0000-4000-8000-000000000007') then
+    raise exception 'FAIL E: another leader''s checklist in the deleted network was not kept as theirs';
+  end if;
+  if exists (select 1 from public.network_members where network_id = 'a1000000-0000-4000-8000-000000000002') then raise exception 'FAIL E: memberships of the deleted network remain'; end if;
   -- Checklists
-  if (select created_by from public.mawl_checklists where id = 'd1000000-0000-4000-8000-000000000001') <> 'b0000000-0000-4000-8000-000000000002' then
+  if (select created_by from public.mawl_checklists where id = 'd1000000-0000-4000-8000-000000000001') is distinct from 'b0000000-0000-4000-8000-000000000002' then
     raise exception 'FAIL E: network checklist should follow the network heir';
   end if;
-  if (select created_by from public.mawl_checklists where id = 'd1000000-0000-4000-8000-000000000002') <> 'b0000000-0000-4000-8000-000000000002' then
+  if (select created_by from public.mawl_checklists where id = 'd1000000-0000-4000-8000-000000000002') is distinct from 'b0000000-0000-4000-8000-000000000002' then
     raise exception 'FAIL E: checklist should pass to its collaborator';
   end if;
   if exists (select 1 from public.mawl_checklists where id = 'd1000000-0000-4000-8000-000000000003') then raise exception 'FAIL E: lone checklist should be removed (confirmed)'; end if;
@@ -217,7 +231,7 @@ do $$ begin
   if not exists (select 1 from public.mawl_progress where checklist_id = 'd1000000-0000-4000-8000-000000000004' and updated_by is null) then
     raise exception 'FAIL E: progress in another leader''s checklist should be kept, unattributed';
   end if;
-  if (select count(*) from public.network_checklist_sections) <> 2
+  if (select count(*) from public.network_checklist_sections) is distinct from 2
      or exists (select 1 from public.network_checklist_sections where title = 'Section by lead1' and created_by is not null) then
     raise exception 'FAIL E: sections lost or still attributed';
   end if;
@@ -227,7 +241,7 @@ end $$;
 -- (before 05 the NO ACTION keys blocked this).
 set role authenticated; set request.jwt.claim.sub = 'b0000000-0000-4000-8000-000000000006';
 do $$ declare i jsonb := public.account_deletion_impact(); begin
-  if (i->>'owned_networks')::int + (i->>'owned_checklists')::int + (i->>'other_progress')::int <> 0 then raise exception 'FAIL E: contributor preview %', i; end if;
+  if (i->>'owned_networks')::int + (i->>'owned_checklists')::int + (i->>'other_progress')::int is distinct from 0 then raise exception 'FAIL E: contributor preview %', i; end if;
 end $$;
 select public.delete_my_account();
 reset role;
@@ -247,7 +261,7 @@ insert into public.follow_circle_members(circle_id, user_id, display_name, role)
  ('c1000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000005', 'Member Five', 'member');
 delete from auth.users where id = 'b0000000-0000-4000-8000-000000000003';
 do $$ begin
-  if (select owner_id from public.follow_circles where id = 'c1000000-0000-4000-8000-000000000003') <> 'b0000000-0000-4000-8000-000000000005' then
+  if (select owner_id from public.follow_circles where id = 'c1000000-0000-4000-8000-000000000003') is distinct from 'b0000000-0000-4000-8000-000000000005' then
     raise exception 'FAIL D: admin-path deletion did not hand the Circle on';
   end if;
 end $$;
@@ -261,7 +275,58 @@ do $$ begin
   exception when foreign_key_violation then null; end;
 end $$;
 reset role;
-do $$ begin if not exists (select 1 from auth.users where id = 'b0000000-0000-4000-8000-000000000002') then raise exception 'FAIL E: refused deletion still deleted'; end if; end $$;
+do $$ begin
+  if not exists (select 1 from auth.users where id = 'b0000000-0000-4000-8000-000000000002') then raise exception 'FAIL E: refused deletion still deleted'; end if;
+  if not exists (select 1 from public.profiles where id = 'b0000000-0000-4000-8000-000000000002' and role = 'leader') then raise exception 'FAIL E: refused deletion removed the profile'; end if;
+  if not exists (select 1 from public.networks where id = 'a1000000-0000-4000-8000-000000000003' and created_by = 'b0000000-0000-4000-8000-000000000002') then
+    raise exception 'FAIL E: refused deletion changed the network';
+  end if;
+end $$;
+-- No eligible leader, with a non-leader member: lead8's network has only
+-- member5. Not handed to member5; the preview counts it; ordinary and
+-- dashboard / admin deletion are both refused and nothing changes.
+insert into auth.users(id, email) values ('b0000000-0000-4000-8000-000000000008', 'lead8@example.test');
+insert into public.profiles values ('b0000000-0000-4000-8000-000000000008', 'leader');
+insert into public.networks(id, name, created_by) values ('a1000000-0000-4000-8000-000000000004', 'lead8 with a non-leader', 'b0000000-0000-4000-8000-000000000008');
+insert into public.network_members(network_id, user_id, role) values
+ ('a1000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000008', 'owner'),
+ ('a1000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000005', 'member');
+set role authenticated; set request.jwt.claim.sub = 'b0000000-0000-4000-8000-000000000008';
+do $$ declare i jsonb := public.account_deletion_impact(); begin
+  if (i->>'owned_networks')::int is distinct from 1 or (i->>'networks_handed_on')::int is distinct from 0 then raise exception 'FAIL E: no-leader preview %', i; end if;
+  begin perform public.delete_my_account(); raise exception 'FAIL E: ordinary deletion destroyed or handed on a no-leader network';
+  exception when foreign_key_violation then null; end;
+end $$;
+reset role;
+do $$ begin
+  begin delete from auth.users where id = 'b0000000-0000-4000-8000-000000000008'; raise exception 'FAIL E: admin deletion destroyed or handed on a no-leader network';
+  exception when foreign_key_violation then null; end;
+  if not exists (select 1 from auth.users where id = 'b0000000-0000-4000-8000-000000000008') then raise exception 'FAIL E: refused deletion still deleted'; end if;
+  if not exists (select 1 from public.networks where id = 'a1000000-0000-4000-8000-000000000004' and created_by = 'b0000000-0000-4000-8000-000000000008') then
+    raise exception 'FAIL E: refused deletion changed the network';
+  end if;
+  if (select count(*) from public.network_members where network_id = 'a1000000-0000-4000-8000-000000000004') is distinct from 2
+     or (select role from public.network_members where network_id = 'a1000000-0000-4000-8000-000000000004' and user_id = 'b0000000-0000-4000-8000-000000000005') is distinct from 'member' then
+    raise exception 'FAIL E: refused deletion changed memberships';
+  end if;
+end $$;
+-- Once a leader (lead7) joins, the same network is eligible: the preview no
+-- longer counts it and deletion hands it on.
+insert into public.network_members(network_id, user_id, role) values ('a1000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000007', 'member');
+set role authenticated; set request.jwt.claim.sub = 'b0000000-0000-4000-8000-000000000008';
+do $$ declare i jsonb := public.account_deletion_impact(); begin
+  if (i->>'owned_networks')::int is distinct from 0 or (i->>'networks_handed_on')::int is distinct from 1 then raise exception 'FAIL E: preview after a leader joined %', i; end if;
+end $$;
+select public.delete_my_account();
+reset role;
+do $$ begin
+  if not exists (select 1 from public.networks where id = 'a1000000-0000-4000-8000-000000000004' and created_by = 'b0000000-0000-4000-8000-000000000007') then
+    raise exception 'FAIL E: network not handed to the leader who joined';
+  end if;
+  if (select role from public.network_members where network_id = 'a1000000-0000-4000-8000-000000000004' and user_id = 'b0000000-0000-4000-8000-000000000007') is distinct from 'owner' then
+    raise exception 'FAIL E: new network owner did not take the owner role';
+  end if;
+end $$;
 
 -- Wrong confirmation is still refused.
 set role authenticated; set request.jwt.claim.sub = 'b0000000-0000-4000-8000-000000000005';
@@ -282,7 +347,7 @@ do $$ begin
        (select prosrc from pg_proc where oid = 'public.delete_my_account_with_owned_content(text)'::regprocedure)) = 0 then
     raise exception 'FAIL rollback: owner-deletion body not restored';
   end if;
-  if (select confdeltype from pg_constraint where conrelid = 'public.network_checklist_items'::regclass and contype = 'f' and confrelid = 'auth.users'::regclass) <> 'a' then
+  if (select confdeltype from pg_constraint where conrelid = 'public.network_checklist_items'::regclass and contype = 'f' and confrelid = 'auth.users'::regclass) is distinct from 'a' then
     raise exception 'FAIL rollback: FK rule not restored';
   end if;
   if not (select attnotnull from pg_attribute where attrelid = 'public.network_checklist_items'::regclass and attname = 'created_by') then

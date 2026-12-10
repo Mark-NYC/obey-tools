@@ -17,17 +17,25 @@ insert into public.conversation_people(user_id, person_name, box_name) values
 -- An older maintenance copy with a different owner column.
 create table circles_private.release_20261122_follow_circles(id uuid, owner_id uuid);
 insert into circles_private.release_20261122_follow_circles values (gen_random_uuid(), 'f0000000-0000-4000-8000-000000000001'), (gen_random_uuid(), 'f0000000-0000-4000-8000-000000000002');
+-- Removed people either side of the 30-day line, for two accounts.
 insert into public.conversation_people_removed(record_id, user_id, rev, removed_at, person) values
  (gen_random_uuid(), 'f0000000-0000-4000-8000-000000000001', 1, now() - interval '31 days', '{"person_name":"Old"}'),
+ (gen_random_uuid(), 'f0000000-0000-4000-8000-000000000001', 1, now() - interval '30 days 1 hour', '{"person_name":"Just over"}'),
+ (gen_random_uuid(), 'f0000000-0000-4000-8000-000000000002', 1, now() - interval '45 days', '{"person_name":"Other account"}'),
+ (gen_random_uuid(), 'f0000000-0000-4000-8000-000000000001', 1, now() - interval '29 days 23 hours', '{"person_name":"Just under"}'),
  (gen_random_uuid(), 'f0000000-0000-4000-8000-000000000001', 1, now() - interval '29 days', '{"person_name":"Recent"}');
 
 \i supabase/proposed/06_retention.sql
 \i supabase/proposed/06_retention.sql
 
 do $$ begin
-  if circles_private.purge_expired_removed_people() <> 1 then raise exception 'FAIL: purge count'; end if;
-  if (select array_agg(person->>'person_name') from public.conversation_people_removed) <> array['Recent'] then raise exception 'FAIL: wrong rows purged'; end if;
-  if (select count(*) from circles_private.backup_cb_sync_conversation_people) <> 2 then raise exception 'SETUP: backup'; end if;
+  if circles_private.purge_expired_removed_people() is distinct from 3 then raise exception 'FAIL: purge count'; end if;
+  -- Kept: everything removed less than 30 days ago, still restorable by its owner.
+  if (select array_agg(person->>'person_name' order by removed_at) from public.conversation_people_removed)
+     is distinct from array['Just under', 'Recent'] then raise exception 'FAIL: wrong rows purged'; end if;
+  -- Running it again purges nothing more.
+  if circles_private.purge_expired_removed_people() is distinct from 0 then raise exception 'FAIL: second purge'; end if;
+  if (select count(*) from circles_private.backup_cb_sync_conversation_people) is distinct from 2 then raise exception 'SETUP: backup'; end if;
 end $$;
 set role authenticated; set request.jwt.claim.sub = 'f0000000-0000-4000-8000-000000000001';
 do $$ begin
@@ -42,8 +50,8 @@ do $$ begin
      or exists (select 1 from circles_private.release_20261122_follow_circles where owner_id = 'f0000000-0000-4000-8000-000000000002') then
     raise exception 'FAIL: deleted account still in maintenance copies';
   end if;
-  if (select count(*) from circles_private.backup_cb_sync_conversation_people) <> 1
-     or (select count(*) from circles_private.release_20261122_follow_circles) <> 1 then
+  if (select count(*) from circles_private.backup_cb_sync_conversation_people) is distinct from 1
+     or (select count(*) from circles_private.release_20261122_follow_circles) is distinct from 1 then
     raise exception 'FAIL: other people''s backup rows touched';
   end if;
 end $$;

@@ -407,7 +407,15 @@ const cloudPeople = (uid) => (db.conversation_people || []).filter((r) => r.user
   await page.click('#account-delete'); await page.waitForTimeout(300)
   check(/2 Circle\(s\) or network\(s\) you started will pass to another member/.test(await page.textContent('#delete-summary')),
     'deletion preview: says shared Circles and networks pass to another member (migration 05)')
+  await page.click('#delete-cancel')
+  cloud.impact = { owned_networks: 1, networks_handed_on: 0, circles_handed_on: 0 }
+  await page.click('#account-delete'); await page.waitForTimeout(300)
+  const ownerText = await page.textContent('#delete-summary')
+  check(/no other leader to take them over/.test(ownerText) && /kept as theirs/.test(ownerText) && await page.isDisabled('#delete-confirm'),
+    'deletion preview (05): a network with no other leader is explained, and deletion waits for explicit confirmation', ownerText)
+  await page.click('#delete-cancel')
   cloud.impact = null
+  await page.click('#account-delete'); await page.waitForTimeout(300)
   await page.click('#delete-confirm'); await page.waitForTimeout(800)
   const left = cloudPeople('user-cy').length + (db.church_assessments || []).filter((r) => r.user_id === 'user-cy').length
   const kept = names(await cbPeople(page)).casual
