@@ -176,6 +176,13 @@
 
         .btn:hover { opacity: 0.85; }
 
+        /* Follow Daily during the Rise & Shine fast: the charcoal and sand of the
+           page it opens. After January 21, 2027 it uses .btn-conversation. */
+        .btn-follow {
+            background: #0e0d0c;
+            color: #cbb894;
+        }
+
         /* Conversation Box — live */
         .btn-conversation {
             background: #fff;
@@ -349,6 +356,14 @@
 
     <div class="buttons">
 
+        <!-- LIVE: Following Jesus' Way, the daily reading plan -->
+        <a href="daily-sos" class="btn btn-conversation" id="btn-follow-daily" data-i18n="index.follow_daily">Follow Daily</a>
+        <script>
+        // Black and gold for the Rise & Shine fast (through January 21, 2027),
+        // then the same look as Conversation Box.
+        if (new Date() < new Date(2027, 0, 22)) document.getElementById('btn-follow-daily').className = 'btn btn-follow'
+        </script>
+
         <!-- LIVE: links to conversation-box.html -->
         <a href="conversation-box" class="btn btn-conversation" data-i18n="index.conversation_box">Conversation Box</a>
 
@@ -447,7 +462,10 @@
         if (isIOS && !isStandalone) {
             window.addEventListener('load', function () {
                 if (deferredPrompt) return  // Chromium already showing
-                text.innerHTML = window.t('pwa.ios_install', { icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" width="16" height="16" style="vertical-align:middle;display:inline-block;margin:0 1px -1px" fill="currentColor"><path d="M30.3 13.7L25 8.4l-5.3 5.3-1.4-1.4L25 5.6l6.7 6.7z"/><path d="M24 7h2v21h-2z"/><path d="M35 40H15c-1.7 0-3-1.3-3-3V19c0-1.7 1.3-3 3-3h7v2h-7c-.6 0-1 .4-1 1v18c0 .6.4 1 1 1h20c.6 0 1-.4 1-1V19c0-.6-.4-1-1-1h-7v-2h7c1.7 0 3 1.3 3 3v18c0 1.7-1.3 3-3 3z"/></svg>' })
+                // The words load with the language file, which can arrive after page load.
+                var fill = function () { text.innerHTML = window.t('pwa.ios_install', { icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" width="16" height="16" style="vertical-align:middle;display:inline-block;margin:0 1px -1px" fill="currentColor"><path d="M30.3 13.7L25 8.4l-5.3 5.3-1.4-1.4L25 5.6l6.7 6.7z"/><path d="M24 7h2v21h-2z"/><path d="M35 40H15c-1.7 0-3-1.3-3-3V19c0-1.7 1.3-3 3-3h7v2h-7c-.6 0-1 .4-1 1v18c0 .6.4 1 1 1h20c.6 0 1-.4 1-1V19c0-.6-.4-1-1-1h-7v-2h7c1.7 0 3 1.3 3 3v18c0 1.7-1.3 3-3 3z"/></svg>' }) }
+                if (window.i18n && window.i18n.isReady) fill()
+                else window.addEventListener('i18n:ready', fill, { once: true })
                 banner.style.display = 'flex'
             })
         }
