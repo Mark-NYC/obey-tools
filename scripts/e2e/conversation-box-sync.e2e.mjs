@@ -30,7 +30,10 @@ const people = (u) => json(`select record_id, rev, person_name, box_name, person
 // Real migrations, then production-shaped rows that exist BEFORE migration 04.
 for (const f of ['scripts/circles-test-bootstrap.sql', 'supabase/migrations/20261122120000_follow_multiplying_circles.sql',
   'supabase/migrations/20261122190000_follow_circle_shared_schedules.sql', 'supabase/migrations/20261123090000_follow_circle_conversations.sql',
-  'supabase/migrations/20261124090000_follow_circle_activities.sql', 'scripts/e2e/fixtures.sql']) await sql(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  'supabase/migrations/20261124090000_follow_circle_activities.sql',
+  'supabase/migrations/20261211120000_follow_circle_announcements.sql', 'supabase/migrations/20261211180000_follow_circle_guests.sql',
+  'supabase/migrations/20261211200000_follow_circle_guest_lights.sql', 'supabase/migrations/20261211220000_follow_circle_column_guards.sql',
+  'scripts/e2e/fixtures.sql']) await sql(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 await sql(`insert into auth.users(id, email) values ('${SOLO.id}', '${SOLO.email}'), ('${PAIR.id}', '${PAIR.email}');
   insert into public.conversation_people(user_id, person_name, box_name, person_note) values
    ('${SOLO.id}', 'Solo', 'casual', 'the only person on this account'),

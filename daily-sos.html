@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <html lang="en" data-content-lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0e0d0c">
+<meta name="color-scheme" content="dark light">
+<script>try{if(localStorage.getItem('obeytools:theme:v1')==='light'){document.documentElement.dataset.theme='light';document.querySelector('meta[name=theme-color]').content='#f7f3ea'}}catch{}</script>
 <link rel="icon" href="assets/images/favicons/favicon.ico">
 <link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/buttons.css"><link rel="stylesheet" href="/grow/grow.css">
 <title>Following Jesus’ Way | Follow Daily | OBEY.TOOLS</title>
@@ -9,16 +11,31 @@
 /* FOLLOW DAILY: one reading column, one journey.
    Read → Insight → Respond (SOS) → Following together. */
 :root{
- --ink:#1c1c1e;--ink-2:#3a3a3c;--muted:#6b6b72;--faint:#9a9aa0;
- --line:#e7e7ea;--soft:#f4f4f5;--soft-2:#ececef;
- --green:#00a468;--green-ink:#00744a;--green-soft:#e6f5ee;--deep:#12231c;--yellow:#fcb900;
+ /* Rise & Shine: dark film by default, warm paper in light mode. */
+ --bg:#0e0d0c;--card:#171614;--ink:#eeece6;--ink-2:#d6d2c8;--muted:#9f9a90;--faint:#6c675f;
+ --line:#2a2825;--soft:#1c1b19;--soft-2:#262421;--border:#3a3733;--border-2:#514c45;
+ --on-ink:#0e0d0c;--btn:#cbb894;--on-btn:#16140f;--btn-hover:#e2d4b4;
+ --green:#cbb894;--green-ink:#e2d4b4;--green-soft:rgba(203,184,148,.13);--deep:#0e0d0c;--yellow:#e0b85a;
+ --tick:#7a5f2e;--partial:#6b5f48;--tracker:rgba(14,13,12,.96);--tracker-2:rgba(14,13,12,.84);
+ --scripture:#e6e3db;--error:#ef9a8a;--title:#cbb894;--grain:.09;
  --col:680px;--gutter:20px;
  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
  --serif:Georgia,"Times New Roman",serif;
+ --wide:"Archivo Wide","Arial Black",Impact,sans-serif;
+ color-scheme:dark;
+}
+html[data-theme=light]{
+ --bg:#f7f3ea;--card:#fffdf8;--ink:#1d1b17;--ink-2:#3a362f;--muted:#6e675b;--faint:#a0988a;
+ --line:#e3dccd;--soft:#efe9dd;--soft-2:#e6dfd0;--border:#d6cdbb;--border-2:#bfb39c;
+ --on-ink:#f7f3ea;--btn:#1d1b17;--on-btn:#f7f3ea;--btn-hover:#000;
+ --green:#a88a52;--green-ink:#7a5f2e;--green-soft:#efe4cc;--deep:#1d1b17;--yellow:#c9961c;
+ --tick:#cbb894;--partial:#dccaa3;--tracker:rgba(247,243,234,.96);--tracker-2:rgba(247,243,234,.86);
+ --scripture:#2a2722;--error:#a33;--title:#1d1b17;--grain:.05;
+ color-scheme:light;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;color:var(--ink);background:#fff;font:16px/1.5 var(--sans)}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.5 var(--sans)}
 [hidden]{display:none!important}
 a{color:var(--green-ink)}
 button{font:inherit;cursor:pointer;color:inherit}
@@ -31,7 +48,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 .col{max-width:var(--col);margin:0 auto;padding:0 var(--gutter)}
 
 /* Header */
-.top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;max-width:1120px;margin:0 auto;padding:10px 12px 4px}
+.top{display:grid;grid-template-columns:92px 1fr 92px;align-items:center;gap:8px;max-width:1120px;margin:0 auto;padding:10px 12px 4px}
 .round{width:44px;height:44px;border:0;border-radius:12px;background:transparent;display:grid;place-items:center;color:var(--ink);text-decoration:none}
 .round:hover{background:var(--soft)}
 .wordmark{text-align:center;font:24px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.06em;margin:0;color:var(--ink)}
@@ -55,10 +72,10 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 .day.is-today::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--green)}
 .day.done{background:var(--green-soft)}
 .day .tick{position:absolute;top:4px;right:4px;width:12px;height:12px;color:var(--green-ink)}
-.days .day[aria-current=step]{background:var(--ink);color:#fff}
-.days .day[aria-current=step] b,.days .day[aria-current=step] small{color:#fff}
-.days .day[aria-current=step] .tick{color:#7fe0b4}
-.days .day[aria-current=step]::after{background:#7fe0b4}
+.days .day[aria-current=step]{background:var(--ink);color:var(--on-ink)}
+.days .day[aria-current=step] b,.days .day[aria-current=step] small{color:var(--on-ink)}
+.days .day[aria-current=step] .tick{color:var(--tick)}
+.days .day[aria-current=step]::after{background:var(--tick)}
 
 /* Day heading */
 .day-head{padding-top:14px}
@@ -69,11 +86,11 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 .passage-ref{margin:0;font-size:16px;color:var(--ink-2);font-weight:600}
 /* Which Circle's reading this is. Viewing another Circle never changes the daily reading. */
 .reading-switch{position:relative;margin:10px 0 0}
-.reading-switch-btn{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:40px;padding:6px 12px 6px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:14px;color:var(--muted);text-align:left}
+.reading-switch-btn{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:40px;padding:6px 12px 6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:14px;color:var(--muted);text-align:left}
 .reading-switch-btn strong{color:var(--ink);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .reading-switch-btn .ui-icon{width:16px;height:16px;color:var(--muted)}
 .reading-switch-btn:hover{background:var(--soft)}
-.reading-switch-menu{position:absolute;z-index:40;left:0;top:calc(100% + 6px);width:min(360px,calc(100vw - 32px));padding:6px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.14)}
+.reading-switch-menu{position:absolute;z-index:40;left:0;top:calc(100% + 6px);width:min(360px,calc(100vw - 32px));padding:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.14)}
 .rs-item{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border:0;border-radius:12px;background:none;text-align:left}
 .rs-item:hover,.rs-item:focus-visible{background:var(--soft)}
 .rs-item[aria-checked=true]{background:var(--green-soft)}
@@ -81,7 +98,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 .rs-name{display:block;font-weight:650;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rs-meta{display:block;font-size:13px;color:var(--muted)}
 .rs-tag{flex:none;font-size:12px;font-weight:700;color:var(--green-ink);background:var(--green-soft);border-radius:999px;padding:3px 9px}
-.rs-item[aria-checked=true] .rs-tag{background:#fff}
+.rs-item[aria-checked=true] .rs-tag{background:var(--card)}
 .rs-check{flex:none;width:18px;height:18px;color:var(--green-ink)}
 .rs-sep{height:1px;background:var(--line);margin:4px 8px}
 .rs-foot{display:block;padding:8px 12px 6px;font-size:12px;color:var(--muted)}
@@ -103,14 +120,14 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 .friends-line{display:inline-flex;align-items:center;gap:8px;margin:10px 0 0;padding:4px 10px 4px 4px;border:0;border-radius:999px;background:var(--soft);font-size:13px;font-weight:600;color:var(--ink);text-align:left;max-width:100%;min-height:36px}
 .friends-line:hover{background:var(--soft-2)}
 .friends-line .stack{display:flex;flex:none}
-.friends-line .stack span{width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--soft);margin-left:-8px;display:grid;place-items:center;font-size:11px;font-weight:750;color:var(--ink-2)}
+.friends-line .stack span{width:24px;height:24px;border-radius:50%;background:var(--card);border:2px solid var(--soft);margin-left:-8px;display:grid;place-items:center;font-size:11px;font-weight:750;color:var(--ink-2)}
 .friends-line .stack span:first-child{margin-left:0}
 .friends-line .ui-icon{width:14px;height:14px;color:var(--muted)}
 /* Celebration: lives inside the existing finish feedback. */
 .celebrate{display:flex;gap:14px;align-items:flex-start;text-align:left;margin:16px 0 0;padding:16px;border-radius:18px;background:var(--green-soft)}
 .celebrate svg.done-mark{width:40px;height:40px;flex:none}
 .done-mark circle{fill:var(--green)}
-.done-mark path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:0}
+.done-mark path{fill:none;stroke:var(--on-ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:0}
 .celebrate strong{display:block;font-size:17px;color:var(--ink)}
 .celebrate p{margin:2px 0 0;font-size:15px;color:var(--ink-2)}
 .celebrate .celebrate-links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}
@@ -132,15 +149,15 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 .journey-map{display:grid;grid-template-columns:repeat(19,1fr);gap:3px;margin:0 0 8px}
 .journey-map i{display:block;aspect-ratio:1;border-radius:3px;background:var(--soft-2)}
 .journey-map i.c{background:var(--green)}
-.journey-map i.p{background:#b9e4cf}
-.journey-map i.t{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--green)}
+.journey-map i.p{background:var(--partial)}
+.journey-map i.t{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--green)}
 .journey-map i.m{position:relative}
-.journey-map i.m::after{content:"";position:absolute;inset:30%;border-radius:50%;background:#fff;opacity:.9}
+.journey-map i.m::after{content:"";position:absolute;inset:30%;border-radius:50%;background:var(--bg);opacity:.9}
 .journey-map i.m:not(.c)::after{background:var(--faint)}
 .journey-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 18px;font-size:12px;color:var(--muted)}
 .journey-legend span{display:inline-flex;align-items:center;gap:6px}
 .journey-legend i{width:10px;height:10px;border-radius:3px;display:inline-block;background:var(--soft-2)}
-.journey-legend i.c{background:var(--green)}.journey-legend i.p{background:#b9e4cf}.journey-legend i.t{background:#fff;box-shadow:0 0 0 1.5px var(--green)}
+.journey-legend i.c{background:var(--green)}.journey-legend i.p{background:var(--partial)}.journey-legend i.t{background:var(--bg);box-shadow:0 0 0 1.5px var(--green)}
 .journey-h{font-size:15px;margin:20px 0 8px}
 .milestones{display:flex;gap:6px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
 .milestones li{font-size:13px;font-weight:650;padding:6px 10px;border-radius:999px;background:var(--soft);color:var(--muted)}
@@ -154,13 +171,13 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 .journey-invite a{font-weight:700}
 
 /* Sticky progress: Read · Insight · SOS */
-.tracker{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);margin-top:14px;border-bottom:1px solid var(--line)}
-@supports (backdrop-filter:blur(8px)){.tracker{background:rgba(255,255,255,.88);backdrop-filter:blur(12px)}}
+.tracker{position:sticky;top:0;z-index:5;background:var(--tracker);margin-top:14px;border-bottom:1px solid var(--line)}
+@supports (backdrop-filter:blur(8px)){.tracker{background:var(--tracker-2);backdrop-filter:blur(12px)}}
 .tasks{display:flex;gap:4px;max-width:var(--col);margin:0 auto;padding:6px calc(var(--gutter) - 10px)}
 .task{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:0;background:none;border-radius:10px;padding:6px 8px;font-size:14px;font-weight:650;color:var(--ink-2)}
 .task:hover{background:var(--soft)}
 .task strong{font-weight:inherit}
-.circle{width:20px;height:20px;border-radius:50%;border:2px solid #c7c7cc;display:grid;place-items:center;flex:none;font-size:12px;line-height:1;color:#fff}
+.circle{width:20px;height:20px;border-radius:50%;border:2px solid var(--border-2);display:grid;place-items:center;flex:none;font-size:12px;line-height:1;color:var(--on-ink)}
 .circle.done{background:var(--green);border-color:var(--green)}
 .circle.draft{border-color:var(--yellow)}
 .circle.draft::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--yellow)}
@@ -175,11 +192,11 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 #reading-panel{padding-top:24px}
 
 /* Scripture */
-.scripture-copy{font-family:var(--serif);font-size:19px;line-height:1.75;color:#222;overflow-wrap:break-word;max-width:66ch}
+.scripture-copy{font-family:var(--serif);font-size:19px;line-height:1.75;color:var(--scripture);overflow-wrap:break-word;max-width:66ch}
 .scripture-copy p{margin:0 0 18px}
 .scripture-copy h3{font:700 13px/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--green-ink);margin:24px 0 8px}
 .scripture-verse sup{font:700 10px var(--sans);color:var(--green-ink);margin-right:3px}
-.scripture-copy .scripture-error{font:15px/1.6 var(--sans);color:#a33}
+.scripture-copy .scripture-error{font:15px/1.6 var(--sans);color:var(--error)}
 .scripture-source{font-size:12px;color:var(--muted);margin:4px 0 0}
 .scripture-source a{color:inherit}
 .optional{margin:14px 0 0;font-size:14px;color:var(--ink-2)}
@@ -187,12 +204,12 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 .optional p{margin:4px 0 0;color:var(--muted)}
 
 /* Buttons */
-.primary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin-top:24px;padding:14px 20px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-size:16px}
-.primary:hover{background:#000}
+.primary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin-top:24px;padding:14px 20px;border:0;border-radius:999px;background:var(--btn);color:var(--on-btn);font-weight:700;font-size:16px}
+.primary:hover{background:var(--btn-hover)}
 .primary.done{background:var(--soft);color:var(--ink)}
 .primary.done:hover{background:var(--soft-2)}
 .primary .check{color:var(--green)}
-.secondary{border:1px solid #d1d1d6;border-radius:999px;background:#fff;padding:10px 16px;font-weight:650;font-size:14px;min-height:44px}
+.secondary{border:1px solid var(--border);border-radius:999px;background:var(--card);padding:10px 16px;font-weight:650;font-size:14px;min-height:44px}
 .secondary:hover{background:var(--soft)}
 .textbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:10px 4px;min-height:44px;color:var(--ink-2);font-weight:650;font-size:14px}
 .textbtn:hover{color:var(--ink)}
@@ -232,8 +249,8 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 #previous-reply{margin:10px 0 0;font-size:14px;color:var(--ink-2);min-height:0}
 #previous-reply:empty{display:none}
 .outline-row{display:flex;gap:6px;flex-wrap:wrap}
-.outline-row button{border:1px solid #d1d1d6;border-radius:999px;background:#fff;padding:8px 14px;font-size:14px;font-weight:600;min-height:40px}
-.outline-row [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.outline-row button{border:1px solid var(--border);border-radius:999px;background:var(--card);padding:8px 14px;font-size:14px;font-weight:600;min-height:40px}
+.outline-row [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 .field{margin:0 0 22px}
 .field label{display:block;margin-bottom:8px}
 .field label b{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em}
@@ -241,7 +258,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 textarea,input,select{font:inherit;color:var(--ink)}
 .field textarea,.field input{width:100%;border:1px solid transparent;border-radius:14px;background:var(--soft);padding:14px 16px;font-size:17px;line-height:1.5}
 .field textarea{min-height:96px;resize:vertical}
-.field textarea:focus,.field input:focus{background:#fff;border-color:#c7c7cc}
+.field textarea:focus,.field input:focus{background:var(--card);border-color:var(--border-2)}
 .sos-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
 #save-state{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;min-height:20px}
 #save-state .ui-icon{width:15px;height:15px;color:var(--green)}
@@ -261,14 +278,14 @@ textarea,input,select{font:inherit;color:var(--ink)}
 .foot-item>summary small{display:block;font-weight:500;color:var(--muted);font-size:13px}
 .foot-body{padding:0 0 20px}
 .foot-title h2{font-size:16px;margin:0 0 6px}
-.tagline{margin:0 0 16px;text-align:center;font:15px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.12em;color:var(--faint)}
+.tagline{margin:0 0 16px;text-align:center;font:800 11px/1.3 var(--wide);text-transform:uppercase;letter-spacing:.16em;color:var(--faint)}
 .foot-body p{font-size:14px;color:var(--muted);margin:0 0 12px}
-.foot-body input,.foot-body select{width:100%;border:1px solid #d1d1d6;border-radius:12px;padding:12px;background:#fff;font-size:16px;min-height:46px}
+.foot-body input,.foot-body select{width:100%;border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--card);font-size:16px;min-height:46px}
 .foot-body label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}
 .sync-row{display:flex;gap:8px;flex-wrap:wrap}
 .sync-row input{flex:1 1 160px;min-width:0}
-.sync-row button{border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;padding:12px 18px;min-height:46px}
-.sync-row button.secondary{background:#fff;color:var(--ink);border:1px solid #d1d1d6}
+.sync-row button{border:0;border-radius:999px;background:var(--btn);color:var(--on-btn);font-weight:700;padding:12px 18px;min-height:46px}
+.sync-row button.secondary{background:var(--card);color:var(--ink);border:1px solid var(--border)}
 .sync-row button:disabled{opacity:.6;cursor:wait}
 .sync-secondary{font-size:13px!important;margin-top:10px!important}
 .email-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -280,15 +297,15 @@ textarea,input,select{font:inherit;color:var(--ink)}
 
 /* Menu + dialogs */
 .menu-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.12);z-index:30}
-.menu-pop{position:fixed;top:58px;right:12px;z-index:31;width:min(300px,calc(100vw - 24px));padding:6px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 44px rgba(0,0,0,.16)}
+.menu-pop{position:fixed;top:58px;right:12px;z-index:31;width:min(300px,calc(100vw - 24px));padding:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 44px rgba(0,0,0,.16)}
 .menu-pop button{width:100%;min-height:50px;display:flex;gap:14px;align-items:center;padding:10px 14px;background:transparent;border:0;border-radius:12px;text-align:left;font-size:16px;font-weight:500}
 .menu-pop button:hover,.menu-pop button:focus-visible{background:var(--soft)}
 .menu-pop button:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
-.menu-pop .danger{color:#c84040}
+.menu-pop .danger{color:var(--error)}
 .menu-pop .menu-ico{width:24px;height:24px;display:grid;place-items:center;color:inherit}
 .menu-pop .ui-icon{width:20px;height:20px}
 .dialog-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:40;padding:18px}
-.dialog-card{background:#fff;border-radius:20px;max-width:420px;width:100%;padding:24px;max-height:calc(100dvh - 36px);overflow:auto;box-shadow:0 15px 45px #0003}
+.dialog-card{background:var(--card);border-radius:20px;max-width:420px;width:100%;padding:24px;max-height:calc(100dvh - 36px);overflow:auto;box-shadow:0 15px 45px #0003}
 .dialog-card h2{margin:0 0 10px;font-size:22px}.dialog-card p{font-size:15px;color:var(--ink-2)}
 .dialog-card .dialog-actions{display:flex;gap:10px;margin-top:18px}.dialog-card .dialog-actions>*{flex:1;margin:0;min-height:46px}
 .dialog-card .dialog-actions .primary{width:auto}
@@ -301,7 +318,7 @@ textarea,input,select{font:inherit;color:var(--ink)}
  .top .round.back{display:none}
  .top .round#menu{justify-self:end}
  .wordmark{font-size:26px}
- .daytitle{font-size:38px}
+ .daytitle{font-size:32px}
  .scripture-copy{font-size:20px;line-height:1.8}
  .days{--day-card-width:62px}
  .menu-pop{top:66px;right:max(24px,calc((100vw - 1120px)/2 + 24px))}
@@ -309,6 +326,22 @@ textarea,input,select{font:inherit;color:var(--ink)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.foot-item>summary .chev{transition:none}}
 /* Rise & Shine 2027 welcome, shown once after signing up on /21-day-fast */
 @font-face{font-family:"Archivo Wide";font-weight:800;font-display:swap;src:url(/assets/fonts/archivo-wide-800-latin.woff2) format("woff2")}
+body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:var(--grain);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.wordmark{font:800 clamp(13px,3.7vw,20px)/1.12 var(--wide);letter-spacing:.04em;text-transform:uppercase;color:var(--title)}
+.site-logo,.top .site-logo{font-family:var(--wide)!important;font-weight:800!important;font-size:15px!important;letter-spacing:.08em!important;color:var(--ink)!important}
+.daytitle{font-family:var(--wide);font-weight:800;text-transform:uppercase;letter-spacing:0;font-size:24px;line-height:1.18;color:var(--title)}
+.step-title{font-family:var(--wide);font-weight:800;text-transform:uppercase;letter-spacing:.02em;font-size:18px}
+.primary,.sync-row button{border-radius:4px;text-transform:uppercase;letter-spacing:.14em;font-size:13px}
+.top-r{display:flex;justify-content:flex-end;gap:4px}
+#theme-btn .moon{display:none}
+html[data-theme=light] #theme-btn .sun{display:none}
+html[data-theme=light] #theme-btn .moon{display:block}
+.rs-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;max-width:var(--col);margin:8px auto 4px;padding:12px 16px;border:1px solid rgba(203,184,148,.4);border-radius:4px;background:#0e0d0c;color:#eeece6}
+.rs-banner p{margin:0;font-size:14px;line-height:1.4;color:#c6c3bb}
+.rs-banner b{display:block;font:800 14px/1.25 var(--wide);text-transform:uppercase;letter-spacing:.03em;color:#cbb894}
+.rs-banner a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:3px;background:#cbb894;color:#16140f;font-weight:800;font-size:12px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+.rs-banner a:hover{background:#e2d4b4}
+@media (max-width:720px){.rs-banner{margin:8px 12px 4px}}
 .fast21{max-width:var(--col);margin:10px auto 6px;padding:18px 20px;border-radius:4px;border:1px solid rgba(203,184,148,.35);background:#0e0d0c;color:#eeece6}
 .fast21-k{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#cbb894}
 .fast21 h2{margin:0 0 8px;font:800 19px/1.25 "Archivo Wide","Arial Black",sans-serif;text-transform:uppercase;color:#cbb894}
@@ -324,17 +357,29 @@ textarea,input,select{font:inherit;color:var(--ink)}
  <a class="site-logo" href="/" aria-label="OBEY.TOOLS home">OBEY.TOOLS</a>
  <a class="round back" href="/" aria-label="Home"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a>
  <div class="wordmark"><h1>FOLLOWING JESUS’ WAY</h1></div>
- <button class="round" id="menu" type="button" aria-label="Plan options"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+ <div class="top-r"><button class="round" id="theme-btn" type="button" aria-label="Switch to light mode" aria-pressed="false"><svg class="ui-icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ui-icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+ <button class="round" id="menu" type="button" aria-label="Plan options"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
 </header>
+<aside id="rs-banner" class="rs-banner" hidden aria-label="Rise and Shine 2027"><p><b id="rs-banner-h">Rise &amp; Shine 2027</b><span id="rs-banner-t">21 days of fasting together · January 1–21</span></p><a href="/21-day-fast">Join the fast</a></aside>
+<script>{
+ // Theme: dark by default; the light choice is remembered on this device.
+ const root=document.documentElement,btn=document.getElementById('theme-btn'),meta=document.querySelector('meta[name=theme-color]');
+ const show=()=>{const light=root.dataset.theme==='light';btn.setAttribute('aria-pressed',String(light));btn.setAttribute('aria-label',light?'Switch to dark mode':'Switch to light mode');meta.content=light?'#f7f3ea':'#0e0d0c'};
+ btn.onclick=()=>{const light=root.dataset.theme!=='light';if(light)root.dataset.theme='light';else delete root.dataset.theme;try{localStorage.setItem('obeytools:theme:v1',light?'light':'dark')}catch{}show()};show();
+ // Join-the-fast banner, until the fast ends (shown through January 21, 2027, local time).
+ const now=new Date(),start=new Date(2027,0,1),end=new Date(2027,0,22);let joined=false;try{joined=!!localStorage.getItem('obeytools:fast21:level:v1')}catch{}
+ if(now<end&&!joined&&!/[?&]fast21=/.test(location.search)){const b=document.getElementById('rs-banner');
+  if(now>=start){const d=Math.floor((now-start)/864e5)+1;document.getElementById('rs-banner-h').textContent='Rise & Shine · Day '+d+' of 21';document.getElementById('rs-banner-t').textContent=d<21?'We’re fasting together through January 21. It isn’t too late to join.':'Last day of the fast. Join us tonight.'}
+  b.hidden=false}
+}</script>
 <nav id="days" class="days" aria-label="Swipe left or right to choose a reading day"></nav>
 <aside id="fast21" class="fast21" hidden aria-labelledby="fast21-h">
  <p class="fast21-k">Rise &amp; Shine 2027 · January 1–21</p>
  <h2 id="fast21-h">You’re in. Your guide is on its way to your inbox.</h2>
  <p>This is where we’ll read together each day of the fast. On January 1 we all start Day 1. Until then, look around and try a reading.</p>
- <p id="fast21-pray" hidden>Closing prayer together: Thursday, January 21, 7–8pm Eastern, on Google Meet.</p>
  <div class="fast21-a"><a class="fast21-btn" href="/follow-circles.html?invite=8c58288b3b8543a9b4fe158d88c24d2edae8f0741cfe429fb7042aa4b23aa1e9">Join the Circle to share</a><button id="fast21-x" type="button" class="fast21-x">Got it</button></div>
 </aside>
-<script>{const q=new URLSearchParams(location.search),w=q.get('fast21');if(w==='2'||w==='3'){const b=document.getElementById('fast21');b.hidden=false;document.getElementById('fast21-pray').hidden=w!=='3';q.delete('fast21');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);document.getElementById('fast21-x').onclick=()=>{b.hidden=true}}}</script>
+<script>{const q=new URLSearchParams(location.search),w=q.get('fast21');if(w==='2'){const b=document.getElementById('fast21');b.hidden=false;q.delete('fast21');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);document.getElementById('fast21-x').onclick=()=>{b.hidden=true}}}</script>
 <main class="content">
 <div class="col day-head">
  <div class="day-meta"><span class="day-meta-left"><span id="day-label">Day 1</span><button id="go-today" class="linkish" type="button" hidden>Go to today</button></span><button id="journey-open" class="journey-btn" type="button" aria-haspopup="dialog"><svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-bg" cx="18" cy="18" r="15"/><circle class="ring-fg" id="journey-ring" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg><span id="progress">0 of 365</span></button></div>
@@ -375,9 +420,9 @@ textarea,input,select{font:inherit;color:var(--ink)}
  <div class="sos-head"><h2 class="step-title" id="sos-heading">Respond</h2><p class="step-sub">Say · Obey · Share &nbsp;<span class="private"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private to you</span></p></div>
  <div id="previous" hidden><p class="prev-label"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/></svg><span id="previous-when">Last time</span> you planned to</p><p id="previous-obey"></p><p id="previous-source"></p><div class="outline-row" role="group" aria-label="How did it go? Optional"><button data-check="done" type="button">I did it</button><button data-check="pending" type="button">Not yet</button><button data-check="revised" type="button">Change my plan</button></div><p id="previous-reply" aria-live="polite"></p></div>
  <p class="discovery" id="discovery"></p>
- <div class="field"><label for="say"><b>Say</b><span>What is God saying to you through this passage?</span></label><textarea id="say" rows="3" placeholder="What stands out to you?"></textarea></div>
- <div class="field"><label for="obey"><b>Obey</b><span>What specific step will you take in response?</span></label><textarea id="obey" rows="3" placeholder="Today I will…"></textarea></div>
- <div class="field"><label for="share"><b>Share</b><span>Who needs to hear what you’re learning?</span></label><input id="share" autocomplete="off" placeholder="A friend, roommate, or group"></div>
+ <div class="field"><label for="say"><b>Say</b><span>What is God saying to you through this passage?</span></label><textarea id="say" rows="3" maxlength="6000" placeholder="What stands out to you?"></textarea></div>
+ <div class="field"><label for="obey"><b>Obey</b><span>What specific step will you take in response?</span></label><textarea id="obey" rows="3" maxlength="6000" placeholder="Today I will…"></textarea></div>
+ <div class="field"><label for="share"><b>Share</b><span>Who needs to hear what you’re learning?</span></label><input id="share" autocomplete="off" maxlength="500" placeholder="A friend, roommate, or group"></div>
  <div class="sos-foot"><span id="save-state" aria-live="polite"></span><button id="share-btn" class="textbtn" type="button"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Send to a friend</button></div>
  <button id="save" class="primary" type="button">Finish today</button>
  <div id="status" class="status" role="status" aria-live="polite"></div>

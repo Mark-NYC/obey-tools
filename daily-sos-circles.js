@@ -371,7 +371,8 @@ function applyPrimarySchedule(){
 async function reloadAccount(){
  try{
   const {data:{user:next},error:authError}=await supabase.auth.getUser();
-  if(authError)throw authError;
+  // Signed out is not an error: supabase-js reports it as AuthSessionMissingError.
+  if(authError&&authError.name!=='AuthSessionMissingError')throw authError;
   user=next||null;circles=[];
   if(!user)bridge()?.setSchedule?.(null);
   if(user){
