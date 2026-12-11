@@ -47,3 +47,12 @@ Turn off one reminder before it goes out:
 ```sql
 update public.follow_circle_announcements set active=false where slug='dec-26';
 ```
+
+## The light map
+
+The map at the top of `/21-day-fast` lights one region for each confirmed signup who gave a ZIP code.
+
+- Only the first 3 digits of a ZIP are stored (`follow_circle_guests.zip3`), never the full code.
+- `GET /follow-circle-announcements/lights?campaign=fast21` returns `{count, lights:[[dot, people]]}`, cached for 2 minutes. `count` covers confirmed guests and Circle members; the page shows it once it reaches 10.
+- `zip3.ts` maps each 3-digit region to a dot on the page's map. If the map's dot grid in `21-day-fast.html` changes, rebuild that table.
+- As the map fills, the page sky fades from dusky gray to blue to near black.

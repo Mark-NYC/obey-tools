@@ -8,7 +8,9 @@
 // POST /confirm?token=, POST /stop?token=: called by obey.tools/circle-email.html.
 // GET /confirm and GET /opt-out redirect there (Supabase serves no HTML pages).
 // POST /opt-out?t=: one-click List-Unsubscribe-Post.
+// GET /lights?campaign=: public map summary (total and dot per ZIP region).
 import {createClient} from "npm:@supabase/supabase-js@2.110.6";
+import {ZIP3_DOT} from "./zip3.ts";
 
 type Job={announcement_id:string;recipient:string;email:string;display_name:string;circle_id:string;
  circle_name:string;subject:string;body:string;button_label:string;button_url:string;token:string};
@@ -90,7 +92,7 @@ const CAMPAIGNS:Record<string,{circle:string;invite:string;page:string;title:str
   page:"https://obey.tools/21-day-fast",title:"Rise & Shine 2027"}
 };
 const WAYS=["","Fast as you feel led","Fast + read and respond daily","Fast + read daily + pray together"];
-const cors={"Access-Control-Allow-Origin":"https://obey.tools","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"};
+const cors={"Access-Control-Allow-Origin":"https://obey.tools","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"};
 const cjson=(d:unknown,status=200)=>Response.json(d,{status,headers:{"Cache-Control":"no-store",...cors}});
 const emailCheck=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 async function fingerprint(input:string){
@@ -131,6 +133,8 @@ async function signup(req:Request){
  const email=String(body.email||"").trim().toLowerCase();
  const name=String(body.name||"").replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,60);
  const way=Number(body.way);
+ const zip=String(body.zip||"").trim();
+ if(zip&&!/^[0-9]{5}(-?[0-9]{4})?$/.test(zip))return cjson({error:"Please enter a 5-digit ZIP code, or leave it empty."},400);
  if(!c||email.length>254||!emailCheck.test(email)||!name||![1,2,3].includes(way))return cjson({error:"Please enter your first name and a valid email."},400);
  const ip=(req.headers.get("cf-connecting-ip")||req.headers.get("x-real-ip")||req.headers.get("x-forwarded-for")?.split(",")[0]||"unknown").trim().slice(0,100);
  const [ipKey,emailKey]=await Promise.all([fingerprint("ip:"+ip),fingerprint("email:"+email)]);
@@ -140,7 +144,8 @@ async function signup(req:Request){
  if(!a.data||!b.data)return cjson({error:"Too many tries. Please try again later."},429);
  const {data:prior}=await db.from("follow_circle_guests").select("id,status").eq("circle_id",c.circle).eq("email",email).maybeSingle();
  const confirmed=prior?.status==="confirmed";
- const row={circle_id:c.circle,email,first_name:name,way,requested_at:new Date().toISOString(),
+ // Only the 3-digit region is kept, never the full ZIP. An empty ZIP keeps any earlier one.
+ const row={circle_id:c.circle,email,first_name:name,way,requested_at:new Date().toISOString(),...(zip?{zip3:zip.slice(0,3)}:{}),
   ...(confirmed?{}:{status:"pending",confirm_token:crypto.randomUUID()})};
  const {data:g,error}=await db.from("follow_circle_guests").upsert(row,{onConflict:"circle_id,email"}).select("id,status,confirm_token,token").single();
  if(error||!g)return cjson({error:"Signup is unavailable right now. Please try again soon."},503);
@@ -173,6 +178,15 @@ async function stop(t:string){
  if(!data)return cjson({error:"This link isn’t valid."},404);
  return cjson({ok:true,circle:String(data)});
 }
+async function lights(url:URL){
+ const c=CAMPAIGNS[url.searchParams.get("campaign")||""];
+ if(!c)return cjson({error:"Unknown campaign"},404);
+ const {data,error}=await db.rpc("follow_circle_campaign_lights",{p_circle:c.circle});
+ if(error||!data)return cjson({error:"Unavailable"},503);
+ const lit:[number,number][]=[];
+ for(const [z,n] of Object.entries((data.regions||{}) as Record<string,number>))if(z in ZIP3_DOT)lit.push([ZIP3_DOT[z],n]);
+ return Response.json({count:data.count||0,lights:lit},{headers:{"Cache-Control":"public, max-age=120",...cors}});
+}
 const toSite=(q:string)=>new Response(null,{status:302,headers:{"Location":"https://obey.tools/circle-email.html?"+q,"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
 
 Deno.serve(async req=>{
@@ -180,6 +194,7 @@ Deno.serve(async req=>{
   const url=new URL(req.url),p=url.pathname;
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   if(p.endsWith("/signup")&&req.method==="POST")return await signup(req);
+  if(p.endsWith("/lights")&&req.method==="GET")return await lights(url);
   if(p.endsWith("/confirm")){
    const t=url.searchParams.get("token")||"";
    if(req.method==="GET")return toSite("confirm="+encodeURIComponent(t));
