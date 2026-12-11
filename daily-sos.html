@@ -331,10 +331,9 @@ textarea,input,select{font:inherit;color:var(--ink)}
  <p class="fast21-k">Rise &amp; Shine 2027 · January 1–21</p>
  <h2 id="fast21-h">You’re in. Your guide is on its way to your inbox.</h2>
  <p>This is where we’ll read together each day of the fast. On January 1 we all start Day 1. Until then, look around and try a reading.</p>
- <p id="fast21-pray" hidden>Closing prayer together: Thursday, January 21, 7–8pm Eastern, on Google Meet.</p>
  <div class="fast21-a"><a class="fast21-btn" href="/follow-circles.html?invite=8c58288b3b8543a9b4fe158d88c24d2edae8f0741cfe429fb7042aa4b23aa1e9">Join the Circle to share</a><button id="fast21-x" type="button" class="fast21-x">Got it</button></div>
 </aside>
-<script>{const q=new URLSearchParams(location.search),w=q.get('fast21');if(w==='2'||w==='3'){const b=document.getElementById('fast21');b.hidden=false;document.getElementById('fast21-pray').hidden=w!=='3';q.delete('fast21');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);document.getElementById('fast21-x').onclick=()=>{b.hidden=true}}}</script>
+<script>{const q=new URLSearchParams(location.search),w=q.get('fast21');if(w==='2'){const b=document.getElementById('fast21');b.hidden=false;q.delete('fast21');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);document.getElementById('fast21-x').onclick=()=>{b.hidden=true}}}</script>
 <main class="content">
 <div class="col day-head">
  <div class="day-meta"><span class="day-meta-left"><span id="day-label">Day 1</span><button id="go-today" class="linkish" type="button" hidden>Go to today</button></span><button id="journey-open" class="journey-btn" type="button" aria-haspopup="dialog"><svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-bg" cx="18" cy="18" r="15"/><circle class="ring-fg" id="journey-ring" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg><span id="progress">0 of 365</span></button></div>

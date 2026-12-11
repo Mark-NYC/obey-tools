@@ -36,6 +36,26 @@ async function resendToken(){
 }
 const validToken=(t:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(t);
 
+// Shared look (matches obey.tools/21-day-fast): charcoal card, sand type, square sand button.
+// Email apps won't load web fonts or reliably show images, so it is solid colour and system type.
+const SAND="#cbb894",INK="#e6e3dc",SOFT="#c6c3bb",MUTED="#8f8b83";
+const SANS="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+const HEAVY="'Arial Black','Archivo Black',Arial,Helvetica,sans-serif";
+const kicker=(t:string)=>'<p style="margin:0 0 14px;font:700 11px/1.4 '+SANS+';letter-spacing:.24em;text-transform:uppercase;color:'+SAND+'">'+esc(t)+"</p>";
+const heading=(t:string)=>'<h1 style="margin:0 0 18px;font:900 25px/1.15 '+HEAVY+';text-transform:uppercase;letter-spacing:-.01em;color:'+SAND+'">'+esc(t)+"</h1>";
+const para=(html:string)=>'<p style="margin:0 0 16px;color:'+INK+'">'+html+"</p>";
+const button=(href:string,label:string)=>'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0"><tr><td bgcolor="'+SAND+'" style="background:'+SAND+';border-radius:2px">'+
+ '<a href="'+esc(href)+'" style="display:inline-block;padding:15px 26px;font:800 13px/1 '+SANS+';letter-spacing:.16em;text-transform:uppercase;color:#16140f;text-decoration:none">'+esc(label)+"</a></td></tr></table>";
+function shell(inner:string,footer:string){
+ return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+  '<meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"></head>'+
+  '<body style="margin:0;padding:0;background:#0e0d0c" bgcolor="#0e0d0c">'+
+  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#0e0d0c" style="background:#0e0d0c"><tr><td align="center" style="padding:26px 12px 34px">'+
+  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:0 4px 14px;font:900 14px/1 '+HEAVY+';letter-spacing:.06em;color:#eeece6">OBEY.TOOLS</td></tr>'+
+  '<tr><td bgcolor="#161513" style="background:#161513;border:1px solid #4d4537;padding:30px 26px 14px;font:16px/1.6 '+SANS+';color:'+INK+'">'+inner+"</td></tr>"+
+  '<tr><td style="padding:16px 4px 0;font:12px/1.6 '+SANS+';color:'+MUTED+'">'+footer+"</td></tr></table></td></tr></table></body></html>";
+}
+
 // Body is plain text written by the steward. Blank lines make paragraphs and
 // {name} becomes the member's Circle name. No HTML from the database is trusted.
 export function render(job:Job){
@@ -46,12 +66,11 @@ export function render(job:Job){
  const campaign=Object.values(CAMPAIGNS).find(c=>c.circle===job.circle_id);
  const label=campaign?campaign.title:job.circle_name;
  const why=job.recipient.startsWith("g:")?"you signed up for "+label:"you joined "+job.circle_name;
- const paras=text.split(/\n\s*\n/).map(p=>'<p style="margin:0 0 16px">'+esc(p.trim()).replace(/\n/g,"<br>")+"</p>").join("");
- const html='<div style="font:16px/1.6 -apple-system,Segoe UI,sans-serif;color:#1c1c1e;max-width:540px;margin:auto;padding:8px">'+
-  '<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a77700;font-weight:700;margin:0 0 16px">'+esc(label)+"</p>"+
-  paras+
-  '<p style="margin:24px 0"><a style="background:#f5b82e;color:#1a1405;padding:13px 22px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block" href="'+esc(job.button_url)+'">'+esc(job.button_label)+"</a></p>"+
-  '<p style="font-size:12px;color:#6b6b72;border-top:1px solid #e7e7ea;padding-top:12px">You’re getting this because '+esc(why)+' on OBEY.TOOLS. <a style="color:#6b6b72" href="'+esc(optOut)+'">Stop these reminders</a>.</p></div>';
+ const paras=text.split(/\n\s*\n/).map(p=>para(esc(p.trim()).replace(/\n/g,"<br>"))).join("");
+ // A campaign subject such as "Rise & Shine, Day 1: we begin together" becomes the heading "Day 1: we begin together".
+ const title=campaign&&job.subject.startsWith(campaign.title.replace(/ \d{4}$/,""))?job.subject.slice(campaign.title.replace(/ \d{4}$/,"").length).replace(/^[\s:,·–-]+/,""):"";
+ const html=shell(kicker(label)+(title?heading(title):"")+paras+button(job.button_url,job.button_label),
+  "You’re getting this because "+esc(why)+' on OBEY.TOOLS. <a style="color:#b9b5ac" href="'+esc(optOut)+'">Stop these reminders</a>.');
  const plain=text+"\n\n"+job.button_label+": "+job.button_url+"\n\nStop these reminders: "+optOut;
  return {html,text:plain,optOut};
 }
@@ -91,7 +110,7 @@ const CAMPAIGNS:Record<string,{circle:string;invite:string;page:string;title:str
   invite:"https://obey.tools/follow-circles.html?invite=8c58288b3b8543a9b4fe158d88c24d2edae8f0741cfe429fb7042aa4b23aa1e9",
   page:"https://obey.tools/21-day-fast",title:"Rise & Shine 2027"}
 };
-const WAYS=["","Fast as you feel led","Fast + read and respond daily","Fast + read daily + pray together"];
+const WAYS=["","Fast as you feel led","Fast + read and respond daily"];
 const cors={"Access-Control-Allow-Origin":"https://obey.tools","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"};
 const cjson=(d:unknown,status=200)=>Response.json(d,{status,headers:{"Cache-Control":"no-store",...cors}});
 const emailCheck=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -106,23 +125,21 @@ export function guideEmail(c:{invite:string;page:string;title:string},name:strin
   steps.push("From January 1, open Following Jesus’ Way each day and respond with SOS: Say, Obey, Share. https://obey.tools/daily-sos.html");
   steps.push("Join the Follow & Fish 2027 Circle to share what God shows you and encourage others: "+c.invite);
  }
- if(way===3)steps.push("Close the fast with us in prayer: Thursday, January 21, 7–8pm Eastern, on Google Meet. The link is shared in the Circle.");
  const intro="Thank you for saying yes. On January 1 we begin 21 days of fasting and seeking God together.";
  const health="If you plan to fast from food and are pregnant or nursing, have a medical condition, or take regular medication, talk with your doctor first.";
  const verse="“Arise, shine; for your light has come, and the LORD’s glory has risen on you.” Isaiah 60:1";
  const confirmText="Tap below so we can send you a few reminders before and during the fast.";
- const btn=(href:string,label:string)=>'<p style="margin:22px 0"><a style="background:#f5b82e;color:#1a1405;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block" href="'+esc(href)+'">'+esc(label)+"</a></p>";
- const linkify=(t:string)=>esc(t).replace(/(https:\/\/obey\.tools\/[^\s<]+)/g,'<a style="color:#00744a" href="$1">$1</a>');
- const html='<div style="font:16px/1.6 -apple-system,Segoe UI,sans-serif;color:#1c1c1e;max-width:540px;margin:auto;padding:8px">'+
-  '<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a77700;font-weight:700;margin:0 0 6px">'+esc(c.title)+' · January 1–21</p>'+
-  '<h1 style="font:700 26px/1.2 Georgia,serif;margin:0 0 16px">You’re in, '+esc(name)+'.</h1>'+
-  "<p>"+esc(intro)+"</p>"+
-  (confirmUrl?"<p>"+esc(confirmText)+"</p>"+btn(confirmUrl,"Yes, send me reminders"):"")+
-  '<p style="margin:18px 0 6px"><strong>You chose:</strong> '+esc(WAYS[way])+"</p>"+
-  '<p style="margin:12px 0 6px"><strong>Your next steps</strong></p><ol style="padding-left:20px;margin:0 0 16px">'+steps.map(s=>"<li style=\"margin:0 0 8px\">"+linkify(s)+"</li>").join("")+"</ol>"+
-  '<p style="font-size:14px;color:#5a4500;background:#fff8e1;padding:12px;border-radius:10px">'+esc(health)+"</p>"+
-  '<p style="font:italic 16px/1.5 Georgia,serif;color:#3a3a3c">'+esc(verse)+"</p>"+
-  '<p style="font-size:12px;color:#6b6b72;border-top:1px solid #e7e7ea;padding-top:12px">You signed up at <a style="color:#6b6b72" href="'+esc(c.page)+'">obey.tools/21-day-fast</a>. Didn’t sign up? Ignore this email and you won’t hear from us again. <a style="color:#6b6b72" href="'+esc(stopUrl)+'">Stop emails</a>.</p></div>';
+ // Raw addresses stay in the plain-text version; the HTML shows a short link instead.
+ const linkify=(t:string)=>esc(t).replace(/:?\s*(https:\/\/obey\.tools\/[^\s<]+)/g,(_m,u:string)=>' <a style="color:#e2d4b4;font-weight:700" href="'+u+'">'+(u.includes("follow-circles")?"Join the Circle":u.includes("daily-sos")?"Open it":"Open")+" →</a>");
+ const small=(t:string)=>'<p style="margin:22px 0 8px;font:700 11px/1.4 '+SANS+';letter-spacing:.22em;text-transform:uppercase;color:'+SAND+'">'+t+"</p>";
+ const html=shell(kicker(c.title+" · January 1–21")+heading("You’re in, "+name+".")+
+  para(esc(intro))+
+  (confirmUrl?para(esc(confirmText))+button(confirmUrl,"Yes, send me reminders"):"")+
+  small("You chose")+'<p style="margin:0 0 4px;color:#eeece6;font-weight:700">'+esc(WAYS[way])+"</p>"+
+  small("Your next steps")+'<ol style="padding-left:20px;margin:0 0 20px;color:'+INK+'">'+steps.map(s=>'<li style="margin:0 0 10px">'+linkify(s)+"</li>").join("")+"</ol>"+
+  '<p style="margin:0 0 18px;font-size:14px;color:'+SOFT+';background:#1f1d19;border-left:2px solid '+SAND+';padding:12px 14px">'+esc(health)+"</p>"+
+  '<p style="margin:0 0 16px;font:italic 16px/1.5 Georgia,serif;color:#b9b5ac">'+esc(verse)+"</p>",
+  'You signed up at <a style="color:#b9b5ac" href="'+esc(c.page)+'">obey.tools/21-day-fast</a>. Didn’t sign up? Ignore this email and you won’t hear from us again. <a style="color:#b9b5ac" href="'+esc(stopUrl)+'">Stop emails</a>.');
  const text="You’re in, "+name+".\n\n"+intro+"\n\n"+(confirmUrl?confirmText+"\n"+confirmUrl+"\n\n":"")+"You chose: "+WAYS[way]+"\n\nYour next steps:\n"+steps.map((s,i)=>(i+1)+". "+s).join("\n")+"\n\n"+health+"\n\n"+verse+"\n\nStop emails: "+stopUrl;
  return {subject:"You’re in: "+c.title+" starts January 1",html,text};
 }
@@ -135,7 +152,7 @@ async function signup(req:Request){
  const way=Number(body.way);
  const zip=String(body.zip||"").trim();
  if(zip&&!/^[0-9]{5}(-?[0-9]{4})?$/.test(zip))return cjson({error:"Please enter a 5-digit ZIP code, or leave it empty."},400);
- if(!c||email.length>254||!emailCheck.test(email)||!name||![1,2,3].includes(way))return cjson({error:"Please enter your first name and a valid email."},400);
+ if(!c||email.length>254||!emailCheck.test(email)||!name||![1,2].includes(way))return cjson({error:"Please enter your first name and a valid email."},400);
  const ip=(req.headers.get("cf-connecting-ip")||req.headers.get("x-real-ip")||req.headers.get("x-forwarded-for")?.split(",")[0]||"unknown").trim().slice(0,100);
  const [ipKey,emailKey]=await Promise.all([fingerprint("ip:"+ip),fingerprint("email:"+email)]);
  const a=await db.rpc("sos_signup_throttle",{p_fingerprint:"guest-ip:"+ipKey,p_limit:12,p_interval:"1 hour"});
@@ -187,6 +204,26 @@ async function lights(url:URL){
  for(const [z,n] of Object.entries((data.regions||{}) as Record<string,number>))if(z in ZIP3_DOT)lit.push([ZIP3_DOT[z],n]);
  return Response.json({count:data.count||0,lights:lit},{headers:{"Cache-Control":"public, max-age=120",...cors}});
 }
+// POST /preview {to, slugs?}: send sample emails to one address. Same secret as the cron.
+async function preview(req:Request){
+ const {data:runtime}=await db.from("sos_email_runtime").select("cron_secret").eq("singleton",true).single();
+ if(!runtime||!constantEqual(req.headers.get("x-sos-cron-secret")||"",runtime.cron_secret))return json({error:"Forbidden"},403);
+ const body=await req.json().catch(()=>({}));
+ const to=String(body.to||"").trim().toLowerCase();
+ if(!emailCheck.test(to))return json({error:"Bad address"},400);
+ const key=await resendToken();if(!key)return json({error:"Sender credentials not configured"},503);
+ const c=CAMPAIGNS.fast21,demo="00000000-0000-4000-8000-000000000000",out:{subject:string;html:string;text:string}[]=[];
+ out.push(guideEmail(c,"Friend",2,"https://obey.tools/circle-email.html?confirm="+demo,"https://obey.tools/circle-email.html?stop="+demo));
+ const slugs=Array.isArray(body.slugs)?body.slugs.map(String).slice(0,10):[];
+ if(slugs.length){
+  const {data:rows}=await db.from("follow_circle_announcements").select("slug,subject,body,button_label,button_url").eq("circle_id",c.circle).in("slug",slugs);
+  for(const r of rows||[]){const m=render({announcement_id:"preview",recipient:"g:preview",email:to,display_name:"Friend",circle_id:c.circle,circle_name:"Follow & Fish 2027",subject:r.subject,body:r.body,button_label:r.button_label,button_url:r.button_url,token:demo});out.push({subject:r.subject,html:m.html,text:m.text})}
+ }
+ let sent=0;
+ for(const m of out){if(sent)await new Promise(r=>setTimeout(r,700));const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},
+  body:JSON.stringify({from,to:[to],subject:"[Preview] "+m.subject,html:m.html,text:m.text})});if(res.ok)sent++}
+ return json({ok:true,sent,of:out.length});
+}
 const toSite=(q:string)=>new Response(null,{status:302,headers:{"Location":"https://obey.tools/circle-email.html?"+q,"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
 
 Deno.serve(async req=>{
@@ -206,6 +243,7 @@ Deno.serve(async req=>{
    if(req.method==="GET")return toSite("stop="+encodeURIComponent(t));
    if(req.method==="POST")return await stop(t);
   }
+  if(req.method==="POST"&&p.endsWith("/preview"))return await preview(req);
   if(req.method==="POST"&&p.endsWith("/follow-circle-announcements"))return await dispatch(req);
   return json({error:"Not found"},404);
  }catch(e){console.error("announcements exception",e instanceof Error?e.message:"unknown");return json({error:"Internal error"},500)}
