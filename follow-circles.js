@@ -1,7 +1,7 @@
 import {supabase} from './supabase.js';
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
-let user=null,memberships=[],selected=null,activeTab='feed',offset=0,memberOffset=0,cbReady=false,actReady=false,churchNames=new Map();
+let user=null,memberships=[],selected=null,activeTab='feed',offset=0,memberOffset=0,cbReady=false,actReady=false,annReady=false,churchNames=new Map();
 const PAGE=20,mentions=new Map();
 let searchTimer=null;
 const val=id=>$(id).value.trim();
@@ -33,6 +33,10 @@ async function detectConversations(){
  // Circle activities (FOLLOW DAILY / Conversations) need the 20261124 migration.
  const a=await supabase.from('follow_circles').select('uses_reading').limit(1);
  actReady=cbReady&&!a.error;
+ // Steward reminder emails need the 20261211 migration.
+ const n=await supabase.from('follow_circle_members').select('email_announcements').eq('user_id',user.id).limit(1);
+ annReady=!n.error;
+ $('email-announcements-row').hidden=!annReady;
  document.querySelectorAll('[data-tab="conversations"]').forEach(b=>b.hidden=!cbReady);
 }
 // What a Circle does together. Before the activities migration every Circle does both.
@@ -46,7 +50,7 @@ function purposeText(m){
  return parts.join('  ·  ');
 }
 async function loadCircles(){
- const memberCols='circle_id,user_id,display_name,role,progress_visible,email_replies,email_mentions,email_digest'+(cbReady?',share_conversations':'');
+ const memberCols='circle_id,user_id,display_name,role,progress_visible,email_replies,email_mentions,email_digest'+(cbReady?',share_conversations':'')+(annReady?',email_announcements':'');
  const {data,error}=await supabase.from('follow_circle_members').select(memberCols).eq('user_id',user.id);
  if(error)throw error;
  const ids=(data||[]).map(x=>x.circle_id);let circles=[];
@@ -149,7 +153,7 @@ async function showCircle(id,tab){
  $('read-independent').hidden=!m.schedule?.is_primary;
  $('display-name').value=m.display_name;$('show-progress').checked=m.progress_visible;
  $('share-conversations').checked=!!m.share_conversations;$('share-conversations').closest('label').hidden=!cbReady;
- $('email-replies').checked=m.email_replies;$('email-mentions').checked=m.email_mentions;$('email-digest').checked=m.email_digest;
+ $('email-replies').checked=m.email_replies;$('email-mentions').checked=m.email_mentions;$('email-digest').checked=m.email_digest;if(annReady)$('email-announcements').checked=m.email_announcements!==false;
  history.replaceState(null,'','/follow-circles.html?circle='+encodeURIComponent(id));
  $('tabs-conversations').hidden=!conv;
  renderTargets();await setTab(conv&&(tab==='conversations'||!reading)?'conversations':'feed');
@@ -570,7 +574,7 @@ $('post-form').addEventListener('submit',async e=>{
  }catch(err){status(err.message,true)}finally{b.disabled=false}
 });
 $('member-settings').addEventListener('submit',async e=>{
- e.preventDefault();const r=await supabase.from('follow_circle_members').update({display_name:val('display-name'),progress_visible:$('show-progress').checked,email_replies:$('email-replies').checked,email_mentions:$('email-mentions').checked,email_digest:$('email-digest').checked,...(cbReady?{share_conversations:$('share-conversations').checked}:{})}).eq('circle_id',selected.circle_id).eq('user_id',user.id);
+ e.preventDefault();const r=await supabase.from('follow_circle_members').update({display_name:val('display-name'),progress_visible:$('show-progress').checked,email_replies:$('email-replies').checked,email_mentions:$('email-mentions').checked,email_digest:$('email-digest').checked,...(cbReady?{share_conversations:$('share-conversations').checked}:{}),...(annReady?{email_announcements:$('email-announcements').checked}:{})}).eq('circle_id',selected.circle_id).eq('user_id',user.id);
  if(r.error)return status(r.error.message,true);await loadCircles();selected=memberships.find(x=>x.circle_id===selected.circle_id);status('Settings saved')
 });
 $('transfer-circle').addEventListener('click',async()=>{
