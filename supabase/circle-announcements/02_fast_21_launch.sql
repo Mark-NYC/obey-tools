@@ -57,8 +57,13 @@ begin
 
  (c,'jan-20',timestamptz '2027-01-20 07:00 America/New_York',null,
   'Tomorrow we finish together',
-  E'Hi {name},\n\nTomorrow is Day 21. We’ll close the fast with a focused time of prayer together. The time and link are posted in the Circle.\n\nToday, look back over your SOS entries. What has God shown you these 20 days? Come ready to thank Him.',
-  'Open the Circle','https://obey.tools/follow-circles.html?circle='||c)
+  E'Hi {name},\n\nTomorrow is Day 21. We’ll close the fast together in prayer, Thursday, January 21, 7–8pm Eastern, on Google Meet. The Meet link is posted in the Circle.\n\nToday, look back over your SOS entries. What has God shown you these 20 days? Come ready to thank Him.',
+  'Open the Circle','https://obey.tools/follow-circles.html?circle='||c),
+
+ (c,'jan-21',timestamptz '2027-01-21 12:00 America/New_York',null,
+  'Tonight, 7pm Eastern: we finish together',
+  E'Hi {name},\n\nDay 21. Tonight we close the fast together in prayer, 7–8pm Eastern, on Google Meet. The Meet link is in the Circle.\n\nBring one thing God showed you during these 21 days. We’ll thank Him together and pray for what comes next.',
+  'Get the Meet link','https://obey.tools/follow-circles.html?circle='||c)
  on conflict(circle_id,slug) do update set
   send_at=excluded.send_at,welcome_until=excluded.welcome_until,subject=excluded.subject,
   body=excluded.body,button_label=excluded.button_label,button_url=excluded.button_url,active=true;
