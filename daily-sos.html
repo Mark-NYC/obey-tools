@@ -10,8 +10,9 @@
 <style>
 /* FOLLOW DAILY: one reading column, one journey.
    Read → Insight → Respond (SOS) → Following together. */
-:root{
- /* Rise & Shine: dark film by default, warm paper in light mode. */
+:root,html[data-theme=light] #insight-panel{
+ /* Rise & Shine: dark film by default, warm paper in light mode.
+    The Insight band always takes the opposite set, so sections read apart. */
  --bg:#0e0d0c;--card:#171614;--ink:#eeece6;--ink-2:#d6d2c8;--muted:#9f9a90;--faint:#6c675f;
  --line:#2a2825;--soft:#1c1b19;--soft-2:#262421;--border:#3a3733;--border-2:#514c45;
  --on-ink:#0e0d0c;--btn:#cbb894;--on-btn:#16140f;--btn-hover:#e2d4b4;
@@ -24,7 +25,7 @@
  --wide:"Archivo Wide","Arial Black",Impact,sans-serif;
  color-scheme:dark;
 }
-html[data-theme=light]{
+html[data-theme=light],#insight-panel{
  --bg:#f7f3ea;--card:#fffdf8;--ink:#1d1b17;--ink-2:#3a362f;--muted:#6e675b;--faint:#a0988a;
  --line:#e3dccd;--soft:#efe9dd;--soft-2:#e6dfd0;--border:#d6cdbb;--border-2:#bfb39c;
  --on-ink:#f7f3ea;--btn:#1d1b17;--on-btn:#f7f3ea;--btn-hover:#000;
@@ -215,6 +216,8 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 .textbtn:hover{color:var(--ink)}
 
 /* Insight */
+#insight-panel{margin-top:36px;padding:40px 0 44px;border-top:0;color:var(--ink);background:var(--bg);box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}
+#insight-panel+.step{border-top:0;margin-top:0}
 .insight-cards{display:grid;gap:26px}
 .insight-card{min-width:0}
 .insight-card-header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
