@@ -1,17 +1,15 @@
--- 21 Days launch: run once, after the steward has created the Circle named
--- '21 Days Launch Circle' on follow-circles.html. Safe to re-run: it updates
--- the schedule and replaces the reminder text.
+-- 21 Days launch: the steward's launch Circle, "Follow & Fish 2027".
+-- Safe to re-run: it updates the schedule and replaces the reminder text.
 --
 -- 1. Day 1 of the Circle's shared reading is January 1, 2027 (Eastern time).
 --    Members can join before then; until Jan 1 the Circle stays on Day 1.
 -- 2. Reminder emails to members, all times America/New_York. Edit the text
 --    here before running. {name} becomes the member's name in the Circle.
 do $$
-declare c uuid; n int;
+declare c uuid := '853d179d-f43b-4e7b-b803-1d71f7b61211';
 begin
- select count(*),min(id::text)::uuid into n,c from public.follow_circles
-  where name='21 Days Launch Circle' and closed_at is null;
- if n<>1 then raise exception 'Expected exactly one open "21 Days Launch Circle", found %',n; end if;
+ if not exists(select 1 from public.follow_circles where id=c and closed_at is null) then
+  raise exception 'Launch Circle % is missing or closed',c; end if;
 
  update public.follow_circles
   set start_day=1,start_on=date '2027-01-01',time_zone='America/New_York'

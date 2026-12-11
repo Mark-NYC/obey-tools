@@ -12,7 +12,7 @@ sent once to each person who joins. First use: the 21 Days fast launch
 - `supabase/functions/follow-circle-announcements`: the sender. Uses the Daily
   SOS cron secret and the Resend key Daily SOS already uses. No new secrets.
 - `01_schedule.sql`: runs the sender every 10 minutes.
-- `02_fast_21_launch.sql`: sets the launch Circle's Day 1 to January 1, 2027
+- `02_fast_21_launch.sql`: sets the launch Circle ("Follow & Fish 2027") Day 1 to January 1, 2027
   and loads its reminder emails. Run after the Circle exists. Re-runnable.
 
 ## Rules
