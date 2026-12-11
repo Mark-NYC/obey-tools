@@ -1,290 +1,327 @@
 <!DOCTYPE html>
 <html lang="en" data-content-lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#12231c">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#58585a">
 <link rel="icon" href="assets/images/favicons/favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/images/favicons/apple-touch-icon.png">
-<link rel="manifest" href="/manifest.json">
-<meta name="description" content="Start the year with God. A 21-day fast from January 1 to 21, with daily Scripture, SOS, and a Circle to walk it together.">
-<meta property="og:title" content="21 Days: Start the Year With God">
-<meta property="og:description" content="Fast January 1–21. Choose how you’ll fast, join the launch Circle, and begin together.">
-<link rel="preload" href="/assets/fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/buttons.css">
-<title>21 Days: Start the Year With God | OBEY.TOOLS</title>
+<meta name="description" content="Rise & Shine 2027: 21 days of fasting, Scripture and prayer, January 1–21. Say yes, and get your guide by email.">
+<meta property="og:title" content="Rise & Shine 2027 · 21 days of fasting, January 1–21">
+<meta property="og:description" content="Give God the first 21 days of the year. Fast, open His Word, and pray together.">
+<link rel="preload" href="/assets/fonts/archivo-wide-800-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts.css">
+<title>Rise &amp; Shine 2027 · 21 days of fasting | OBEY.TOOLS</title>
 <style>
-:root{
- --ink:#1c1c1e;--ink-2:#3a3a3c;--muted:#6b6b72;--line:#e7e7ea;--soft:#f4f4f5;
- --green:#00a468;--green-ink:#00744a;--green-soft:#e6f5ee;--deep:#12231c;--yellow:#fcb900;
- --col:680px;--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;--serif:Georgia,"Times New Roman",serif;
-}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;color:var(--ink);background:#fff;font:16px/1.55 var(--sans)}
+@font-face{font-family:'Archivo Wide';font-style:normal;font-weight:800;font-display:swap;src:url(/assets/fonts/archivo-wide-800-latin.woff2) format('woff2')}
+:root{--night:#0e0d0c;--night2:rgba(18,17,16,.72);--ink:#eeece6;--dim:#c6c3bb;--mute:#918d85;--gold:#cbb894;--gold2:#e2d4b4;--line:rgba(203,184,148,.24);
+ --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;--serif:Georgia,"Times New Roman",serif;--display:"Archivo Wide","Arial Black",Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse 90% 70% at 50% 30%,transparent 35%,rgba(0,0,0,.55)) fixed,var(--sky,var(--night));color:var(--ink);font:17px/1.55 var(--sans);overflow-x:clip}
 [hidden]{display:none!important}
-a{color:var(--green-ink)}
-button{font:inherit;cursor:pointer;color:inherit}
-a:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
-.col{max-width:var(--col);margin:0 auto;padding:0 20px}
-.display{font-family:"Bebas Neue",Impact,sans-serif;letter-spacing:.04em;font-weight:400;line-height:.95;margin:0}
+body::after{content:"";position:fixed;inset:-50%;z-index:60;pointer-events:none;opacity:.16;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1.2s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}}
+a{color:var(--gold)}
+button{font:inherit;color:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+.top{display:flex;justify-content:space-between;align-items:center;max-width:1120px;margin:0 auto;padding:14px 18px}
+.top a{color:var(--ink);text-decoration:none;font:15px/1 var(--display);letter-spacing:.04em}
+.top .when{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
 
-/* Hero */
-.hero{background:var(--deep);color:#fff;padding:14px 0 48px}
-.top{display:flex;justify-content:space-between;align-items:center;max-width:1120px;margin:0 auto;padding:0 16px 28px}
-.top a{color:#fff;text-decoration:none;font:22px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.06em}
-.top .back{font:14px/1 var(--sans);opacity:.8}
-.eyebrow{color:var(--yellow);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px;margin:0 0 12px}
-.hero h1{font-size:clamp(56px,16vw,112px)}
-.hero h1 span{color:var(--green)}
-.lede{font-size:19px;color:#d8e2dd;margin:18px 0 28px;max-width:34em}
-.verse{font:italic 17px/1.5 var(--serif);color:#b9c9c1;border-left:3px solid var(--green);padding-left:14px;margin:0 0 32px}
-.verse cite{display:block;font:600 13px/1.4 var(--sans);font-style:normal;margin-top:4px;color:#8fa79b}
+/* Hero: the map is the picture */
+.hero{position:relative;text-align:center;padding:0 0 8px}
+.frame{max-width:1080px;margin:8px auto 0;border:1px solid rgba(203,184,148,.32);padding:clamp(10px,2vw,22px) clamp(8px,2vw,24px) clamp(22px,3vw,34px)}
+@media (max-width:600px){.frame{border-left:0;border-right:0}}
+.map{display:block;width:min(100%,1040px,72vh);aspect-ratio:975/610;margin:0 auto}
+.hero .wrap{max-width:1040px}
+.hero h1{font:800 clamp(34px,6.6vw,76px)/.95 var(--display);text-transform:uppercase;letter-spacing:-.01em;color:var(--gold);margin:-3vh 0 14px;transform:rotate(-1.2deg);text-shadow:0 0 1.5px rgba(203,184,148,.95),0 0 7px rgba(203,184,148,.35),0 0 40px rgba(0,0,0,.6)}
+.hero h1 span{display:inline-block}
+.tag{font:700 clamp(12px,1.7vw,19px)/1.3 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--ink);margin:0 0 18px;padding-left:.24em}
+.verse{font:italic clamp(17px,2.4vw,20px)/1.5 var(--serif);color:var(--dim);margin:0 auto 6px;max-width:36em;text-wrap:balance}
+.verse cite{display:block;font:700 12px/1.4 var(--sans);letter-spacing:.18em;text-transform:uppercase;font-style:normal;color:var(--mute);margin-top:4px}
 
-/* Countdown */
-.count{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 10px}
-.unit{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px 6px 10px;text-align:center}
-.unit b{display:block;font:clamp(40px,11vw,64px)/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums}
-.unit small{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a9bbb2}
-.count-label{font-size:14px;color:#a9bbb2;margin:0 0 28px}
-.live{background:rgba(0,164,104,.15);border:1px solid var(--green);border-radius:16px;padding:20px;margin:0 0 28px}
-.live .display{font-size:56px}
-.bar{height:8px;background:rgba(255,255,255,.12);border-radius:8px;overflow:hidden;margin-top:14px}
-.bar i{display:block;height:100%;background:var(--green);border-radius:8px}
-.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 24px;border-radius:14px;border:0;background:var(--green);color:#fff;font-weight:700;font-size:17px;text-decoration:none}
-.cta:hover{background:#00915c}
-.cta.ghost{background:transparent;border:1.5px solid rgba(255,255,255,.4)}
-.ctas{display:flex;flex-wrap:wrap;gap:10px}
+.count{display:flex;justify-content:center;gap:18px;margin:22px 0 8px;font-variant-numeric:tabular-nums}
+.count div{text-align:center}
+.count b{display:block;font:800 30px/1 var(--display);color:var(--gold2)}
+.count small{font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.live{font:800 clamp(20px,3.4vw,28px)/1.1 var(--display);text-transform:uppercase;color:var(--gold2);margin:22px 0 6px}
 
-/* Sections */
-section{padding:48px 0;border-bottom:1px solid var(--line)}
-section h2{font-size:44px;margin-bottom:8px}
-section .sub{color:var(--muted);margin:0 0 24px}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 30px;border-radius:3px;border:0;background:var(--gold);color:#16140f;font-weight:800;font-size:15px;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;box-shadow:0 0 0 0 rgba(203,184,148,.5)}
+.cta:hover{background:var(--gold2)}
+.cta.big{min-height:60px;font-size:16px;padding:0 40px;margin-top:18px;animation:glow 2.6s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 30px 2px rgba(226,212,180,.35)}}
+.text-btn{background:none;border:0;color:var(--dim);text-decoration:underline;padding:10px}
 
-/* Ways to join */
-.levels{display:grid;gap:12px}
-.level{position:relative;display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px 18px 18px 64px}
-.level:hover{border-color:#c9c9ce}
-.level[aria-checked="true"]{border-color:var(--green);background:var(--green-soft)}
-.level .num{position:absolute;left:16px;top:18px;width:26px;height:26px;border-radius:50%}
-.level .num{border:2px solid #c9c9ce;background:#fff}
-.level[aria-checked="true"] .num{border-color:var(--green);background:radial-gradient(circle,var(--green) 0 42%,#fff 46%)}
-.level strong{display:block;font-size:18px;margin-bottom:4px}
-.level ul{margin:8px 0 0;padding-left:18px;color:var(--ink-2)}
-.level li{margin:2px 0}
-.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--green-ink);margin-bottom:4px}
-.chosen{margin:18px 0 0;padding:16px;border-radius:14px;background:var(--soft);color:var(--ink-2)}
-.chosen .cta{margin-top:12px}
+/* Vision */
+.vision{padding:56px 0 8px;text-align:center}
+.vision p{font:800 clamp(21px,4vw,34px)/1.15 var(--display);text-transform:uppercase;letter-spacing:-.005em;margin:0 0 18px;color:var(--ink)}
+.vision p span{color:var(--gold2)}
+.vision .small{font:17px/1.6 var(--sans);color:var(--dim);max-width:32em;margin:0 auto}
 
-/* Circle */
-.circle-card{background:var(--deep);color:#fff;border-radius:22px;padding:26px}
-.circle-card h3{font-size:40px;margin-bottom:6px}
-.circle-card p{color:#cfdbd5;margin:0 0 18px}
-.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 20px}
-.facts div{background:rgba(255,255,255,.07);border-radius:12px;padding:10px;text-align:center}
-.facts b{display:block;font:28px/1 "Bebas Neue",Impact,sans-serif}
-.facts small{color:#a9bbb2;font-size:12px}
-.pending{font-size:14px;color:#a9bbb2;margin-top:12px}
+/* Guided steps */
+.flow{padding:48px 0 56px;scroll-margin-top:8px}
+.step{background:var(--night2);border:1px solid var(--line);border-radius:4px;padding:28px 22px}
+.progress{display:flex;gap:6px;margin:0 0 18px}
+.progress i{height:2px;flex:1;background:rgba(255,255,255,.16)}
+.progress i.on{background:var(--gold)}
+.step h2{font:800 clamp(23px,4.4vw,32px)/1.1 var(--display);text-transform:uppercase;letter-spacing:-.005em;margin:0 0 8px}
+.step .sub{color:var(--dim);margin:0 0 20px}
+.ways{display:grid;gap:12px}
+.way{display:block;width:100%;text-align:left;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:3px;padding:18px 18px 18px 58px;position:relative;color:var(--ink)}
+.way:hover{border-color:rgba(203,184,148,.7);background:rgba(203,184,148,.07)}
+.way .dot{position:absolute;left:18px;top:20px;width:24px;height:24px;border-radius:50%;border:2px solid var(--mute)}
+.way:hover .dot{border-color:var(--gold2);box-shadow:0 0 14px rgba(226,212,180,.6)}
+.way b{display:block;font-size:18px;margin-bottom:4px}
+.way span{color:var(--dim);font-size:15px}
+.chosen{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:3px;background:rgba(203,184,148,.1);margin:0 0 18px;font-size:15px}
+.chosen button{background:none;border:0;color:var(--gold);text-decoration:underline;padding:6px}
+label{display:block;font-weight:700;font-size:15px;margin:14px 0 6px}
+.opt{font-weight:400;color:var(--mute)}
+.said{margin:6px 0 0;font-size:15px;color:var(--dim)}
+.said b{color:var(--gold2);font:800 22px/1 var(--display);margin-right:4px}
+input{width:100%;min-height:52px;border-radius:3px;border:1px solid rgba(203,184,148,.35);background:rgba(0,0,0,.3);color:var(--ink);font:17px var(--sans);padding:0 14px}
+input::placeholder{color:#85817a}
+.fine{font-size:13px;color:var(--mute);margin:14px 0 0}
+.err{color:#ffb4a2;font-size:15px;margin:12px 0 0}
+.done{text-align:center}
+.done .lamp{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:radial-gradient(circle,#fff4dc,var(--gold2) 35%,rgba(203,184,148,0) 70%)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+.ghost{background:transparent;color:var(--ink);border:1px solid rgba(203,184,148,.5)}
 
-/* Timeline */
-.timeline{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
-.timeline li{position:relative;padding:0 0 20px 22px}
-.timeline li::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--green)}
-.timeline b{display:block}
-.timeline span{color:var(--muted)}
-
-/* SOS */
-.sos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.sos div{background:var(--soft);border-radius:16px;padding:16px}
-.sos .display{font-size:40px;color:var(--green)}
-.sos p{margin:4px 0 0;font-size:15px;color:var(--ink-2)}
-
-.care{background:#fff8e1;border-radius:16px;padding:18px;color:#5a4500;font-size:15px}
-.care strong{color:#3d2f00}
+/* Below the flow */
+.more{padding:8px 0 56px}
+.more h3{font:800 22px/1.1 var(--display);text-transform:uppercase;margin:28px 0 10px}
+.care{background:rgba(203,184,148,.09);border-left:2px solid var(--gold);border-radius:0;padding:16px;color:var(--dim);font-size:15px}
+.care strong{color:var(--ink)}
 details{border-bottom:1px solid var(--line);padding:14px 0}
 summary{font-weight:700;cursor:pointer}
-details p{color:var(--ink-2);margin:10px 0 0}
-footer{padding:40px 0 64px;text-align:center;color:var(--muted);font-size:14px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px}
-@media (max-width:480px){.sos,.facts{grid-template-columns:1fr}.count{gap:6px}.level{padding-left:58px}}
+details p{color:var(--dim);margin:10px 0 0}
+footer{padding:28px 0 56px;text-align:center;color:var(--mute);font-size:14px}
+footer a{color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--night);padding:10px 16px;border-radius:3px;z-index:61;font-size:14px}
+@media (max-width:480px){.step{padding:22px 16px}.way{padding-left:52px}.way .dot{left:16px}}
+@media (prefers-reduced-motion:reduce){.cta.big,body::after{animation:none}html{scroll-behavior:auto}}
 </style><script type="module" src="/i18n.js"></script></head>
 <body>
+<nav class="top"><a href="/">OBEY.TOOLS</a><span class="when">January 1–21, 2027</span></nav>
+
 <header class="hero">
- <nav class="top"><a href="/">OBEY.TOOLS</a><a class="back" href="/daily-sos.html">Daily SOS</a></nav>
- <div class="col">
-  <p class="eyebrow">January 1 – 21, 2027 · Closing prayer Jan 21, 7pm ET</p>
-  <h1 class="display">21 Days.<br><span>Start the year with God.</span></h1>
-  <p class="lede">Give God the first 21 days of the year. Fast as He leads, open His Word each day, and walk it with others who are seeking Him too.</p>
-  <blockquote class="verse">“Seek first the kingdom of God and his righteousness, and all these things will be provided for you.”<cite>Matthew 6:33</cite></blockquote>
-
-  <div id="before">
-   <div class="count" role="timer" aria-live="off" aria-label="Time until the fast begins">
-    <div class="unit"><b id="cd-days">--</b><small>Days</small></div>
-    <div class="unit"><b id="cd-hours">--</b><small>Hours</small></div>
-    <div class="unit"><b id="cd-mins">--</b><small>Min</small></div>
-    <div class="unit"><b id="cd-secs">--</b><small>Sec</small></div>
-   </div>
-   <p class="count-label">until we begin together, January 1 at midnight your time</p>
-  </div>
-  <div id="during" class="live" hidden>
-   <p class="eyebrow" style="margin:0">The fast is underway</p>
-   <p class="display">Day <span id="day-num">1</span> of 21</p>
-   <div class="bar" aria-hidden="true"><i id="day-bar" style="width:0"></i></div>
-   <p style="margin:12px 0 0;color:#d8e2dd">It isn’t too late. Start today, wherever you are.</p>
-  </div>
-  <div id="after" class="live" hidden>
-   <p class="display">21 days complete</p>
-   <p style="margin:8px 0 0;color:#d8e2dd">Thank you for seeking Him with us. Keep going with Daily SOS through the year.</p>
-  </div>
-
-  <div class="ctas">
-   <a class="cta" href="#levels">Choose how you’ll join</a>
-   <button class="cta ghost" id="share" type="button">Invite a friend</button>
-  </div>
+ <div class="frame">
+ <canvas class="map" id="map" role="img" aria-label="A map of the United States, dark at first, with lights switching on in different places until the whole country is lit"></canvas>
+ <div class="wrap">
+  <h1><span>Rise &amp; Shine</span> <span>2027</span></h1>
+  <p class="tag">21 days of fasting · January 1–21</p>
+  <p class="said" id="said" hidden></p>
+  <p class="verse">“Arise, shine; for your light has come, and the LORD’s glory has risen on you.”<cite>Isaiah 60:1</cite></p>
+  <div id="before"><div class="count" role="timer" aria-label="Time until the fast begins">
+   <div><b id="cd-d">--</b><small>Days</small></div><div><b id="cd-h">--</b><small>Hours</small></div><div><b id="cd-m">--</b><small>Min</small></div><div><b id="cd-s">--</b><small>Sec</small></div>
+  </div></div>
+  <p class="live" id="during" hidden>Day <span id="day-num">1</span> of 21 · it isn’t too late</p>
+  <p class="live" id="after" hidden>21 days complete. Thank you.</p>
+  <a class="cta big" href="#flow" id="start">I’m in</a>
+ </div>
  </div>
 </header>
 
-<main>
- <section id="levels"><div class="col">
-  <h2 class="display">How will you join?</h2>
-  <p class="sub">Three ways to fast with us. Each one is a whole-hearted offering to God. Ask Him which one is yours, then stay faithful to it.</p>
-  <div class="levels" role="radiogroup" aria-label="How you will join the fast">
-   <button class="level" type="button" role="radio" aria-checked="false" data-level="1">
-    <span class="num" aria-hidden="true"></span><span class="tag">Fast</span>
-    <strong>Fast as you feel led</strong>
-    A meal, a food, social media, or something else. You and God decide what it is. Spend the time you gain with Him.
-   </button>
-   <button class="level" type="button" role="radio" aria-checked="false" data-level="2">
-    <span class="num" aria-hidden="true"></span><span class="tag">Fast + Word</span>
-    <strong>Fast and do SOS daily</strong>
-    <ul><li>Fast as you feel led</li><li>Read each day’s passage in Daily SOS</li><li>Share what God shows you in the launch Circle</li></ul>
-   </button>
-   <button class="level" type="button" role="radio" aria-checked="false" data-level="3">
-    <span class="num" aria-hidden="true"></span><span class="tag">Fast + Word + Prayer</span>
-    <strong>Fast, SOS daily, and pray together to finish</strong>
-    <ul><li>Fast as you feel led</li><li>Do SOS daily and share in the launch Circle</li><li>Pray for one another through the 21 days</li><li>Join us to close the fast in prayer, Jan 21, 7–8pm ET on Google Meet</li></ul>
-   </button>
+<section class="vision"><div class="wrap">
+ <p>Give God the <span>first 21 days</span> of the year.</p>
+ <p>Fast. Open His Word. <span>Pray together.</span></p>
+ <p class="small">Picture a light coming on for every person who says yes, in homes, dorms and churches, one and then another, until the map is full. From January 1 to 21 we seek Him together, and we expect Him to meet us.</p>
+</div></section>
+
+<section class="flow" id="flow"><div class="wrap">
+ <!-- Step 1 -->
+ <div class="step" id="step1">
+  <div class="progress" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+  <h2>How will you join?</h2>
+  <p class="sub">Each one is a whole-hearted offering to God. Ask Him which is yours.</p>
+  <div class="ways">
+   <button class="way" type="button" data-way="1"><i class="dot"></i><b>Fast as you feel led</b><span>A meal, a food, social media, or something else. You and God decide.</span></button>
+   <button class="way" type="button" data-way="2"><i class="dot"></i><b>Fast + read and respond daily</b><span>Fast, and do SOS in Following Jesus’ Way each day: Say, Obey, Share.</span></button>
+   <button class="way" type="button" data-way="3"><i class="dot"></i><b>Fast + read daily + pray together</b><span>All of that, and close the fast with us in prayer on Jan 21, 7–8pm ET on Google Meet.</span></button>
   </div>
-  <div class="chosen" id="chosen" hidden aria-live="polite"></div>
- </div></section>
+ </div>
+ <!-- Step 2 -->
+ <form class="step" id="step2" hidden novalidate>
+  <div class="progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></div>
+  <h2>Where should we send your guide?</h2>
+  <p class="sub">We’ll email you how to prepare, and a few reminders along the way.</p>
+  <div class="chosen"><span>You chose: <strong id="chosen-label"></strong></span><button type="button" id="change">Change</button></div>
+  <label for="name">First name</label><input id="name" name="name" autocomplete="given-name" maxlength="60" required>
+  <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+  <label for="zip">ZIP code <span class="opt">(optional)</span></label><input id="zip" name="zip" autocomplete="postal-code" inputmode="numeric" maxlength="10" pattern="[0-9-]*" aria-describedby="zip-help">
+  <p class="fine" id="zip-help" style="margin-top:6px">Adds your light to the map once you confirm. We keep only the first 3 digits, so it shows your region, never your town or address.</p>
+  <button class="cta" type="submit" id="send" style="width:100%;margin-top:20px">Send my guide</button>
+  <p class="err" id="err" role="alert" hidden></p>
+  <p class="fine">No account needed. We only email you about this fast, and every email has a link to stop.</p>
+ </form>
+ <!-- Step 3 (fast only; the other two continue on Following Jesus’ Way) -->
+ <div class="step done" id="step3" hidden>
+  <div class="progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  <div class="lamp" aria-hidden="true"></div>
+  <h2 id="done-h">You’re in.</h2>
+  <p class="sub">Your guide is on its way. Check your inbox, and tap <strong>Yes, send me reminders</strong> in that email.</p>
+  <p class="sub" id="done-light" hidden>Once you confirm, your light joins the map.</p>
+  <p class="sub">Between now and January 1, ask God what He is inviting you to set aside.</p>
+  <div class="row"><button class="cta" type="button" id="share">Invite a friend</button><a class="cta ghost" href="/daily-sos.html">Look at Following Jesus’ Way</a></div>
+ </div>
+</div></section>
 
- <section id="circle"><div class="col">
-  <h2 class="display">One Circle. Everyone together.</h2>
-  <p class="sub">To launch SOS Circles, we’re starting with one Circle that everyone joins. We read the same passage on the same day, and share what God shows us.</p>
-  <div class="circle-card">
-   <h3 class="display">21 Days Launch Circle</h3>
-   <p>Join now. We’ll send a few email reminders to help you get ready, and Day 1 opens in the Circle on January 1. From then on, everyone reads the same passage on the same day.</p>
-   <div class="facts">
-    <div><b>Jan 1</b><small>Day 1</small></div>
-    <div><b>21</b><small>Days together</small></div>
-    <div><b>Jan 21</b><small>Prayer, 7–8pm ET</small></div>
-   </div>
-   <a class="cta" id="join" href="/follow-circles.html">Join the launch Circle</a>
-   <p class="pending" id="join-pending" hidden>The invitation link opens soon. Choose how you’ll fast now and come back to join.</p>
-  </div>
- </div></section>
-
- <section><div class="col">
-  <h2 class="display">What is SOS?</h2>
-  <p class="sub">Read the day’s passage, then respond in three steps.</p>
-  <div class="sos">
-   <div><p class="display">S</p><strong>Say</strong><p>What is God saying to you through this passage?</p></div>
-   <div><p class="display">O</p><strong>Obey</strong><p>What specific step will you take in response?</p></div>
-   <div><p class="display">S</p><strong>Share</strong><p>Who needs to hear what you’re learning? Start with your Circle.</p></div>
-  </div>
-  <p style="margin-top:20px"><a href="/daily-sos.html">Try today’s Daily SOS →</a></p>
- </div></section>
-
- <section><div class="col">
-  <h2 class="display">The 21 days</h2>
-  <ol class="timeline">
-   <li><b>Now through December 31</b><span>Choose how you’ll join. Decide what you’ll fast. Join the Circle and invite a friend. Reminder emails help you get ready.</span></li>
-   <li><b>January 1 · Day 1</b><span>We begin together. First SOS shared in the Circle.</span></li>
-   <li><b>Days 2–20</b><span>Fast, read, respond. Encourage someone in the Circle every day.</span></li>
-   <li><b>January 21 · Day 21</b><span>We finish together in prayer, 7–8pm Eastern, on Google Meet. The link is shared in the Circle.</span></li>
-  </ol>
- </div></section>
-
- <section><div class="col">
-  <h2 class="display">Fast wisely</h2>
-  <p class="care"><strong>Care for your body.</strong> If you are pregnant or nursing, have diabetes or another medical condition, take regular medication, or have a history of disordered eating, talk with your doctor before fasting from food. A fast from media, a habit, or a single meal is just as real an offering.</p>
-  <details><summary>What should I fast?</summary><p>Ask God. Common choices: one meal a day, a Daniel fast (vegetables, fruit, water), sweets or caffeine, social media, or entertainment. Whatever you choose, use that time to pray and read.</p></details>
-  <details><summary>What if I miss a day?</summary><p>Start again the next day. This is not a test you pass or fail. It is time with your Father.</p></details>
-  <details><summary>Do I need an account?</summary><p>Fasting on your own needs nothing. To join the Circle, share there, and get reminder emails, sign in with a free OBEY.TOOLS account. You can turn the reminders off at any time.</p></details>
-  <details><summary>Can I start late?</summary><p>Yes. Join whenever you hear about it. The Circle stays on the shared day, so you’ll be reading with everyone.</p></details>
- </div></section>
-</main>
-<footer><div class="col">Matthew 6:16–18 · Isaiah 58 · Joel 2:12<br><a href="/">OBEY.TOOLS</a></div></footer>
+<section class="more"><div class="wrap">
+ <h3>Fast wisely</h3>
+ <p class="care"><strong>Care for your body.</strong> If you are pregnant or nursing, have diabetes or another medical condition, take regular medication, or have a history of disordered eating, talk with your doctor before fasting from food. A fast from media, a habit, or a single meal is just as real an offering.</p>
+ <details><summary>What should I fast?</summary><p>Ask God. Common choices: one meal a day, a Daniel fast (vegetables, fruit, water), sweets or caffeine, social media, or entertainment. Use the time you gain to pray and read.</p></details>
+ <details><summary>What is SOS?</summary><p>After each day’s reading in Following Jesus’ Way, you respond in three steps. Say: what is God saying to you? Obey: what will you do in response? Share: who needs to hear it?</p></details>
+ <details><summary>What if I miss a day?</summary><p>Start again the next day. This is not a test you pass or fail. It is time with your Father.</p></details>
+ <details><summary>Can I start late?</summary><p>Yes. Join whenever you hear about it, and pick up on today’s day.</p></details>
+</div></section>
+<footer><div class="wrap">Isaiah 60:1 · Isaiah 58 · Matthew 6:16–18 · Joel 2:12<br><a href="/">OBEY.TOOLS</a></div></footer>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
-(function(){
- // The launch Circle's invitation link, from "Invite" in the Circle on /follow-circles.html.
- // Leave empty until the Circle exists; the page shows a "coming soon" note instead.
- const LAUNCH_INVITE = '';
- const START = {y:2027,m:0,d:1};   // January 1, local midnight
- const DAYS = 21;
- const LEVEL_KEY = 'obeytools:fast21:level:v1';
+{
+ const FN='https://mjiswwujcsmayuytoaul.supabase.co/functions/v1/follow-circle-announcements';
+ const API=FN+'/signup';
+ const START=new Date(2027,0,1),END=new Date(2027,0,22),DAYS=21;
+ const LEVEL_KEY='obeytools:fast21:level:v1';
+ const WAYS={1:'Fast as you feel led',2:'Fast + read and respond daily',3:'Fast + read daily + pray together'};
+ const $=id=>document.getElementById(id);
+ const pad=n=>String(n).padStart(2,'0');
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
- const $ = id => document.getElementById(id);
- const start = new Date(START.y,START.m,START.d);
- const end = new Date(START.y,START.m,START.d+DAYS);
- const pad = n => String(n).padStart(2,'0');
-
+ // ---- Countdown ----
  function tick(){
-  const now = new Date();
-  const before = now < start, after = now >= end;
-  $('before').hidden = !before; $('during').hidden = before || after; $('after').hidden = !after;
-  if(before){
-   let s = Math.floor((start - now)/1000);
-   const d = Math.floor(s/86400); s %= 86400;
-   $('cd-days').textContent = d;
-   $('cd-hours').textContent = pad(Math.floor(s/3600));
-   $('cd-mins').textContent = pad(Math.floor(s%3600/60));
-   $('cd-secs').textContent = pad(s%60);
-  } else if(!after){
-   const today = new Date(now.getFullYear(),now.getMonth(),now.getDate());
-   const day = Math.round((today - start)/86400000) + 1;
-   $('day-num').textContent = day;
-   $('day-bar').style.width = (day/DAYS*100) + '%';
+  const now=new Date(),before=now<START,after=now>=END;
+  $('before').hidden=!before;$('during').hidden=before||after;$('after').hidden=!after;
+  if(before){let s=Math.floor((START-now)/1000);$('cd-d').textContent=Math.floor(s/86400);s%=86400;$('cd-h').textContent=pad(Math.floor(s/3600));$('cd-m').textContent=pad(Math.floor(s%3600/60));$('cd-s').textContent=pad(s%60)}
+  else if(!after){const t=new Date(now.getFullYear(),now.getMonth(),now.getDate());$('day-num').textContent=Math.round((t-START)/864e5)+1}
+ }
+ tick();setInterval(tick,1000);
+
+ // ---- Map: lights switch on in different places and spread until the country is lit ----
+ const RUNS='020c0e030809030b0i04080a040c0m05080r053030060809060b0x062y31070815071o1o072y3108081o082y3109071s092y320a071t0a1v1w0a1z1z0a2y330b061v0b2y330c061u0c20200c2w320d061t0d1w1w0d1z1z0d21210d25260d2u310e05280e2q300f04240f2p2z0g04220g27290g2p2y0h04220h27290h2o2y0i04210i252a0i2o2y0j04220j25290j2o2y0k04220k25290k2b2b0k2k2z0l03210l252c0l2k2z0m02210m252c0m2j2y0n02210n262b0n2i2v0o03220o262b0o2h2u0o2w2w0p03220p252b0p2f2u0q03220q252c0q2e2u0r032u0s032u0t032t0u042p0u2r2s0v052p0v2r2t0w042t0x052q0y042s0z042s10052s11052s12062s13062t14062q142s2s15082r16092r170a2q180909180b2p190c2o1a0c2n1b0e2n1c0h2m1d0j2l1e0k2k1f0m2j1g0o2j1h0s0u1h0z2j1i102j1j090c1j112j1k080f1k122j1l070f1l12261l2a2d1l2f2k1m090f1m13201m2b2b1m2g2k1n060f1n13161n19211n2h2l1o070g1o14161o1b1p1o1x211o2i2m1p090g1p1c1o1p2i2m1q070g1q0r0r1q1c1n1q2i2n1r060g1r1c1l1r2i2n1s050b1s0d0d1s0f0h1s0v0v1s1d1k1s2j2o1t080c1t0j0l1t0y0y1t1e1j1t2k2o1u0a0b1u0l0m1u1e1i1u2l2o1v090b1v0m0n1v10101v1f1i1v2l2o1w08081w10111w1f1i1w2n2o1x06061x10121x1h1i1y03041y10101y2m2m';
+ const COLS=114,ROWS=71,GRID=8.5,W=975,H=610;
+ const dots=[];
+ for(let i=0;i<RUNS.length;i+=6){const r=parseInt(RUNS.slice(i,i+2),36),a=parseInt(RUNS.slice(i+2,i+4),36),b=parseInt(RUNS.slice(i+4,i+6),36);for(let c=a;c<=b;c++)dots.push({x:(c+.5)*GRID,y:(r+.5)*GRID,on:1e9})}
+ const byIndex=dots.slice(); // dot order shared with the server's ZIP-region table
+ const canvas=$('map'),ctx=canvas.getContext('2d');
+ // Real lights first: each confirmed signup who shared a ZIP lights a dot in their region.
+ // Then light spreads from them (and from a few random places) until the map is full.
+ const SPEED=105; // px of map per second
+ let t0=performance.now();
+ function plan(real){
+  const seeds=[];
+  for(const [i,n] of real){
+   const d0=byIndex[i];if(!d0)continue;
+   // More people in one region light the nearest neighbouring dots too.
+   const near=n>1?byIndex.map((d,j)=>[j,(d.x-d0.x)**2+(d.y-d0.y)**2]).sort((a,b)=>a[1]-b[1]).slice(0,Math.min(n,12)).map(a=>a[0]):[i];
+   for(const j of near){const d=byIndex[j];d.real=true;seeds.push({x:d.x,y:d.y,t:Math.random()*1.2})}
   }
+  const extra=Math.max(3,9-seeds.length);
+  for(let i=0;i<extra;i++){const d=dots[Math.floor(Math.random()*dots.length)];seeds.push({x:d.x,y:d.y,t:(seeds.length?1.4:0)+i*0.55+Math.random()*0.4})}
+  for(const d of dots){
+   if(d.real){d.on=Math.min(...seeds.filter(s=>s.x===d.x&&s.y===d.y).map(s=>s.t));}
+   else{let t=1e9;for(const s of seeds){const v=s.t+Math.hypot(d.x-s.x,d.y-s.y)/SPEED;if(v<t)t=v}d.on=t+Math.random()*1.6}
+   d.tw=Math.random()*6.28;d.sp=.6+Math.random()*1.4;
+  }
+  t0=performance.now();
  }
- tick(); setInterval(tick,1000);
-
- // Join link
- const join = $('join');
- if(LAUNCH_INVITE){ join.href = '/follow-circles.html?invite=' + encodeURIComponent(LAUNCH_INVITE); }
- else { join.hidden = true; $('join-pending').hidden = false; }
-
- // Levels: remembered on this device only.
- const copy = {
-  1:['You’re fasting as you feel led.','Decide what you will fast, write it down, and tell one person. Daily SOS is there any day you want to read along.', '/daily-sos.html','Open Daily SOS'],
-  2:['You’re fasting and doing SOS daily.','Join the launch Circle so you can share what God shows you each day.', '#circle','Join the launch Circle'],
-  3:['You’re fasting, doing SOS daily, and praying together to finish.','Join the launch Circle. That is where we pray for one another and where you’ll find the Google Meet link for our closing prayer, January 21, 7–8pm Eastern.', '#circle','Join the launch Circle']
+ // Pre-rendered glow sprite
+ const glow=document.createElement('canvas');glow.width=glow.height=32;{const g=glow.getContext('2d'),r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'rgba(255,244,215,1)');r.addColorStop(.25,'rgba(226,205,160,.7)');r.addColorStop(1,'rgba(203,184,148,0)');g.fillStyle=r;g.fillRect(0,0,32,32)}
+ let scale=1,visible=true,raf=0;
+ function size(){const w=canvas.clientWidth,dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(w*H/W*dpr);scale=canvas.width/W}
+ function draw(now){
+  const t=reduce?99:(now-t0)/1000;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const r=GRID*.24*scale,g=GRID*2.1*scale;
+  ctx.fillStyle='rgba(225,218,205,.17)';
+  for(const d of dots){if(t<d.on){ctx.beginPath();ctx.arc(d.x*scale,d.y*scale,r,0,6.283);ctx.fill()}}
+  for(const d of dots){
+   if(t<d.on)continue;
+   const age=t-d.on;
+   // Flicker as it catches, then a steady glow with a gentle twinkle.
+   let a=age<.45?(Math.random()<.5?.25:1)*Math.min(1,age*4+.2):.72+.28*Math.sin(t*d.sp+d.tw);
+   const big=d.real?2.6:1;
+   ctx.globalAlpha=d.real?Math.min(1,a+.2):a*.55;ctx.drawImage(glow,d.x*scale-g*big/2,d.y*scale-g*big/2,g*big,g*big);
+   ctx.globalAlpha=Math.min(1,a+.1);ctx.fillStyle=d.real?'#fffaf0':'#f6e8c8';ctx.beginPath();ctx.arc(d.x*scale,d.y*scale,r*(d.real?1.7:1.15),0,6.283);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  if(!reduce&&visible)raf=requestAnimationFrame(draw);
+ }
+ size();new ResizeObserver(()=>{size();if(reduce)draw(0)}).observe(canvas);
+ const io=new IntersectionObserver(e=>{visible=e[0].isIntersecting;cancelAnimationFrame(raf);if(visible&&!reduce)raf=requestAnimationFrame(draw)});io.observe(canvas);
+ // Wait briefly for real lights so the story starts with them; never hold the map back long.
+ let started=false;
+ const begin=real=>{
+  if(!started){started=true;plan(real||[])}
+  else{ // Lights that arrive late switch on now, where the animation already is.
+   const t=(performance.now()-t0)/1000;
+   for(const [i,n] of real||[]){const d=byIndex[i];if(d&&!d.real){d.real=true;d.on=Math.min(d.on,t+Math.random()*.8)}}
+  }
+  dots.sort((a,b)=>(a.real?1:0)-(b.real?1:0));cancelAnimationFrame(raf);if(!reduce&&visible)raf=requestAnimationFrame(draw);else draw(0);
  };
- const levels = [...document.querySelectorAll('.level')];
- function choose(n, save){
-  levels.forEach(b => b.setAttribute('aria-checked', String(b.dataset.level === String(n))));
-  const c = copy[n]; if(!c) return;
-  const box = $('chosen'); box.hidden = false; box.replaceChildren();
-  const h = document.createElement('strong'); h.textContent = c[0];
-  const p = document.createElement('p'); p.style.margin = '6px 0 0'; p.textContent = c[1];
-  const a = document.createElement('a'); a.className = 'cta'; a.href = c[2]; a.textContent = c[3];
-  box.append(h,p,a);
-  if(save) try{ localStorage.setItem(LEVEL_KEY, String(n)); }catch{}
+ // The sky follows the lights: dusky gray while the map is dark, twilight blue
+ // as it fills, near black once every light is on. Muted text lightens on gray.
+ const SKY=[[88,88,90],[30,45,78],[14,13,12]],MUTE=[[222,220,214],[176,180,192],[145,141,133]],DIM=[[244,243,240],[214,216,224],[198,195,187]];
+ const mix=(st,f)=>{const k=f<.5?0:1,u=f<.5?f*2:(f-.5)*2,a=st[k],b=st[k+1];return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*u)).join(',')+')'};
+ const meta=document.querySelector('meta[name="theme-color"]'),root=document.documentElement.style;
+ let lastSky=-1;
+ function paintSky(f){
+  f=Math.round(f*200)/200;if(f===lastSky)return;lastSky=f;
+  const e=f*f*(3-2*f); // ease in and out
+  root.setProperty('--sky',mix(SKY,e));root.setProperty('--mute',mix(MUTE,e));root.setProperty('--dim',mix(DIM,e));
+  if(meta)meta.content=mix(SKY,e);
  }
- levels.forEach(b => b.addEventListener('click', () => choose(b.dataset.level, true)));
- levels.forEach((b,i) => b.addEventListener('keydown', e => {
-  const k = e.key==='ArrowDown'||e.key==='ArrowRight' ? 1 : e.key==='ArrowUp'||e.key==='ArrowLeft' ? -1 : 0;
-  if(!k) return; e.preventDefault(); const next = levels[(i+k+levels.length)%levels.length]; next.focus(); next.click();
- }));
- try{ const saved = localStorage.getItem(LEVEL_KEY); if(saved) choose(saved, false); }catch{}
+ function skyLoop(){
+  const t=(performance.now()-t0)/1000;let n=0;for(const d of dots)if(t>=d.on)n++;
+  paintSky(n/dots.length);
+  if(n<dots.length)requestAnimationFrame(skyLoop);
+ }
+ if(reduce)paintSky(1);else{paintSky(0);requestAnimationFrame(skyLoop)}
+ setTimeout(()=>begin([]),900);
+ fetch(FN+'/lights?campaign=fast21').then(r=>r.ok?r.json():null).then(j=>{
+  if(!j)return;
+  begin(Array.isArray(j.lights)?j.lights.filter(x=>Array.isArray(x)&&Number.isInteger(x[0])&&x[1]>0):[]);
+  // Show the total once it is large enough to encourage rather than discourage.
+  const n=Number(j.count)||0;
+  if(n>=10){const p=$('said');p.replaceChildren();const b=document.createElement('b');b.textContent=n.toLocaleString();p.append(b,' people have said yes');p.hidden=false}
+ }).catch(()=>{});
+ draw(performance.now());
 
- // Share
- function toast(msg){ const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2500); }
- $('share').addEventListener('click', async () => {
-  const data = {title:'21 Days: Start the Year With God', text:'I’m fasting January 1–21 and starting the year with God. Join me?', url: location.origin + location.pathname};
-  try{ if(navigator.share){ await navigator.share(data); return; } await navigator.clipboard.writeText(data.text + ' ' + data.url); toast('Link copied'); }
-  catch(e){ if(e && e.name !== 'AbortError') toast('Copy this page’s address to share it'); }
+ // ---- Guided steps ----
+ let way=0;
+ const show=n=>{['step1','step2','step3'].forEach((id,i)=>$(id).hidden=i!==n-1)};
+ const focusStep=n=>{$('flow').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});const el=$('step'+n).querySelector('h2');el.tabIndex=-1;el.focus({preventScroll:true})};
+ document.querySelectorAll('.way').forEach(b=>b.addEventListener('click',()=>{
+  way=+b.dataset.way;$('chosen-label').textContent=WAYS[way];show(2);focusStep(2);setTimeout(()=>$('name').focus(),reduce?0:350);
+ }));
+ $('change').addEventListener('click',()=>{show(1);focusStep(1)});
+ $('step2').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=$('name').value.trim(),email=$('email').value.trim(),zip=$('zip').value.trim(),err=$('err'),btn=$('send');
+  err.hidden=true;
+  if(!name){err.textContent='Please enter your first name.';err.hidden=false;$('name').focus();return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='Please enter a valid email.';err.hidden=false;$('email').focus();return}
+  if(zip&&!/^[0-9]{5}(-?[0-9]{4})?$/.test(zip)){err.textContent='Please enter a 5-digit ZIP code, or leave it empty.';err.hidden=false;$('zip').focus();return}
+  btn.disabled=true;btn.textContent='Sending…';
+  try{
+   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({campaign:'fast21',name,email,way,zip})});
+   const b=await r.json().catch(()=>({}));
+   if(!r.ok)throw Error(b.error||'Something went wrong. Please try again.');
+   try{localStorage.setItem(LEVEL_KEY,String(way))}catch{}
+   if(way>=2){location.href='/daily-sos.html?fast21='+way;return}
+   $('done-h').textContent='You’re in, '+name+'.';$('done-light').hidden=!zip;show(3);focusStep(3);
+  }catch(x){err.textContent=x instanceof TypeError?'We couldn’t reach OBEY.TOOLS. Check your connection and try again.':x.message;err.hidden=false}
+  finally{btn.disabled=false;btn.textContent='Send my guide'}
  });
-})();
+
+ // ---- Share ----
+ function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2500)}
+ $('share').addEventListener('click',async()=>{
+  const data={title:'Rise & Shine 2027 · 21 days of fasting',text:'I’m fasting January 1–21 and starting the year with God. Join me?',url:location.origin+'/21-day-fast'};
+  try{if(navigator.share){await navigator.share(data);return}await navigator.clipboard.writeText(data.text+' '+data.url);toast('Link copied')}
+  catch(e){if(e&&e.name!=='AbortError')toast('Copy this page’s address to share it')}
+ });
+}
 </script>
 </body></html>

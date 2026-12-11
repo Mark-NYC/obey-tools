@@ -22,24 +22,21 @@ const slugs=[
  'why-would-god-need-people-to-worship-him-isnt-that-egotistical-and-arrogant',
  'what-are-the-practical-implications-of-an-atheistic-worldview'
 ]
-test('Follow Daily collection and legacy redirect stay separate from homepage',()=>{
+test('Follow Daily goes straight to Following Jesus’ Way',()=>{
  assert.doesNotMatch(index,/href="\/(?:grow|follow-daily)\/"/)
- assert.match(legacy,/url=\/follow-daily\//)
- assert.match(hub,/<h1>FOLLOW <span>DAILY<\/span><\/h1>/)
- assert.match(hub,/FOLLOWING JESUS’ WAY/)
- assert.match(hub,/href="\/questions\/"/)
- assert.match(hub,/href="\/daily-sos\.html"/)
- assert.match(hub,/Explore honest questions\. Follow Jesus daily\./)
- assert.match(hub,/START HERE/)
+ for(const page of [hub,legacy]){
+  assert.match(page,/url=\/daily-sos\.html/)
+  assert.match(page,/location\.replace\('\/daily-sos\.html'/)
+ }
 })
 test('section navigation and original permalinks work together',()=>{
- assert.match(questions,/href="\/follow-daily\/"/)
- assert.match(sos,/href="\/follow-daily\/"/)
+ assert.match(questions,/href="\/daily-sos\.html">Follow Daily</)
+ assert.doesNotMatch(sos,/href="\/(?:follow-daily|grow)\/"/)
  for(const slug of slugs){
   const path=slug+'/index.html'
   assert.ok(existsSync(resolve(root,path)), 'missing '+path)
   const page=read(path)
-  assert.match(page,/href="\/follow-daily\/"/)
+  assert.match(page,/href="\/daily-sos\.html">Follow Daily</)
   assert.match(page,/href="\/questions\/"/)
   assert.ok(questions.includes('href="/'+slug+'/"'), 'missing card link '+slug)
   assert.ok(page.includes('youtube-nocookie.com/embed/'), 'missing curated video embed '+slug)
@@ -50,22 +47,14 @@ test('section navigation and original permalinks work together',()=>{
  }
 })
 test('shared brand assets and responsive layouts',()=>{
- assert.match(hub,/href="\/fonts\.css"/)
- assert.match(hub,/href="\/buttons\.css"/)
- assert.match(hub,/href="\/grow\/grow\.css"/)
  assert.match(questions,/href="\/grow\/grow\.css"/)
  assert.match(sos,/href="\/buttons\.css"/)
- assert.match(hub,/var\(--ot-nav-green-deep/)
- assert.match(hub,/@media\(max-width:760px\)/)
- assert.match(hub,/@media\(max-width:450px\)/)
  assert.match(questions,/data-filter=/)
 })
 
 test('Follow Daily public name is consistent without changing SOS URLs or data keys',()=>{
  const client=read('daily-sos-email.js')
  const sender=read('supabase/functions/daily-sos-delivery/index.ts')
- assert.match(hub,/<h3>FOLLOWING JESUS’ WAY<\/h3>/)
- assert.match(hub,/Follow Jesus daily\./)
  assert.match(sos,/<h1>FOLLOWING JESUS’ WAY<\/h1>/)
  assert.match(sos,/ABIDE IN JESUS · SAY, OBEY, SHARE/)
  assert.match(sos,/<h2>Following Jesus’ Way in your inbox<\/h2>/)
@@ -152,32 +141,6 @@ test('Longer videos are bounded to under eight minutes',()=>{
   assert.ok(match,'missing bounded excerpt '+slug)
   assert.ok(Number(match[2])-Number(match[1])<=480,'excerpt exceeds eight minutes '+slug)
  }
-})
-
-// The Follow Daily hub offers exactly four daily practices, in this order.
-// Each must keep its own name, link, one-line description and a real page.
-const HUB_OPTIONS=[
- {cls:'questions', href:'/questions/', title:'QUESTIONS ABOUT FAITH', file:'questions/index.html', body:/Explore the tough questions about God, Jesus, and the Bible\./},
- {cls:'navigators', href:'/navigators-bible-plan.html', title:'NAVIGATORS BIBLE PLAN', file:'navigators-bible-plan.html', body:/four-reading, 25-day-per-month plan/},
- {cls:'sos', href:'/daily-sos.html', title:'FOLLOWING JESUS’ WAY', file:'daily-sos.html', body:/A 365-day SOS study through the Gospels/},
- {cls:'proverbs', href:'/proverbs-daily.html', title:'PROVERBS FOR TODAY', file:'proverbs-daily.html', body:/Proverbs chapter matching today/}
-]
-test('Follow Daily hub has one hero headline and exactly the four daily practices',()=>{
- assert.equal((hub.match(/<h1\b/g)||[]).length,1,'one hero headline')
- assert.equal((hub.match(/class="eyebrow/g)||[]).length,0)
- const cards=[...hub.matchAll(/<a href="([^"]+)" class="card ([a-z]+)"><div class="card-top"><h3>([^<]+)<\/h3>/g)].map(m=>({href:m[1],cls:m[2],title:m[3]}))
- assert.deepEqual(cards,HUB_OPTIONS.map(({href,cls,title})=>({href,cls,title})),'hub cards (order, link, class, title)')
- assert.equal((hub.match(/class="card-top"/g)||[]).length,4)
- assert.equal((hub.match(/class="card-body"/g)||[]).length,4,'every option has a description')
- for(const o of HUB_OPTIONS){
-  assert.match(hub,o.body,'missing description for '+o.title)
-  assert.ok(existsSync(resolve(root,o.file)),'hub links to a missing page: '+o.file)
-  assert.equal(hub.split('href="'+o.href+'"').length-1,1,'exactly one link to '+o.href)
- }
- assert.ok(!hub.includes('class="features"'))
- assert.ok(!hub.includes('class="section-bridge"'))
- assert.ok(!hub.includes('class="purpose"'))
- assert.ok(!hub.includes('.hero::after'),'Hero should not contain decorative rings')
 })
 
 test('All 15 short-video question pages have fallback links and no internal QA disclaimers',()=>{
