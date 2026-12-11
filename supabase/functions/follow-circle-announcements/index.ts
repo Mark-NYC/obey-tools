@@ -40,12 +40,16 @@ export function render(job:Job){
  const name=(job.display_name||"friend").trim()||"friend";
  const text=job.body.replaceAll("{name}",name);
  const optOut="https://obey.tools/circle-email.html?stop="+job.token;
+ // A campaign's emails carry its name; email-only signups never joined the Circle.
+ const campaign=Object.values(CAMPAIGNS).find(c=>c.circle===job.circle_id);
+ const label=campaign?campaign.title:job.circle_name;
+ const why=job.recipient.startsWith("g:")?"you signed up for "+label:"you joined "+job.circle_name;
  const paras=text.split(/\n\s*\n/).map(p=>'<p style="margin:0 0 16px">'+esc(p.trim()).replace(/\n/g,"<br>")+"</p>").join("");
  const html='<div style="font:16px/1.6 -apple-system,Segoe UI,sans-serif;color:#1c1c1e;max-width:540px;margin:auto;padding:8px">'+
-  '<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#00744a;font-weight:700;margin:0 0 16px">'+esc(job.circle_name)+"</p>"+
+  '<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a77700;font-weight:700;margin:0 0 16px">'+esc(label)+"</p>"+
   paras+
-  '<p style="margin:24px 0"><a style="background:#00a468;color:#fff;padding:13px 22px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block" href="'+esc(job.button_url)+'">'+esc(job.button_label)+"</a></p>"+
-  '<p style="font-size:12px;color:#6b6b72;border-top:1px solid #e7e7ea;padding-top:12px">You’re getting this because you joined '+esc(job.circle_name)+' on OBEY.TOOLS. <a style="color:#6b6b72" href="'+esc(optOut)+'">Stop these reminders</a>.</p></div>';
+  '<p style="margin:24px 0"><a style="background:#f5b82e;color:#1a1405;padding:13px 22px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block" href="'+esc(job.button_url)+'">'+esc(job.button_label)+"</a></p>"+
+  '<p style="font-size:12px;color:#6b6b72;border-top:1px solid #e7e7ea;padding-top:12px">You’re getting this because '+esc(why)+' on OBEY.TOOLS. <a style="color:#6b6b72" href="'+esc(optOut)+'">Stop these reminders</a>.</p></div>';
  const plain=text+"\n\n"+job.button_label+": "+job.button_url+"\n\nStop these reminders: "+optOut;
  return {html,text:plain,optOut};
 }
@@ -83,7 +87,7 @@ async function dispatch(req:Request){
 const CAMPAIGNS:Record<string,{circle:string;invite:string;page:string;title:string}>={
  fast21:{circle:"853d179d-f43b-4e7b-b803-1d71f7b61211",
   invite:"https://obey.tools/follow-circles.html?invite=8c58288b3b8543a9b4fe158d88c24d2edae8f0741cfe429fb7042aa4b23aa1e9",
-  page:"https://obey.tools/21-day-fast",title:"Light Breaks Forth"}
+  page:"https://obey.tools/21-day-fast",title:"Rise & Shine 2027"}
 };
 const WAYS=["","Fast as you feel led","Fast + read and respond daily","Fast + read daily + pray together"];
 const cors={"Access-Control-Allow-Origin":"https://obey.tools","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"};
@@ -103,7 +107,7 @@ export function guideEmail(c:{invite:string;page:string;title:string},name:strin
  if(way===3)steps.push("Close the fast with us in prayer: Thursday, January 21, 7–8pm Eastern, on Google Meet. The link is shared in the Circle.");
  const intro="Thank you for saying yes. On January 1 we begin 21 days of fasting and seeking God together.";
  const health="If you plan to fast from food and are pregnant or nursing, have a medical condition, or take regular medication, talk with your doctor first.";
- const verse="“Then your light will break forth like the dawn.” Isaiah 58:8";
+ const verse="“Arise, shine; for your light has come, and the LORD’s glory has risen on you.” Isaiah 60:1";
  const confirmText="Tap below so we can send you a few reminders before and during the fast.";
  const btn=(href:string,label:string)=>'<p style="margin:22px 0"><a style="background:#f5b82e;color:#1a1405;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block" href="'+esc(href)+'">'+esc(label)+"</a></p>";
  const linkify=(t:string)=>esc(t).replace(/(https:\/\/obey\.tools\/[^\s<]+)/g,'<a style="color:#00744a" href="$1">$1</a>');
@@ -157,7 +161,7 @@ async function confirm(url:URL){
  if(error)return cjson({error:"Please try again in a moment."},503);
  if(!data){
   const {data:done}=await db.from("follow_circle_guests").select("status").eq("confirm_token",t).maybeSingle();
-  if(done?.status==="stopped")return cjson({error:"You stopped these emails earlier. Sign up again on the 21 Days page to restart them."},410);
+  if(done?.status==="stopped")return cjson({error:"You stopped these emails earlier. Sign up again on the Rise & Shine page to restart them."},410);
   return cjson({error:"This link isn’t valid."},404);
  }
  return cjson({ok:true,name:data.first_name,way:data.way});

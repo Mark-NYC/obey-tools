@@ -4,12 +4,12 @@
 <meta name="theme-color" content="#0b1224">
 <link rel="icon" href="assets/images/favicons/favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/images/favicons/apple-touch-icon.png">
-<meta name="description" content="Light Breaks Forth: 21 days of fasting, Scripture and prayer, January 1–21. Say yes, and get your guide by email.">
-<meta property="og:title" content="Light Breaks Forth · 21 days of fasting, January 1–21">
+<meta name="description" content="Rise & Shine 2027: 21 days of fasting, Scripture and prayer, January 1–21. Say yes, and get your guide by email.">
+<meta property="og:title" content="Rise & Shine 2027 · 21 days of fasting, January 1–21">
 <meta property="og:description" content="Give God the first 21 days of the year. Fast, open His Word, and pray together.">
 <link rel="preload" href="/assets/fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts.css">
-<title>Light Breaks Forth · 21 Days | OBEY.TOOLS</title>
+<title>Rise &amp; Shine 2027 · 21 days of fasting | OBEY.TOOLS</title>
 <style>
 :root{--night:#0b1224;--night2:#121b33;--ink:#f4efe3;--dim:#c9cfdc;--mute:#8d96ab;--gold:#f5b82e;--gold2:#ffd977;--line:rgba(255,255,255,.12);
  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;--serif:Georgia,"Times New Roman",serif;--display:"Bebas Neue",Impact,sans-serif}
@@ -30,7 +30,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(-
 .map{display:block;width:min(100%,1040px,83vh);aspect-ratio:975/610;margin:0 auto}
 .hero .wrap{max-width:1040px}
 .hero h1{font:400 clamp(54px,9.5vw,104px)/.9 var(--display);letter-spacing:.03em;margin:-2vh 0 10px;text-shadow:0 0 40px rgba(245,184,46,.35)}
-.verse{font:italic clamp(17px,2.4vw,20px)/1.5 var(--serif);color:var(--dim);margin:0 auto 6px;max-width:30em}
+.verse{font:italic clamp(17px,2.4vw,20px)/1.5 var(--serif);color:var(--dim);margin:0 auto 6px;max-width:36em;text-wrap:balance}
 .verse cite{display:block;font:600 13px/1.4 var(--sans);font-style:normal;color:var(--mute);margin-top:4px}
 
 .count{display:flex;justify-content:center;gap:18px;margin:22px 0 8px;font-variant-numeric:tabular-nums}
@@ -98,8 +98,8 @@ footer a{color:var(--mute)}
 <header class="hero">
  <canvas class="map" id="map" role="img" aria-label="A map of the United States, dark at first, with lights switching on in different places until the whole country is lit"></canvas>
  <div class="wrap">
-  <h1>Light Breaks Forth</h1>
-  <p class="verse">“Then your light will break forth like the dawn.”<cite>Isaiah 58:8</cite></p>
+  <h1>Rise &amp; Shine 2027</h1>
+  <p class="verse">“Arise, shine; for your light has come, and the LORD’s glory has risen on you.”<cite>Isaiah 60:1</cite></p>
   <div id="before"><div class="count" role="timer" aria-label="Time until the fast begins">
    <div><b id="cd-d">--</b><small>Days</small></div><div><b id="cd-h">--</b><small>Hours</small></div><div><b id="cd-m">--</b><small>Min</small></div><div><b id="cd-s">--</b><small>Sec</small></div>
   </div></div>
@@ -158,7 +158,7 @@ footer a{color:var(--mute)}
  <details><summary>What if I miss a day?</summary><p>Start again the next day. This is not a test you pass or fail. It is time with your Father.</p></details>
  <details><summary>Can I start late?</summary><p>Yes. Join whenever you hear about it, and pick up on today’s day.</p></details>
 </div></section>
-<footer><div class="wrap">Isaiah 58 · Matthew 6:16–18 · Joel 2:12<br><a href="/">OBEY.TOOLS</a></div></footer>
+<footer><div class="wrap">Isaiah 60:1 · Isaiah 58 · Matthew 6:16–18 · Joel 2:12<br><a href="/">OBEY.TOOLS</a></div></footer>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -244,7 +244,7 @@ footer a{color:var(--mute)}
  // ---- Share ----
  function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2500)}
  $('share').addEventListener('click',async()=>{
-  const data={title:'Light Breaks Forth · 21 days',text:'I’m fasting January 1–21 and starting the year with God. Join me?',url:location.origin+'/21-day-fast'};
+  const data={title:'Rise & Shine 2027 · 21 days of fasting',text:'I’m fasting January 1–21 and starting the year with God. Join me?',url:location.origin+'/21-day-fast'};
   try{if(navigator.share){await navigator.share(data);return}await navigator.clipboard.writeText(data.text+' '+data.url);toast('Link copied')}
   catch(e){if(e&&e.name!=='AbortError')toast('Copy this page’s address to share it')}
  });

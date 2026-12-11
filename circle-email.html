@@ -46,7 +46,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   if(!r.ok)throw Error(b.error||'Something went wrong. Please try again.');
   return b;
  };
- if(!valid){show('This link isn’t valid','Open the link from your most recent email, or sign up again.',[link('/21-day-fast','Go to the 21 Days page')])}
+ if(!valid){show('This link isn’t valid','Open the link from your most recent email, or sign up again.',[link('/21-day-fast','Go to the Rise & Shine page')])}
  else if(confirmToken){
   // Opening the link is the confirmation. A preview that only fetches the page runs no script.
   const go=async()=>{
@@ -54,7 +54,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
    try{
     const r=await post('/confirm');
     show('You’re confirmed'+(r.name?', '+r.name:'')+'.','We’ll send a few reminders before and during the 21 days. We begin together January 1.',
-     r.way>=2?[link('/daily-sos.html','Open Following Jesus’ Way')]:[link('/21-day-fast','Back to the 21 Days page')]);
+     r.way>=2?[link('/daily-sos.html','Open Following Jesus’ Way')]:[link('/21-day-fast','Back to the Rise & Shine page')]);
    }catch(e){
     const b=document.createElement('button');b.type='button';b.textContent='Try again';b.onclick=go;
     show('We couldn’t confirm that',e.message,[b]);
