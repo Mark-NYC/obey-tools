@@ -15,7 +15,7 @@ function renderOptions(){
 }
 async function refresh(){
  try{
-  const {data:{user:account},error:authError}=await supabase.auth.getUser();if(authError)throw authError;
+  const {data:{user:account},error:authError}=await supabase.auth.getUser();if(authError&&authError.name!=='AuthSessionMissingError')throw authError;
   user=account||null;circles=[];
   if(user){const {data,error}=await supabase.rpc('follow_circle_schedule');if(error)throw error;circles=data||[]}
   renderOptions();await loadPosts();

@@ -119,7 +119,7 @@ $('circle-share').addEventListener('click',async()=>{
 window.addEventListener('navigators:day-changed',fetchPosts);
 async function reload(){
  try{
-  const {data:{user},error}=await supabase.auth.getUser();if(error)throw error;
+  const {data:{user},error}=await supabase.auth.getUser();if(error&&error.name!=='AuthSessionMissingError')throw error;
   if(account?.id!==(user?.id||undefined)){clearTimeout(writeTimer);gen++;account=user||null;switchOwner(account?.id||'guest');seen=JSON.stringify(bridge.read())}
   account=user||null;accountUI();
   if(account){const {data:members,error:circleError}=await supabase.rpc('follow_circle_schedule');circles=circleError?[]:(members||[]);await sync()}
