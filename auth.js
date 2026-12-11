@@ -229,7 +229,9 @@ export async function authForgotPassword(emailId) {
         return
     }
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + '/reset-password.html'
+        // From the iOS app, ?app=1 makes the reset page offer to reopen the app.
+        redirectTo: window.location.origin + '/reset-password.html' +
+            (window.ObeyApp && window.ObeyApp.native ? '?app=1' : '')
     })
     if (error) showAuthMessage(error.message, { type: 'error' })
     else       showAuthMessage(t('auth.reset_email_sent', { email }), { type: 'success' })
