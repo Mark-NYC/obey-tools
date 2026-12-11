@@ -29,6 +29,8 @@ const sql = async (s) => { const r = await psql(s); if (r.error) throw new Error
 for (const f of ['scripts/circles-test-bootstrap.sql', 'supabase/migrations/20261122120000_follow_multiplying_circles.sql',
   'supabase/migrations/20261122190000_follow_circle_shared_schedules.sql', 'supabase/migrations/20261123090000_follow_circle_conversations.sql',
   'supabase/migrations/20261124090000_follow_circle_activities.sql',
+  'supabase/migrations/20261211120000_follow_circle_announcements.sql', 'supabase/migrations/20261211180000_follow_circle_guests.sql',
+  'supabase/migrations/20261211200000_follow_circle_guest_lights.sql', 'supabase/migrations/20261211220000_follow_circle_column_guards.sql',
   // Proposed, not yet applied to production: Conversation Box transactional sync.
   'scripts/e2e/fixtures.sql', 'supabase/proposed/04_conversation_box_transactional_sync.sql']) await sql(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 
