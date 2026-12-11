@@ -27,6 +27,7 @@ const KEPT = {
     'obeytools_install_banner_dismissed': 'UI flag', 'obeyapp_reminder': 'iOS reminder time',
     'obeytools:daily-sos:milestones:v1': 'reading milestone counts, no content',
     'obeytools:daily-sos:preferences:v1': 'menu preference',
+    'obeytools:sos-countdown-seen:v1': 'date the pre-fast countdown was last shown, a UI flag',
     'obeytools:theme:v1': 'light or dark page theme, a display preference',
     'obeytools:fast21:level:v1': '21 Days page: which way to join was picked, a UI preference set without an account',
     'obeytools:daily-sos:v1': 'legacy pre-v2 guest copy, read once for migration',

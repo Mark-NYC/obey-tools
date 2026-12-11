@@ -345,6 +345,21 @@ html[data-theme=light] #theme-btn .moon{display:block}
 .rs-banner a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:3px;background:#cbb894;color:#16140f;font-weight:800;font-size:12px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
 .rs-banner a:hover{background:#e2d4b4}
 @media (max-width:720px){.rs-banner{margin:8px 12px 4px}}
+.rs-pop{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:18px;background:rgba(8,7,6,.72)}
+.rs-pop-card{width:100%;max-width:420px;max-height:calc(100dvh - 36px);overflow:auto;padding:26px 22px 22px;border:1px solid rgba(203,184,148,.4);border-radius:4px;background:#0e0d0c;color:#eeece6;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.rs-pop-k{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#cbb894}
+.rs-pop h2{margin:0 0 18px;font:800 21px/1.2 var(--wide);text-transform:uppercase;color:#cbb894}
+.rs-count{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 18px}
+.rs-count div{padding:10px 2px 8px;border:1px solid rgba(203,184,148,.25);border-radius:3px}
+.rs-count b{display:block;font:800 26px/1 var(--wide);font-variant-numeric:tabular-nums;color:#eeece6}
+.rs-count small{display:block;margin-top:6px;font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#9f9a90}
+.rs-pop p{margin:0 0 10px;font-size:15px;line-height:1.5;color:#c6c3bb}
+.rs-pop-a{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.rs-pop-a button,.rs-pop-a a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:3px;font-weight:800;font-size:13px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.rs-pop-a button{border:0;background:#cbb894;color:#16140f}
+.rs-pop-a button:hover{background:#e2d4b4}
+.rs-pop-a a{border:1px solid rgba(203,184,148,.5);color:#eeece6}
+.rs-pop-a button:focus-visible,.rs-pop-a a:focus-visible{outline:2px solid #e2d4b4;outline-offset:3px}
 .fast21{max-width:var(--col);margin:10px auto 6px;padding:18px 20px;border-radius:4px;border:1px solid rgba(203,184,148,.35);background:#0e0d0c;color:#eeece6}
 .fast21-k{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#cbb894}
 .fast21 h2{margin:0 0 8px;font:800 19px/1.25 "Archivo Wide","Arial Black",sans-serif;text-transform:uppercase;color:#cbb894}
@@ -374,6 +389,33 @@ html[data-theme=light] #theme-btn .moon{display:block}
  if(now<end&&!joined&&!/[?&]fast21=/.test(location.search)){const b=document.getElementById('rs-banner');
   if(now>=start){const d=Math.floor((now-start)/864e5)+1;document.getElementById('rs-banner-h').textContent='Rise & Shine · Day '+d+' of 21';document.getElementById('rs-banner-t').textContent=d<21?'We’re fasting together through January 21. It isn’t too late to join.':'Last day of the fast. Join us tonight.'}
   b.hidden=false}
+}</script>
+<div id="rs-pop" class="rs-pop" hidden>
+ <div class="rs-pop-card" role="dialog" aria-modal="true" aria-labelledby="rs-pop-h" aria-describedby="rs-pop-d">
+  <p class="rs-pop-k">Rise &amp; Shine 2027</p>
+  <h2 id="rs-pop-h">The SOS journey begins January 1</h2>
+  <div class="rs-count" role="timer" aria-live="off"><div><b id="rs-d">0</b><small>Days</small></div><div><b id="rs-h">0</b><small>Hours</small></div><div><b id="rs-m">0</b><small>Min</small></div><div><b id="rs-s">0</b><small>Sec</small></div></div>
+  <p id="rs-pop-d">On January 1 we all start Day 1 together and read the same passage each day of the fast.</p>
+  <p>You’re welcome to start early. Everyone else begins on January 1.</p>
+  <div class="rs-pop-a"><button id="rs-pop-go" type="button">Start early</button><a id="rs-pop-join" href="/21-day-fast">Join the fast</a></div>
+ </div>
+</div>
+<script>{
+ // Countdown before the fast: shown once a day until January 1, 2027 (local time).
+ const start=new Date(2027,0,1),pop=document.getElementById('rs-pop');let seen=false;
+ const today=new Date().toDateString(),SEEN_KEY='obeytools:sos-countdown-seen:v1';
+ try{seen=localStorage.getItem(SEEN_KEY)===today}catch{}
+ if(new Date()<start&&!seen&&!/[?&]fast21=/.test(location.search)){
+  let joined=false;try{joined=!!localStorage.getItem('obeytools:fast21:level:v1')}catch{}
+  if(joined)document.getElementById('rs-pop-join').hidden=true;
+  const el=id=>document.getElementById(id),tick=()=>{const ms=Math.max(0,start-new Date());if(!ms){close();return}
+   el('rs-d').textContent=Math.floor(ms/864e5);el('rs-h').textContent=Math.floor(ms/36e5)%24;el('rs-m').textContent=Math.floor(ms/6e4)%60;el('rs-s').textContent=Math.floor(ms/1e3)%60};
+  const timer=setInterval(tick,1000),before=document.activeElement;
+  const close=()=>{clearInterval(timer);pop.hidden=true;document.removeEventListener('keydown',key);try{localStorage.setItem(SEEN_KEY,today)}catch{}if(before&&before.focus)before.focus({preventScroll:true})};
+  const key=e=>{if(e.key==='Escape')close();else if(e.key==='Tab'){const f=[...pop.querySelectorAll('button,a:not([hidden])')],i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}};
+  el('rs-pop-go').onclick=close;pop.onclick=e=>{if(e.target===pop)close()};el('rs-pop-join').onclick=()=>{try{localStorage.setItem(SEEN_KEY,today)}catch{}};
+  tick();pop.hidden=false;document.addEventListener('keydown',key);el('rs-pop-go').focus({preventScroll:true});
+ }
 }</script>
 <nav id="days" class="days" aria-label="Swipe left or right to choose a reading day"></nav>
 <aside id="fast21" class="fast21" hidden aria-labelledby="fast21-h">
