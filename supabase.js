@@ -6,6 +6,14 @@ import { clearAccountDeviceData } from './device-privacy.js'
 const SUPABASE_URL = 'https://mjiswwujcsmayuytoaul.supabase.co'
 const SUPABASE_ANON_KEY = 'sb_publishable_aeoSNC04TluHCUKD34W3rg_xJ5QcmKW'
 
+// A recovery link that lands anywhere but the reset page (e.g. Supabase fell
+// back to the Site URL because redirectTo wasn't allow-listed) would just sign
+// the person in and never show the new-password form. Send it to the reset
+// page with the token intact, before the client consumes the hash.
+if (/[#&]type=recovery\b/.test(location.hash) && !/reset-password(\.html)?$/.test(location.pathname)) {
+    location.replace('/reset-password.html' + location.hash)
+}
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: {
         persistSession: true,
