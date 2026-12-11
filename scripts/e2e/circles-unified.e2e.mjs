@@ -42,6 +42,8 @@ const browser = await chromium.launch();
 const pageErrors = [];
 async function as(who, {width = 390, height = 844, local = {}} = {}) {
   const ctx = await browser.newContext({viewport: {width, height}, deviceScaleFactor: SHOTS ? 2 : 1});
+  // A returning visitor: the once-a-day Rise & Shine countdown has been seen.
+  await ctx.addInitScript(() => { try { localStorage.setItem('obeytools:sos-countdown-seen:v1', new Date().toDateString()) } catch {} });
   await ctx.route('**/*', (route) => {
     const url = route.request().url();
     if (url.includes('cdn.jsdelivr.net/npm/@supabase/supabase-js')) return route.fulfill({contentType: 'text/javascript', body: CLIENT});
