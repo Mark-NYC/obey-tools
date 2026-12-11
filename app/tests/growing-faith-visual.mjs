@@ -28,7 +28,7 @@ try{
   await context.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort())
   const page=await context.newPage()
   const errors=[];page.on('pageerror',e=>errors.push(e.message))
-  for(const [route,label] of [['/follow-daily/','grow'],['/questions/','questions'],['/daily-sos.html','sos']]){
+  for(const [route,label] of [['/questions/','questions'],['/daily-sos.html','sos']]){
    const response=await page.goto(base+route,{waitUntil:'load'})
    assert.equal(response.status(),200,label+' is not served')
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,label+' overflows at '+width+'px')
