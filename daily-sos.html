@@ -113,6 +113,14 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 .day-meta-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .journey-btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:4px 12px 4px 6px;border:0;border-radius:999px;background:none;color:var(--ink-2);font-size:13px;font-weight:650}
 .journey-btn:hover{background:var(--soft)}
+.days-toggle{display:inline-flex;align-items:center;gap:4px;min-height:40px;margin-left:-8px;padding:4px 8px;border:0;border-radius:10px;background:none;color:inherit;font:inherit}
+.days-toggle:hover{background:var(--soft)}
+.days-toggle .days-chev{width:16px;height:16px;transition:transform .15s}
+.days-toggle[aria-expanded=true] .days-chev{transform:rotate(180deg)}
+.day-head .days{width:auto;max-width:none;margin:4px calc(-1*var(--gutter)) 6px;padding-left:calc((100% + 2*var(--gutter) - var(--day-card-width))/2);padding-right:calc((100% + 2*var(--gutter) - var(--day-card-width))/2)}
+.page-end{margin-top:56px;padding-top:20px;border-top:1px solid var(--line)}
+.page-end .tagline{margin:0}
+.insight-pattern{display:none}
 .ring{width:26px;height:26px;flex:none;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:3.2}
 .ring .ring-bg{stroke:var(--soft-2)}
@@ -417,7 +425,6 @@ html[data-theme=light] #theme-btn .moon{display:block}
   tick();pop.hidden=false;document.addEventListener('keydown',key);el('rs-pop-go').focus({preventScroll:true});
  }
 }</script>
-<nav id="days" class="days" aria-label="Swipe left or right to choose a reading day"></nav>
 <aside id="fast21" class="fast21" hidden aria-labelledby="fast21-h">
  <p class="fast21-k">Rise &amp; Shine 2027 · January 1–21</p>
  <h2 id="fast21-h">You’re in. Your guide is on its way to your inbox.</h2>
@@ -427,7 +434,8 @@ html[data-theme=light] #theme-btn .moon{display:block}
 <script>{const q=new URLSearchParams(location.search),w=q.get('fast21');if(w==='2'){const b=document.getElementById('fast21');b.hidden=false;q.delete('fast21');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);document.getElementById('fast21-x').onclick=()=>{b.hidden=true}}}</script>
 <main class="content">
 <div class="col day-head">
- <div class="day-meta"><span class="day-meta-left"><span id="day-label">Day 1</span><button id="go-today" class="linkish" type="button" hidden>Go to today</button></span><button id="journey-open" class="journey-btn" type="button" aria-haspopup="dialog"><svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-bg" cx="18" cy="18" r="15"/><circle class="ring-fg" id="journey-ring" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg><span id="progress">0 of 365</span></button></div>
+ <div class="day-meta"><span class="day-meta-left"><button id="days-toggle" class="days-toggle" type="button" aria-expanded="false" aria-controls="days"><span id="day-label">Day 1</span><svg class="ui-icon days-chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><button id="go-today" class="linkish" type="button" hidden>Go to today</button></span><button id="journey-open" class="journey-btn" type="button" aria-haspopup="dialog" hidden><svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-bg" cx="18" cy="18" r="15"/><circle class="ring-fg" id="journey-ring" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg><span id="progress">0 of 365</span></button></div>
+ <nav id="days" class="days" hidden aria-label="Choose a reading day"></nav>
  <h2 class="daytitle" id="title"></h2>
  <p class="passage-ref" id="passage"></p>
  <div id="reading-switch" class="reading-switch" hidden>
@@ -455,20 +463,20 @@ html[data-theme=light] #theme-btn .moon{display:block}
 </section>
 <section class="step" id="insight-panel" tabindex="-1" aria-labelledby="insight-heading">
  <h2 class="step-title" id="insight-heading">Insight</h2>
- <p class="step-sub">What Jesus says, does, and models in <span id="insight-reference"></span></p>
+ <p class="step-sub" hidden>What Jesus says, does, and models in <span id="insight-reference"></span></p>
  <div id="insight-cards" class="insight-cards" aria-live="polite"></div>
  <div id="response-pattern" class="response-pattern" hidden aria-label="Hear, Obey, Share pattern observed in this passage"></div>
  <div class="insight-apply"><h3 class="insight-label">Consider</h3><p id="insight-action"></p></div>
  <button id="mark-insight" class="primary" type="button">Continue to SOS</button>
 </section>
 <section class="step" id="sos-panel" tabindex="-1" aria-labelledby="sos-heading">
- <div class="sos-head"><h2 class="step-title" id="sos-heading">Respond</h2><p class="step-sub">Say · Obey · Share &nbsp;<span class="private"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private to you</span></p></div>
+ <div class="sos-head"><h2 class="step-title" id="sos-heading">Respond</h2><p class="step-sub"><span class="private"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private to you</span></p></div>
  <div id="previous" hidden><p class="prev-label"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/></svg><span id="previous-when">Last time</span> you planned to</p><p id="previous-obey"></p><p id="previous-source"></p><div class="outline-row" role="group" aria-label="How did it go? Optional"><button data-check="done" type="button">I did it</button><button data-check="pending" type="button">Not yet</button><button data-check="revised" type="button">Change my plan</button></div><p id="previous-reply" aria-live="polite"></p></div>
  <p class="discovery" id="discovery"></p>
- <div class="field"><label for="say"><b>Say</b><span>What is God saying to you through this passage?</span></label><textarea id="say" rows="3" maxlength="6000" placeholder="What stands out to you?"></textarea></div>
- <div class="field"><label for="obey"><b>Obey</b><span>What specific step will you take in response?</span></label><textarea id="obey" rows="3" maxlength="6000" placeholder="Today I will…"></textarea></div>
- <div class="field"><label for="share"><b>Share</b><span>Who needs to hear what you’re learning?</span></label><input id="share" autocomplete="off" maxlength="500" placeholder="A friend, roommate, or group"></div>
- <div class="sos-foot"><span id="save-state" aria-live="polite"></span><button id="share-btn" class="textbtn" type="button"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Send to a friend</button></div>
+ <div class="field"><label for="say"><b>Say</b><span>What is God saying to you through this passage?</span></label><textarea id="say" rows="3" maxlength="6000"></textarea></div>
+ <div class="field"><label for="obey"><b>Obey</b><span>What specific step will you take in response?</span></label><textarea id="obey" rows="3" maxlength="6000"></textarea></div>
+ <div class="field"><label for="share"><b>Share</b><span>Who needs to hear what you’re learning?</span></label><input id="share" autocomplete="off" maxlength="500"></div>
+ <div class="sos-foot"><span id="save-state" aria-live="polite"></span><button id="share-btn" class="textbtn" type="button" hidden><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Send to a friend</button></div>
  <button id="save" class="primary" type="button">Finish today</button>
  <div id="status" class="status" role="status" aria-live="polite"></div>
 </section>
@@ -497,8 +505,8 @@ html[data-theme=light] #theme-btn .moon{display:block}
  </div>
 </section>
 </div>
-<div class="col page-foot">
- <p class="tagline">ABIDE IN JESUS · SAY, OBEY, SHARE</p>
+<div class="col page-end"><p class="tagline">ABIDE IN JESUS · SAY, OBEY, SHARE</p></div>
+<div class="col page-foot" id="page-foot" hidden>
  <details id="sos-sync" class="foot-item" aria-label="Sync Follow Daily progress">
   <summary><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg><span>Your progress<small id="sos-sync-state" role="status" aria-live="polite">Saved on this device</small></span><svg class="ui-icon chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></summary>
   <div class="foot-body">
@@ -547,6 +555,7 @@ html[data-theme=light] #theme-btn .moon{display:block}
 <button type="button" role="menuitem" data-action="catchup"><span class="menu-ico" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m4 5 7 7-7 7V5z"/><path d="m13 5 7 7-7 7V5z"/></svg></span>Catch me up</button>
 <button type="button" role="menuitem" data-action="journey"><span class="menu-ico" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg></span>Your journey</button>
 <button type="button" role="menuitem" data-action="circles"><span class="menu-ico" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Circles</button>
+<button type="button" role="menuitem" data-action="sync"><span class="menu-ico" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></span>Sign in &amp; sync</button>
 <button type="button" role="menuitem" data-action="settings"><span class="menu-ico" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span>Daily email</button>
 <button type="button" role="menuitem" data-action="share"><span class="menu-ico" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></span>Share this plan</button>
 <button type="button" role="menuitem" data-action="info"><span class="menu-ico" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>About this plan</button>
@@ -927,18 +936,9 @@ function render(){
   const sub=document.createElement('small');sub.textContent=sublabel;
   b.append(number,sub);
   if(isComplete(entry(n))){const tick=document.createElement('span');tick.className='tick';tick.setAttribute('aria-hidden','true');tick.innerHTML=svgIcon(CHECK,'tick');b.appendChild(tick)}
-  b.addEventListener('click',()=>move(n));$('days').appendChild(b)
+  b.addEventListener('click',()=>{move(n);setRail(false)});$('days').appendChild(b)
  }
- const activeDay=$('days').children[i];
- if(activeDay){
-  const track=$('days');
-  const center=()=>{
-   const trackBox=track.getBoundingClientRect(),activeBox=activeDay.getBoundingClientRect();
-   const delta=(activeBox.left+activeBox.width/2)-(trackBox.left+trackBox.width/2);
-   track.scrollLeft+=delta;
-  };
-  center();requestAnimationFrame(center);
- }
+ centerRail();
  renderProgress();
  if(celebratedDay!==i){$('status').replaceChildren();$('status').classList.remove('complete')}
  $('save').textContent=sosComplete?'Saved · Finish today':'Finish today';
@@ -967,6 +967,13 @@ function save(silent=false){
  renderAfterSave();
  return true;
 }
+// The day strip stays folded under "Day N · Today" until asked for.
+function centerRail(){
+ const track=$('days'),activeDay=track.children[state.day];if(!activeDay||track.hidden)return;
+ const center=()=>{const t=track.getBoundingClientRect(),a=activeDay.getBoundingClientRect();track.scrollLeft+=(a.left+a.width/2)-(t.left+t.width/2)};
+ center();requestAnimationFrame(center);
+}
+function setRail(open){$('days').hidden=!open;$('days-toggle').setAttribute('aria-expanded',String(open));if(open)centerRail()}
 function renderAfterSave(){const e=entry(),done=!!(e.say&&e.obey&&e.share),partial=!done&&!!(e.say||e.obey||e.share);const check=$('sos-check');check.classList.toggle('done',done);check.classList.toggle('draft',partial);check.innerHTML=done?svgIcon(CHECK):'';$('sos-draft-note').hidden=!partial;renderProgress()}
 function renderProgress(){
  const n=completedCount();
@@ -992,6 +999,8 @@ function celebrate(){
   const q=node('p','Who could you begin following Jesus with?','invite-q');text.append(q);
  }
  const links=document.createElement('div');links.className='celebrate-links';
+ if(!$('following-share-toggle').hidden){const circle=node('button','Share with your Circle');circle.type='button';circle.addEventListener('click',()=>{if($('following-share-form').hidden)$('following-share-toggle').click();$('following-together').scrollIntoView({behavior:'smooth',block:'start'})});links.append(circle)}
+ const friend=node('button','Send to a friend');friend.type='button';friend.addEventListener('click',()=>$('share-btn').click());links.append(friend);
  const journey=node('button','See your journey');journey.type='button';journey.addEventListener('click',journeyDialog);links.append(journey);
  if(fresh){const a=node('a','Start a Circle');a.href='/follow-circles.html?new=1&day='+(i+1);links.append(a)}
  text.append(links);box.append(text);
@@ -1074,6 +1083,7 @@ $('open-insight').addEventListener('click',()=>changePanel('insight'));
 $('mark-insight').addEventListener('click',()=>{const e=entry();if(!e.insight){e.insight=true;state.entries[state.day]=e;if(!persist())return;render();if(celebrate())window.dispatchEvent(new Event('sos:day-completed'))}changePanel('sos')});
 $('open-sos').addEventListener('click',()=>changePanel('sos'));
 $('go-today').addEventListener('click',()=>move(todayIndex()));
+$('days-toggle').addEventListener('click',()=>setRail($('days').hidden));
 $('mark-read').addEventListener('click',()=>{if(!$('sos-panel').hidden)save(true);const e=entry();if(e.read){changePanel('insight');return}e.read=true;state.entries[state.day]=e;if(persist()){render();if(celebrate())window.dispatchEvent(new Event('sos:day-completed'));changePanel('insight')}});
 $('save').addEventListener('click',()=>save());
 let draftTimer;
@@ -1128,7 +1138,9 @@ function infoDialog(){
  body.append(node('p','The complete 365-day Gospel harmony and Acts journey is available. Historical ordering is approximate where the Gospels do not specify timing. Daily email reminders are available through the opt-in section when sender setup has been verified. The harmony follows a traditional approximate Gospel event sequence. Some placements differ between published harmonies. Scripture text is from the public-domain World English Bible Updated.','small-notice'));
  dialog('About this plan',body)
 }
-function settingsDialog(){closeMenu();$('email-reminders').open=true;$('email-reminders').scrollIntoView({behavior:'smooth',block:'start'})}
+function footPanel(id){closeMenu();$('page-foot').hidden=false;$('sos-sync').open=id==='sos-sync';$('email-reminders').open=id==='email-reminders';$(id).scrollIntoView({behavior:'smooth',block:'start'})}
+function settingsDialog(){footPanel('email-reminders')}
+function syncPanel(){footPanel('sos-sync')}
 function circlesLink(){closeMenu();location.href='/follow-circles.html?day='+(state.day+1)}
 function dateUTC(s){const d=new Date(s+'T12:00:00');return Number.isNaN(d.getTime())?null:d}
 function catchupDialog(){
@@ -1160,7 +1172,7 @@ cancelBtn.addEventListener('click',closeDialog);
 overlay.addEventListener('click',e=>{if(e.target===overlay)closeDialog()});
 menu.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>{
  const action=b.dataset.action;closeMenu();
- ({share:planShare,settings:settingsDialog,info:infoDialog,catchup:catchupDialog,stop:stopDialog,circles:circlesLink,journey:journeyDialog})[action]?.()
+ ({share:planShare,settings:settingsDialog,info:infoDialog,catchup:catchupDialog,stop:stopDialog,circles:circlesLink,journey:journeyDialog,sync:syncPanel})[action]?.()
 }));
 updatePlanStatus();
 

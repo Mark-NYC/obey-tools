@@ -170,7 +170,7 @@ async function loadReplies(post,container){
  return items.length;
 }
 function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
- const card=element('article',undefined,'following-post');
+ const card=element('article',undefined,'following-post');card.dataset.postId=post.id;
  const name=labelOf(names,post);
  const head=element('div',undefined,'following-post-meta');
  const who=element('div');
@@ -251,6 +251,7 @@ function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
    setTimeout(()=>{if(sent.isConnected)sent.textContent=''},6000);
   }catch(err){message(err.message,true)}finally{submit.disabled=false}
  });
+ card.openReplies=()=>{if(!opened)replyToggle.click()};
  return card;
 }
 async function reactionsFor(posts){
@@ -270,6 +271,10 @@ async function reactionsFor(posts){
  }
  return map;
 }
+function oneLine(text,link){
+ const p=element('p',text+' ','following-muted following-oneline');
+ const a=element('a',link[0]+' →','following-link');a.href=link[1];p.append(a);return p;
+}
 function emptyState(title,text,link){
  const box=element('div',undefined,'following-empty');
  box.append(element('p',title,'following-empty-title'));
@@ -283,8 +288,8 @@ async function fetchPosts(reset=true){
  if(reset){offset=0;$('following-posts').replaceChildren()}
  if(!user||!circles.length){
   $('following-posts').replaceChildren(user
-   ?emptyState('Read with friends','Start a Circle and you’ll read the same passage each day and encourage one another here.',['Start a Circle','/follow-circles.html?day='+day()])
-   :emptyState('Read with friends','Circles let a few friends read the same passage each day and encourage one another.',['Sign in or learn about Circles','/follow-circles.html']));
+   ?oneLine('Read with friends: the same passage each day, encouraging one another.',['Start a Circle','/follow-circles.html?day='+day()])
+   :oneLine('Read with friends: the same passage each day, encouraging one another.',['Learn about Circles','/follow-circles.html']));
   $('following-expand').hidden=true;$('following-more').hidden=true;return;
  }
  loading=true;
@@ -346,15 +351,25 @@ async function updateFriends(){
   line.replaceChildren(stack,element('span',sentence),chev);
  }catch{if(serial===friendsSerial)line.hidden=true}
 }
+// Sharing starts with the Circle you read with already chosen: the one you are
+// viewing, else your main Circle, else your only one. You can untick it.
+function shareDefault(){
+ if(viewing&&viewing!=='own'&&circles.some(c=>c.circle_id===viewing))return viewing;
+ return primaryCircle()?.circle_id||(circles.length===1?circles[0].circle_id:null);
+}
+function resetTargets(){
+ const pick=shareDefault();
+ $('following-targets').querySelectorAll('input').forEach(cb=>{cb.checked=cb.value===pick});
+}
 function updateTargetOptions(){
  const root=$('following-targets');root.replaceChildren();
  for(const c of circles){
   const label=element('label',undefined,'following-target');
   const checkbox=element('input');checkbox.type='checkbox';checkbox.value=c.circle_id;
-  checkbox.checked=!!viewing&&viewing===c.circle_id; // sharing while viewing a Circle starts with that Circle
   label.append(checkbox,element('span',c.circle_name));
   root.append(label);
  }
+ resetTargets();
  const select=$('following-filter');select.replaceChildren();
  const all=element('option','All my Circles');all.value='';select.append(all);
  for(const c of circles){const opt=element('option',c.circle_name);opt.value=c.circle_id;select.append(opt)}
@@ -367,6 +382,64 @@ function applyPrimarySchedule(){
  if(!viewing&&!primaryCircle()){bridge()?.setSchedule?.(null);return}
  applyView(true);
  initialScheduleApplied=true;
+}
+// A pop-up when someone replies to your reflection. One notice per batch of new
+// replies, checked on load and every few minutes while the page is open; a reply
+// is never announced twice, and your own replies never are.
+const REPLIES_KEY='obeytools:following:replies-seen:v1';
+let replyChecking=false,replyTimer=null;
+function repliesSeen(){try{const v=JSON.parse(localStorage.getItem(REPLIES_KEY));return v&&v.user===user?.id?v.at:null}catch{return null}}
+function markRepliesSeen(at){try{localStorage.setItem(REPLIES_KEY,JSON.stringify({user:user.id,at}))}catch{}}
+async function checkReplies(){
+ if(!user||replyChecking||document.hidden)return;
+ replyChecking=true;
+ try{
+  const seenAt=repliesSeen(),since=seenAt||new Date(Date.now()-3*864e5).toISOString(); // first time: the last 3 days
+  const {data:mine,error}=await supabase.from('follow_circle_posts').select('id,reading_day')
+   .eq('author_id',user.id).is('parent_id',null).gte('created_at',new Date(Date.now()-60*864e5).toISOString())
+   .order('created_at',{ascending:false}).limit(100);
+  if(error)return;
+  let replies=[];
+  if(mine?.length){
+   const r=await supabase.from('follow_circle_posts').select('id,parent_id,circle_id,author_id,body,created_at')
+    .in('parent_id',mine.map(p=>p.id)).neq('author_id',user.id).gt('created_at',since)
+    .order('created_at',{ascending:false}).limit(50);
+   if(r.error)return;replies=r.data||[];
+  }
+  if(!replies.length){if(!seenAt)markRepliesSeen(new Date().toISOString());return}
+  markRepliesSeen(replies[0].created_at);
+  const names=await getNames(replies).catch(()=>new Map());
+  showReplyNotice(replies,[...new Set(replies.map(r=>labelOf(names,r)))],new Map(mine.map(p=>[p.id,p.reading_day])));
+ }finally{replyChecking=false}
+}
+function showReplyNotice(replies,who,days){
+ const latest=replies[0],several=new Set(replies.map(r=>r.parent_id)).size>1;
+ const people=who.length===1?who[0]:who.length===2?who.join(' and '):who[0]+' and '+(who.length-1)+' others';
+ let box=$('following-toast');
+ if(!box){box=element('div',undefined,'following-toast');box.id='following-toast';box.setAttribute('role','status');box.setAttribute('aria-live','polite');document.body.append(box)}
+ const text=element('div',undefined,'following-toast-text');
+ text.append(element('strong',people+' replied to your reflection'+(several?'s':'')),element('p',latest.body.length>90?latest.body.slice(0,90).trim()+'…':latest.body));
+ const view=element('button','View','following-toast-view');view.type='button';
+ const close=element('button','×','following-toast-close');close.type='button';close.setAttribute('aria-label','Dismiss');
+ const hide=()=>{box.hidden=true;clearTimeout(box.hideTimer)};
+ view.addEventListener('click',()=>{hide();openReplyThread(latest.parent_id,days.get(latest.parent_id))});
+ close.addEventListener('click',hide);
+ box.replaceChildren(text,view,close);box.hidden=false;
+ clearTimeout(box.hideTimer);box.hideTimer=setTimeout(hide,15000);
+}
+async function openReplyThread(postId,readingDay){
+ const find=()=>document.querySelector('#following-posts [data-post-id="'+postId+'"]');
+ const wait=async()=>{for(let i=0;i<40&&!find();i++)await new Promise(r=>setTimeout(r,150));return find()};
+ if(!find()&&Number.isInteger(readingDay)&&bridge()?.day?.()!==readingDay)bridge()?.goToDay?.(readingDay);
+ let card=await wait();
+ if(!card&&!$('following-expand').hidden){$('following-expand').click();card=await wait()}
+ if(card){card.scrollIntoView({behavior:'smooth',block:'center'});card.openReplies?.()}
+ else $('following-together').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function watchReplies(){
+ if(replyTimer)return;
+ replyTimer=setInterval(checkReplies,3*60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReplies()});
 }
 async function reloadAccount(){
  try{
@@ -384,6 +457,7 @@ async function reloadAccount(){
    if(!initialScheduleApplied)applyPrimarySchedule();else applyView(false);
   }
   setContext();updateTargetOptions();updateFriends();await fetchPosts(true);
+  if(user){checkReplies();watchReplies()}
  }catch(e){
   message('Circle activity could not load. Daily SOS is still available. '+e.message,true);
  }
@@ -413,7 +487,7 @@ if(root){
  });
  $('following-cancel').addEventListener('click',()=>{
   $('following-share-form').hidden=true;$('following-share-toggle').hidden=!user||!circles.length;
-  $('following-share-toggle').focus();
+  resetTargets();$('following-share-toggle').focus();
  });
  $('following-share-form').addEventListener('submit',async e=>{
   e.preventDefault();if(!user)return;
@@ -427,7 +501,7 @@ if(root){
    const {error}=await supabase.from('follow_circle_posts').insert(rows);
    if(error)throw error;
    $('following-body').value='';
-   $('following-targets').querySelectorAll('input:checked').forEach(cb=>cb.checked=false);
+   resetTargets();
    $('following-share-form').hidden=true;$('following-share-toggle').hidden=false;
    message('Shared with '+targets.map(circleLabel).join(', ')+'. Your friends will see it under this passage.');
    await fetchPosts(true);
