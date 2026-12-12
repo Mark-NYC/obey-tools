@@ -176,13 +176,6 @@
 
         .btn:hover { opacity: 0.85; }
 
-        /* Follow Daily during the Rise & Shine fast: the charcoal and sand of the
-           page it opens. After January 21, 2027 it uses .btn-conversation. */
-        .btn-follow {
-            background: #0e0d0c;
-            color: #cbb894;
-        }
-
         /* Conversation Box — live */
         .btn-conversation {
             background: #fff;
@@ -358,11 +351,6 @@
 
         <!-- LIVE: Following Jesus' Way, the daily reading plan -->
         <a href="daily-sos" class="btn btn-conversation" id="btn-follow-daily" data-i18n="index.follow_daily">Follow Daily</a>
-        <script>
-        // Black and gold for the Rise & Shine fast (through January 21, 2027),
-        // then the same look as Conversation Box.
-        if (new Date() < new Date(2027, 0, 22)) document.getElementById('btn-follow-daily').className = 'btn btn-follow'
-        </script>
 
         <!-- LIVE: links to conversation-box.html -->
         <a href="conversation-box" class="btn btn-conversation" data-i18n="index.conversation_box">Conversation Box</a>
