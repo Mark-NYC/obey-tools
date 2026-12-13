@@ -366,7 +366,7 @@
     <!-- Rise & Shine 2027: a thin bar that slides down from the top. Countdown
          before January 1, then "Day N of 21" through January 21 (local time).
          Closing it hides it until the next phase (the fast starting). -->
-    <div class="rs-bar" id="rs-bar" hidden><a href="daily-sos" id="rs-bar-link"></a><button type="button" id="rs-bar-x" aria-label="Dismiss">&times;</button></div>
+    <div class="rs-bar" id="rs-bar" hidden><a href="21-day-fast" id="rs-bar-link"></a><button type="button" id="rs-bar-x" aria-label="Dismiss">&times;</button></div>
     <script>{
      const now=new Date(),start=new Date(2027,0,1),end=new Date(2027,0,22),bar=document.getElementById('rs-bar');
      const phase=now<start?'countdown':'fast',KEY='obeytools:rs-home-bar:v1';
@@ -375,7 +375,7 @@
       const link=document.getElementById('rs-bar-link');
       if(phase==='countdown'){const d=Math.ceil((start-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
        link.innerHTML='<b>Rise &amp; Shine</b> starts '+(d===1?'tomorrow':'in '+d+' days')+' <span>· Start with us →</span>'}
-      else{const d=Math.floor((now-start)/864e5)+1;link.innerHTML='<b>Rise &amp; Shine</b> · Day '+d+' of 21 <span>· Today’s reading →</span>'}
+      else{const d=Math.floor((now-start)/864e5)+1;link.innerHTML='<b>Rise &amp; Shine</b> · Day '+d+' of 21 <span>· Join us →</span>'}
       bar.hidden=false;document.body.classList.add('has-rs-bar');
       requestAnimationFrame(()=>requestAnimationFrame(()=>bar.classList.add('in')));
       document.getElementById('rs-bar-x').onclick=()=>{
