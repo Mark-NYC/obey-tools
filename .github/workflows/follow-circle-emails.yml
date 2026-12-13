@@ -1,7 +1,7 @@
 name: Follow Daily Circle Emails
+# Scheduling moved to pg_cron (supabase/migrations/20261213150000_circle_notify_cron.sql).
+# Kept for manual runs only.
 on:
-  schedule:
-    - cron: '*/5 * * * *'
   workflow_dispatch:
 jobs:
   deliver:

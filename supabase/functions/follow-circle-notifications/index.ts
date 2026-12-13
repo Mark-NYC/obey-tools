@@ -1,14 +1,22 @@
 // Cron-only worker for opt-in Circle notifications. Not invoked from the browser.
-// Required secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEYS),
-// SOS_RESEND_API_KEY (or RESEND_API_KEY), CIRCLE_NOTIFY_CRON_SECRET.
-// Schedule: every 5 minutes (?mode=immediate), Mondays 07:00 America/New_York (?mode=weekly).
+// Needs SUPABASE_URL and the service key. The Resend key comes from
+// SOS_RESEND_API_KEY / RESEND_API_KEY / sos_resend_api_key, else Database Vault.
+// Scheduled by pg_cron (supabase/migrations/*_circle_notify_cron.sql): every 5
+// minutes (?mode=immediate) and Mondays 12:00 UTC (?mode=weekly), authenticated
+// with circle_notify_runtime.cron_secret (or CIRCLE_NOTIFY_CRON_SECRET if set).
 import {createClient} from "npm:@supabase/supabase-js@2.110.6";
 const env=(key:string)=>Deno.env.get(key)||"";
 const keys=JSON.parse(env("SUPABASE_SECRET_KEYS")||"{}");
 const url=env("SUPABASE_URL"),service=keys.default||env("SUPABASE_SERVICE_ROLE_KEY");
-const resend=env("SOS_RESEND_API_KEY")||env("RESEND_API_KEY");
-const cronSecret=env("CIRCLE_NOTIFY_CRON_SECRET");
+let resend=env("SOS_RESEND_API_KEY")||env("RESEND_API_KEY")||env("sos_resend_api_key");
+const envSecret=env("CIRCLE_NOTIFY_CRON_SECRET");
 const db=createClient(url,service,{auth:{persistSession:false}});
+async function authorized(given:string){
+ if(given.length<32)return false;
+ if(envSecret&&given===envSecret)return true;
+ const {data}=await db.from("circle_notify_runtime").select("cron_secret").eq("singleton",true).maybeSingle();
+ return !!data?.cron_secret&&given===data.cron_secret;
+}
 const from="Follow Daily <daily@obey.tools>";
 const appUrl="https://obey.tools/follow-circles.html?circle=";
 const safe=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]||c));
@@ -84,8 +92,10 @@ async function weekly(){
 }
 Deno.serve(async(req)=>{
  if(req.method!=="POST")return new Response("Method not allowed",{status:405});
- if(!cronSecret||!resend||!url||!service)return new Response("Notifications not configured",{status:503});
- if(req.headers.get("x-circle-cron-secret")!==cronSecret)return new Response("Unauthorized",{status:401});
+ if(!url||!service)return new Response("Notifications not configured",{status:503});
+ if(!await authorized(req.headers.get("x-circle-cron-secret")||""))return new Response("Unauthorized",{status:401});
+ if(!resend){const {data}=await db.rpc("sos_resend_token");resend=String(data||"")}
+ if(!resend)return new Response("Sender not configured",{status:503});
  try{
   const mode=new URL(req.url).searchParams.get("mode");
   if(mode!=="immediate"&&mode!=="weekly")return new Response("Unknown mode",{status:400});
