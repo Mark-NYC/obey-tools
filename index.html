@@ -176,6 +176,12 @@
 
         .btn:hover { opacity: 0.85; }
 
+        /* Rise & Shine home banner (hidden after January 21, 2027) */
+        .rs-home{display:block;width:100%;max-width:360px;box-sizing:border-box;margin:-24px 0 24px;padding:14px 16px;border-radius:12px;background:#0e0d0c;color:#eeece6;text-decoration:none;text-align:center}
+        .rs-home[hidden]{display:none}
+        .rs-home b{display:block;font-size:15px;color:#cbb894;letter-spacing:.02em}
+        .rs-home span{display:block;margin-top:4px;font-size:13px;line-height:1.4;color:#c6c3bb}
+
         /* Conversation Box — live */
         .btn-conversation {
             background: #fff;
@@ -346,6 +352,20 @@
 
     <h1 class="site-wordmark" style="margin-bottom:16px;">OBEY.TOOLS</h1>
     <p data-i18n-html="index.tagline" style="max-width:320px; text-align:center; font-size:16px; line-height:1.45; color:#3a3a3c; margin-bottom:44px;">Simple tools to understand, obey, and pass on the commands of&nbsp;Jesus.</p>
+
+    <!-- Rise & Shine 2027: countdown before January 1, then "Day N of 21" through January 21 (local time). -->
+    <a href="daily-sos" class="rs-home" id="rs-home" hidden><b id="rs-home-h">Rise &amp; Shine 2027</b><span id="rs-home-t">21 days of Scripture together · January 1–21</span></a>
+    <script>{
+     const now=new Date(),start=new Date(2027,0,1),end=new Date(2027,0,22),el=document.getElementById('rs-home');
+     if(now<end){
+      if(now<start){const d=Math.ceil((start-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
+       document.getElementById('rs-home-h').textContent=d===1?'Rise & Shine starts tomorrow':'Rise & Shine starts in '+d+' days';
+       document.getElementById('rs-home-t').textContent='On January 1 we all read Day 1 together. Invite a friend to start with you →'}
+      else{const d=Math.floor((now-start)/864e5)+1;
+       document.getElementById('rs-home-h').textContent='Rise & Shine · Day '+d+' of 21';
+       document.getElementById('rs-home-t').textContent='Read today’s passage and share with your Circle →'}
+      el.hidden=false}
+    }</script>
 
     <div class="buttons">
 

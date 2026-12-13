@@ -26,6 +26,7 @@ const KEPT = {
     'obeytools_lang': 'language', 'onboarding-seen': 'UI flag', 'onboarding-safety-seen': 'UI flag', 'loc-permission-seen': 'UI flag',
     'obeytools_install_banner_dismissed': 'UI flag', 'obeyapp_reminder': 'iOS reminder time',
     'obeytools:daily-sos:milestones:v1': 'reading milestone counts, no content',
+    'obeytools:sos-email:requested:v1': 'UI flag: daily-email signup already offered', 'obeytools:sos-email:nudge-dismissed:v1': 'UI flag: date the email prompt was dismissed',
     'obeytools:daily-sos:preferences:v1': 'menu preference',
     'obeytools:sos-countdown-seen:v1': 'date the pre-fast countdown was last shown, a UI flag',
     'obeytools:theme:v1': 'light or dark page theme, a display preference',

@@ -134,6 +134,14 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 .celebrate .celebrate-links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}
 .celebrate .celebrate-links a,.celebrate .celebrate-links button{font-size:14px;font-weight:700;color:var(--green-ink);background:none;border:0;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
 .celebrate .invite-q{margin-top:10px;font-size:14px;color:var(--ink-2)}
+.email-nudge{margin-top:12px;padding-top:12px;border-top:1px solid rgba(127,127,127,.25)}
+.email-nudge .email-nudge-h{margin:0 0 8px;font-size:15px;font-weight:700;color:var(--ink)}
+.email-nudge-row{display:flex;flex-wrap:wrap;gap:8px}
+.email-nudge-row input{flex:1 1 180px;min-width:0;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid rgba(127,127,127,.4);background:var(--card);color:var(--ink);font:inherit;font-size:15px}
+.email-nudge-row button{min-height:44px;padding:10px 16px;border:0;border-radius:999px;background:var(--green);color:var(--deep);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.email-nudge-row button:disabled{opacity:.6}
+.email-nudge .email-nudge-note{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.celebrate .email-nudge .email-nudge-later{margin-top:4px;padding:6px 0;border:0;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);text-decoration:underline}
 @media(prefers-reduced-motion:no-preference){
  .celebrate{animation:rise .35s ease-out both}
  .done-mark circle{animation:pop .45s cubic-bezier(.2,.9,.3,1.3) both}
@@ -360,6 +368,12 @@ html[data-theme=light] #theme-btn .moon{display:block}
 .rs-pop-a button:hover{background:#e2d4b4}
 .rs-pop-a a{border:1px solid rgba(203,184,148,.5);color:#eeece6}
 .rs-pop-a button:focus-visible,.rs-pop-a a:focus-visible{outline:2px solid #e2d4b4;outline-offset:3px}
+.rs-pop .rs-pop-who{margin:14px 0 0;color:#eeece6}
+.rs-pop .rs-pop-who b{display:block;color:#cbb894}
+.rs-pop .rs-pop-sub{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:14px 0 0}
+.rs-pop-sub span{flex:1 0 100%;font-size:13px;color:#cbb894}
+.rs-pop-sub span:empty{display:none}
+.rs-pop-sub button,.rs-pop-sub a{padding:8px 0;border:0;background:none;color:#c6c3bb;font:inherit;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .fast21{max-width:var(--col);margin:10px auto 6px;padding:18px 20px;border-radius:4px;border:1px solid rgba(203,184,148,.35);background:#0e0d0c;color:#eeece6}
 .fast21-k{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#cbb894}
 .fast21 h2{margin:0 0 8px;font:800 19px/1.25 "Archivo Wide","Arial Black",sans-serif;text-transform:uppercase;color:#cbb894}
@@ -396,8 +410,9 @@ html[data-theme=light] #theme-btn .moon{display:block}
   <h2 id="rs-pop-h">The SOS journey begins January 1</h2>
   <div class="rs-count" role="timer" aria-live="off"><div><b id="rs-d">0</b><small>Days</small></div><div><b id="rs-h">0</b><small>Hours</small></div><div><b id="rs-m">0</b><small>Min</small></div><div><b id="rs-s">0</b><small>Sec</small></div></div>
   <p id="rs-pop-d">On January 1 we all start Day 1 together and read the same passage each day of the fast.</p>
-  <p>You’re welcome to start early. Everyone else begins on January 1.</p>
-  <div class="rs-pop-a"><button id="rs-pop-go" type="button">Start early</button><a id="rs-pop-join" href="/21-day-fast">Join the fast</a></div>
+  <p class="rs-pop-who"><b>Who’s starting with you?</b> Invite a friend, or start a Circle so you read the same passage each day.</p>
+  <div class="rs-pop-a"><button id="rs-pop-invite" type="button">Invite a friend</button><a id="rs-pop-circle" href="/follow-circles.html?new=1">Start a Circle</a></div>
+  <p class="rs-pop-sub"><span id="rs-pop-copied" role="status" aria-live="polite"></span><button id="rs-pop-go" type="button">Start early</button><a id="rs-pop-join" href="/21-day-fast">Join the fast</a></p>
  </div>
 </div>
 <script>{
@@ -413,8 +428,14 @@ html[data-theme=light] #theme-btn .moon{display:block}
   const timer=setInterval(tick,1000),before=document.activeElement;
   const close=()=>{clearInterval(timer);pop.hidden=true;document.removeEventListener('keydown',key);try{localStorage.setItem(SEEN_KEY,today)}catch{}if(before&&before.focus)before.focus({preventScroll:true})};
   const key=e=>{if(e.key==='Escape')close();else if(e.key==='Tab'){const f=[...pop.querySelectorAll('button,a:not([hidden])')],i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}};
+  // Invite: the phone's share sheet, or copy the link where there is none.
+  el('rs-pop-invite').onclick=async()=>{
+   const url='https://obey.tools/21-day-fast',text='On January 1 I’m starting Rise & Shine: 21 days of Scripture and prayer. Want to read along with me?';
+   if(navigator.share){try{await navigator.share({title:'Rise & Shine 2027',text,url})}catch{}return}
+   try{await navigator.clipboard.writeText(text+' '+url);el('rs-pop-copied').textContent='Invite link copied. Paste it in a text to a friend.'}catch{el('rs-pop-copied').textContent=url}
+  };
   el('rs-pop-go').onclick=close;pop.onclick=e=>{if(e.target===pop)close()};el('rs-pop-join').onclick=()=>{try{localStorage.setItem(SEEN_KEY,today)}catch{}};
-  tick();pop.hidden=false;document.addEventListener('keydown',key);el('rs-pop-go').focus({preventScroll:true});
+  tick();pop.hidden=false;document.addEventListener('keydown',key);el('rs-pop-invite').focus({preventScroll:true});
  }
 }</script>
 <nav id="days" class="days" aria-label="Swipe left or right to choose a reading day"></nav>
@@ -988,12 +1009,20 @@ function celebrate(){
  box.innerHTML='<svg class="done-mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20"/><path d="M12 20.5l5.5 5.5L28.5 15"/></svg>';
  const text=document.createElement('div');
  text.append(node('strong',c.title),node('p',c.line));
- if(fresh){
-  const q=node('p','Who could you begin following Jesus with?','invite-q');text.append(q);
+ // Day 21 is the last day of Rise & Shine: invite someone into the next 21.
+ const fastEnd=i+1===21;
+ if(fresh||fastEnd){
+  const q=node('p',fastEnd?'You finished Rise & Shine. Who could you invite to read the next 21 days with you?':'Who could you begin following Jesus with?','invite-q');text.append(q);
  }
  const links=document.createElement('div');links.className='celebrate-links';
  const journey=node('button','See your journey');journey.type='button';journey.addEventListener('click',journeyDialog);links.append(journey);
- if(fresh){const a=node('a','Start a Circle');a.href='/follow-circles.html?new=1&day='+(i+1);links.append(a)}
+ if(fresh||fastEnd){
+  const inv=node('button','Invite a friend');inv.type='button';
+  inv.addEventListener('click',async()=>{const url='https://obey.tools/daily-sos.html',msg='I’ve been reading through the Gospels day by day on Following Jesus’ Way. Want to read along with me?';
+   if(navigator.share){try{await navigator.share({title:'Following Jesus’ Way',text:msg,url})}catch{}return}
+   try{await navigator.clipboard.writeText(msg+' '+url);inv.textContent='Invite link copied'}catch{inv.textContent=url}});
+  links.append(inv);
+  const a=node('a','Start a Circle');a.href='/follow-circles.html?new=1&day='+(i+1);links.append(a)}
  text.append(links);box.append(text);
  $('status').classList.remove('complete');$('status').replaceChildren(box);
  for(const id of ['read-check','insight-check','sos-check']){const el=$(id);el.classList.remove('just-done');void el.offsetWidth;el.classList.add('just-done')}
