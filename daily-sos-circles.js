@@ -351,14 +351,62 @@ function updateTargetOptions(){
  for(const c of circles){
   const label=element('label',undefined,'following-target');
   const checkbox=element('input');checkbox.type='checkbox';checkbox.value=c.circle_id;
-  checkbox.checked=!!viewing&&viewing===c.circle_id; // sharing while viewing a Circle starts with that Circle
+  checkbox.addEventListener('change',updateSubmitLabel);
   label.append(checkbox,element('span',c.circle_name));
   root.append(label);
  }
+ selectDefaultTarget();
  const select=$('following-filter');select.replaceChildren();
  const all=element('option','All my Circles');all.value='';select.append(all);
  for(const c of circles){const opt=element('option',c.circle_name);opt.value=c.circle_id;select.append(opt)}
  filter='';select.value='';
+}
+// Sharing starts with the Circle you're reading with (or your daily Circle,
+// or your only Circle), so one tap on Share is enough.
+function defaultTarget(){
+ return viewedCircle()?.circle_id||primaryCircle()?.circle_id||(circles.length===1?circles[0].circle_id:null);
+}
+function selectDefaultTarget(){
+ const id=defaultTarget();
+ $('following-targets').querySelectorAll('input').forEach(cb=>cb.checked=cb.value===id);
+ updateSubmitLabel();
+}
+function updateSubmitLabel(){
+ const picked=[...$('following-targets').querySelectorAll('input:checked')].map(x=>x.value);
+ const verb=prefilled?'Share this':'Share';
+ $('following-submit').textContent=picked.length===1?verb+' with '+circleLabel(picked[0]):verb;
+}
+// Offer today's Obey (or Say) as a ready-to-send reflection. Fills the box
+// only when it is empty, so a reflection someone is writing is never lost.
+const PRIVATE_NOTE='Only what you write here is shared. Your SOS answers stay private.';
+let prefilled=false;
+function setPrefilled(on){
+ prefilled=on;$('following-else').hidden=!on;
+ $('following-privacy').textContent=on?'This is your Obey from today. Edit it if you like. Nothing is shared until you tap Share.':PRIVATE_NOTE;
+ updateSubmitLabel();
+}
+function prefillFromSos(){
+ const a=bridge()?.answers?.()||{},text=a.obey||a.say,body=$('following-body');
+ if(!text||body.value.trim())return;
+ body.value=text;setPrefilled(true);
+ if(!a.obey)$('following-privacy').textContent='This is your Say from today. Edit it if you like. Nothing is shared until you tap Share.';
+}
+function openShareForm(){
+ $('following-share-form').hidden=false;$('following-share-toggle').hidden=true;
+ if(bridge()?.completed?.())prefillFromSos();
+ updateSubmitLabel();
+}
+function resetShareForm(){
+ $('following-body').value='';setPrefilled(false);selectDefaultTarget();
+}
+// Just finished today's SOS: bring the Circle share forward, ready to send.
+const prompted=new Set();
+function promptShareAfterFinish(e){
+ if(!e?.detail?.fresh||!user||!circles.length||prompted.has(day()))return;
+ prompted.add(day());
+ openShareForm();
+ const smooth=matchMedia('(prefers-reduced-motion: no-preference)').matches;
+ setTimeout(()=>root.scrollIntoView({behavior:smooth?'smooth':'auto',block:'start'}),900);
 }
 let circlesLoaded=false;
 function applyPrimarySchedule(){
@@ -407,13 +455,12 @@ if(root){
  $('following-filter').addEventListener('change',()=>{filter=$('following-filter').value;fetchPosts(true)});
  $('following-more').addEventListener('click',()=>fetchPosts(false));
  $('following-share-toggle').addEventListener('click',()=>{
-  const form=$('following-share-form');form.hidden=!form.hidden;
-  $('following-share-toggle').hidden=!form.hidden;
-  if(!form.hidden)$('following-body').focus();
+  openShareForm();$('following-body').focus();
  });
+ $('following-else').addEventListener('click',()=>{$('following-body').value='';setPrefilled(false);$('following-body').focus()});
  $('following-cancel').addEventListener('click',()=>{
   $('following-share-form').hidden=true;$('following-share-toggle').hidden=!user||!circles.length;
-  $('following-share-toggle').focus();
+  resetShareForm();$('following-share-toggle').focus();
  });
  $('following-share-form').addEventListener('submit',async e=>{
   e.preventDefault();if(!user)return;
@@ -426,8 +473,7 @@ if(root){
    const rows=targets.map(circle_id=>({circle_id,author_id:user.id,body,reading_day:day()}));
    const {error}=await supabase.from('follow_circle_posts').insert(rows);
    if(error)throw error;
-   $('following-body').value='';
-   $('following-targets').querySelectorAll('input:checked').forEach(cb=>cb.checked=false);
+   resetShareForm();
    $('following-share-form').hidden=true;$('following-share-toggle').hidden=false;
    message('Shared with '+targets.map(circleLabel).join(', ')+'. Your friends will see it under this passage.');
    await fetchPosts(true);
@@ -438,7 +484,7 @@ if(root){
   $('following-filter').value='';updateShareEmphasis();fetchPosts(true);updateFriends();
  });
  window.addEventListener('sos:progress-saved',updateShareEmphasis);
- window.addEventListener('sos:day-completed',updateShareEmphasis);
+ window.addEventListener('sos:day-completed',e=>{updateShareEmphasis();promptShareAfterFinish(e)});
  window.addEventListener('sos:sync-applied',()=>{
   // Sync may restore a personal cursor; the shared primary schedule wins only
   // when loading the daily view, never when someone manually explores history.

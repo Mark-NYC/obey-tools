@@ -485,8 +485,8 @@ html[data-theme=light] #theme-btn .moon{display:block}
   <label for="following-body" class="sr-only">Your reflection</label>
   <textarea id="following-body" rows="3" maxlength="3000" required placeholder="What stood out? What are you putting into practice?"></textarea>
   <fieldset><legend>Share with</legend><div id="following-targets"></div></fieldset>
-  <p class="following-muted">Only what you write here is shared. Your SOS answers stay private.</p>
-  <div class="following-form-actions"><button id="following-cancel" class="following-text" type="button">Cancel</button><button id="following-submit" class="following-featured" type="submit">Share</button></div>
+  <p class="following-muted" id="following-privacy">Only what you write here is shared. Your SOS answers stay private.</p>
+  <div class="following-form-actions"><button id="following-cancel" class="following-text" type="button">Cancel</button><button id="following-else" class="following-text" type="button" hidden>Share something else</button><button id="following-submit" class="following-featured" type="submit">Share</button></div>
  </form>
  <div id="following-notice" role="status" aria-live="polite"></div>
  <div id="following-posts" aria-live="polite"></div>
@@ -959,10 +959,10 @@ function save(silent=false){
  if(changed){state.entries[state.day]=e;if(!persist()){$('save-state').textContent='Unable to save on this device.';if(!silent)$('status').textContent='Unable to save on this device.';return false}
   $('save-state').innerHTML=svgIcon(CHECK)+'Saved';}
  if(!silent){
-  const done=isComplete(entry());
-  if(done&&!celebrate()&&celebratedDay!==state.day){$('status').classList.add('complete');$('status').textContent='Day '+(state.day+1)+' is complete and saved.'}
+  const done=isComplete(entry()),fresh=done&&celebrate();
+  if(done&&!fresh&&celebratedDay!==state.day){$('status').classList.add('complete');$('status').textContent='Day '+(state.day+1)+' is complete and saved.'}
   else if(!done){$('status').classList.remove('complete');$('status').textContent=hasAnswer?(e.say&&e.obey&&e.share?'SOS saved. Mark the reading and Insight to complete the day.':'Saved. Finish the rest anytime.'):'Write one answer to start. You can finish the rest later.'}
-  if(done)window.dispatchEvent(new Event('sos:day-completed'));
+  if(done)window.dispatchEvent(new CustomEvent('sos:day-completed',{detail:{fresh}}));
  }
  renderAfterSave();
  return true;
@@ -1071,10 +1071,10 @@ function move(n){clearTimeout(draftTimer);if(!$('sos-panel').hidden)save(true);s
 
 $('open-reading').addEventListener('click',()=>changePanel('reading'));
 $('open-insight').addEventListener('click',()=>changePanel('insight'));
-$('mark-insight').addEventListener('click',()=>{const e=entry();if(!e.insight){e.insight=true;state.entries[state.day]=e;if(!persist())return;render();if(celebrate())window.dispatchEvent(new Event('sos:day-completed'))}changePanel('sos')});
+$('mark-insight').addEventListener('click',()=>{const e=entry();if(!e.insight){e.insight=true;state.entries[state.day]=e;if(!persist())return;render();if(celebrate())window.dispatchEvent(new CustomEvent('sos:day-completed',{detail:{fresh:true}}))}changePanel('sos')});
 $('open-sos').addEventListener('click',()=>changePanel('sos'));
 $('go-today').addEventListener('click',()=>move(todayIndex()));
-$('mark-read').addEventListener('click',()=>{if(!$('sos-panel').hidden)save(true);const e=entry();if(e.read){changePanel('insight');return}e.read=true;state.entries[state.day]=e;if(persist()){render();if(celebrate())window.dispatchEvent(new Event('sos:day-completed'));changePanel('insight')}});
+$('mark-read').addEventListener('click',()=>{if(!$('sos-panel').hidden)save(true);const e=entry();if(e.read){changePanel('insight');return}e.read=true;state.entries[state.day]=e;if(persist()){render();if(celebrate())window.dispatchEvent(new CustomEvent('sos:day-completed',{detail:{fresh:true}}));changePanel('insight')}});
 $('save').addEventListener('click',()=>save());
 let draftTimer;
 for(const key of ['say','obey','share']){
@@ -1178,6 +1178,9 @@ window.sosCircleBridge={
   const index=Number(requested)-1;
   if(Number.isInteger(index)&&index>=0&&index<readings.length&&index!==state.day)move(index);
  },
+ // Today's Say and Obey, only to offer them as a starting point for a Circle
+ // reflection. Nothing is shared until the person taps Share.
+ answers:()=>{const e=entry();return {say:String(e.say||'').trim(),obey:String(e.obey||'').trim()}},
  completed:()=>{
   const e=entry();
   return !!(e.read&&e.insight&&String(e.say||'').trim()&&String(e.obey||'').trim()&&String(e.share||'').trim());
