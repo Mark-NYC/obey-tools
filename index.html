@@ -176,11 +176,21 @@
 
         .btn:hover { opacity: 0.85; }
 
-        /* Rise & Shine home banner (hidden after January 21, 2027) */
-        .rs-home{display:block;width:100%;max-width:360px;box-sizing:border-box;margin:-24px 0 24px;padding:14px 16px;border-radius:12px;background:#0e0d0c;color:#eeece6;text-decoration:none;text-align:center}
-        .rs-home[hidden]{display:none}
-        .rs-home b{display:block;font-size:15px;color:#cbb894;letter-spacing:.02em}
-        .rs-home span{display:block;margin-top:4px;font-size:13px;line-height:1.4;color:#c6c3bb}
+        /* Rise & Shine top bar (hidden after January 21, 2027) */
+        .rs-bar{position:fixed;top:0;left:0;right:0;z-index:1600;display:flex;align-items:center;justify-content:center;gap:4px;
+            min-height:40px;padding:env(safe-area-inset-top,0px) 44px 0;box-sizing:border-box;background:#0e0d0c;
+            transform:translateY(-100%);transition:transform .3s ease}
+        .rs-bar.in{transform:none}
+        .rs-bar[hidden]{display:none}
+        .rs-bar a{padding:10px 0;font-size:13px;line-height:1.3;color:#eeece6;text-decoration:none;text-align:center}
+        .rs-bar a b{color:#cbb894;font-weight:700}
+        .rs-bar a span{color:#c6c3bb}
+        .rs-bar button{position:absolute;right:4px;bottom:0;width:40px;height:40px;border:0;background:none;color:#9f9a90;font-size:22px;line-height:1;cursor:pointer}
+        .rs-bar button:hover{color:#eeece6}
+        body,.acct-icon-btn{transition:padding-top .3s ease,top .3s ease}
+        body.has-rs-bar{padding-top:100px}
+        body.has-rs-bar .acct-icon-btn{top:calc(max(16px, env(safe-area-inset-top, 0px)) + 40px)!important}
+        @media (prefers-reduced-motion:reduce){.rs-bar,body,.acct-icon-btn{transition:none}}
 
         /* Conversation Box — live */
         .btn-conversation {
@@ -353,18 +363,26 @@
     <h1 class="site-wordmark" style="margin-bottom:16px;">OBEY.TOOLS</h1>
     <p data-i18n-html="index.tagline" style="max-width:320px; text-align:center; font-size:16px; line-height:1.45; color:#3a3a3c; margin-bottom:44px;">Simple tools to understand, obey, and pass on the commands of&nbsp;Jesus.</p>
 
-    <!-- Rise & Shine 2027: countdown before January 1, then "Day N of 21" through January 21 (local time). -->
-    <a href="daily-sos" class="rs-home" id="rs-home" hidden><b id="rs-home-h">Rise &amp; Shine 2027</b><span id="rs-home-t">21 days of Scripture together · January 1–21</span></a>
+    <!-- Rise & Shine 2027: a thin bar that slides down from the top. Countdown
+         before January 1, then "Day N of 21" through January 21 (local time).
+         Closing it hides it until the next phase (the fast starting). -->
+    <div class="rs-bar" id="rs-bar" hidden><a href="daily-sos" id="rs-bar-link"></a><button type="button" id="rs-bar-x" aria-label="Dismiss">&times;</button></div>
     <script>{
-     const now=new Date(),start=new Date(2027,0,1),end=new Date(2027,0,22),el=document.getElementById('rs-home');
-     if(now<end){
-      if(now<start){const d=Math.ceil((start-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
-       document.getElementById('rs-home-h').textContent=d===1?'Rise & Shine starts tomorrow':'Rise & Shine starts in '+d+' days';
-       document.getElementById('rs-home-t').textContent='On January 1 we all read Day 1 together. Invite a friend to start with you →'}
-      else{const d=Math.floor((now-start)/864e5)+1;
-       document.getElementById('rs-home-h').textContent='Rise & Shine · Day '+d+' of 21';
-       document.getElementById('rs-home-t').textContent='Read today’s passage and share with your Circle →'}
-      el.hidden=false}
+     const now=new Date(),start=new Date(2027,0,1),end=new Date(2027,0,22),bar=document.getElementById('rs-bar');
+     const phase=now<start?'countdown':'fast',KEY='obeytools:rs-home-bar:v1';
+     let closed=false;try{closed=localStorage.getItem(KEY)===phase}catch{}
+     if(now<end&&!closed){
+      const link=document.getElementById('rs-bar-link');
+      if(phase==='countdown'){const d=Math.ceil((start-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
+       link.innerHTML='<b>Rise &amp; Shine</b> starts '+(d===1?'tomorrow':'in '+d+' days')+' <span>· Start with us →</span>'}
+      else{const d=Math.floor((now-start)/864e5)+1;link.innerHTML='<b>Rise &amp; Shine</b> · Day '+d+' of 21 <span>· Today’s reading →</span>'}
+      bar.hidden=false;document.body.classList.add('has-rs-bar');
+      requestAnimationFrame(()=>requestAnimationFrame(()=>bar.classList.add('in')));
+      document.getElementById('rs-bar-x').onclick=()=>{
+       try{localStorage.setItem(KEY,phase)}catch{}
+       bar.classList.remove('in');document.body.classList.remove('has-rs-bar');
+       setTimeout(()=>{bar.hidden=true},300)};
+     }
     }</script>
 
     <div class="buttons">
