@@ -422,6 +422,7 @@ async function reloadAccount(){
   // Signed out is not an error: supabase-js reports it as AuthSessionMissingError.
   if(authError&&authError.name!=='AuthSessionMissingError')throw authError;
   user=next||null;circles=[];
+  window.sosAccountEmail=user?.email||''; // prefills the daily-email prompt
   if(!user)bridge()?.setSchedule?.(null);
   if(user){
    const {data,error}=await supabase.rpc('follow_circle_schedule');

@@ -46,7 +46,32 @@ function verseRange(ref:string):Array<[number,string]>{
  if(!output.length)throw new Error("Reading has no verses");
  return output;
 }
-function emailFor(day:number, job:Job){
+// Circle line for subscribers linked to an account in a Circle: who shared in
+// the last day, by count only (no names or post text in email).
+type CircleNote={name:string;shared:number;circleId:string}|null;
+async function circleNote(userId:string|null):Promise<CircleNote>{
+ if(!userId)return null;
+ try{
+  const {data:primary}=await db.from("follow_circle_primary").select("circle_id").eq("user_id",userId).maybeSingle();
+  let circleId=primary?.circle_id as string|undefined;
+  if(!circleId){
+   const {data:m}=await db.from("follow_circle_members").select("circle_id").eq("user_id",userId).order("joined_at").limit(1);
+   circleId=m?.[0]?.circle_id;
+  }
+  if(!circleId)return null;
+  const {data:c}=await db.from("follow_circles").select("name,closed_at").eq("id",circleId).maybeSingle();
+  if(!c||c.closed_at)return null;
+  const since=new Date(Date.now()-24*3600*1000).toISOString();
+  const {data:posts}=await db.from("follow_circle_posts").select("author_id").eq("circle_id",circleId).is("parent_id",null).neq("author_id",userId).gte("created_at",since).limit(200);
+  return {name:String(c.name),shared:new Set((posts||[]).map(p=>p.author_id)).size,circleId};
+ }catch{return null}
+}
+function circleSentence(n:NonNullable<CircleNote>){
+ return n.shared===1?"1 person in "+n.name+" shared a reflection yesterday. Read it and add yours."
+  :n.shared>1?n.shared+" people in "+n.name+" shared reflections yesterday. Read them and add yours."
+  :n.name+" is reading with you. Be the first to share a reflection today.";
+}
+function emailFor(day:number, job:Job, note:CircleNote=null){
  const item=readings[day-1] as Item;
  if(!item)throw new Error("Day out of range");
  const [title,reference,,phase,question]=item;
@@ -89,6 +114,7 @@ function emailFor(day:number, job:Job){
  '<div style="border-left:3px solid #00a468;padding:2px 0 2px 17px;margin:16px 0 29px">'+
  '<p style="font:700 12px/1.4 Arial,Helvetica,sans-serif;color:#007c4a;letter-spacing:1px;margin:0 0 8px">TODAY’S DISCOVERY</p>'+
  '<p style="font:18px/1.55 Georgia,Times New Roman,serif;color:#243b2d;margin:0">'+escapeHtml(question)+'</p></div>'+
+ (note?'<p style="font:15px/1.55 Arial,Helvetica,sans-serif;color:#243b2d;background:#eef6f1;border-radius:4px;padding:12px 14px;margin:0 0 14px">'+escapeHtml(circleSentence(note))+'</p>':'')+
  '<a href="'+actionUrl+'" style="display:block;text-align:center;text-decoration:none;background:#00a468;color:#ffffff;border-radius:4px;font:700 15px/1.4 Arial,Helvetica,sans-serif;padding:15px 18px">OPEN TODAY’S SOS</a>'+
  '<p style="font:13px/1.6 Arial,Helvetica,sans-serif;text-align:center;color:#6d7971;margin:11px 0 34px">Read · Say · Obey · Share</p>'+
  '</td></tr>'+
@@ -99,7 +125,7 @@ function emailFor(day:number, job:Job){
  '</td></tr></table></td></tr></table></body></html>';
  const plain='Follow Daily · Day '+day+' of 365 · '+phase+'\n'+title+'\n'+reference+' (WEB Updated)\n\n'+
  verses.map(([v,t])=>v+' '+t).join('\n')+'\n\nTODAY’S DISCOVERY\n'+question+
- '\n\nOPEN TODAY’S SOS\n'+actionUrl+'\n\nManage: '+manageUrl+'\nUnsubscribe: '+unsubUrl;
+ (note?'\n\n'+circleSentence(note):'')+'\n\nOPEN TODAY’S SOS\n'+actionUrl+'\n\nManage: '+manageUrl+'\nUnsubscribe: '+unsubUrl;
  return {subject:'Day '+day+': '+title+' | Follow Daily',html,text:plain,unsubUrl};
 }
 
@@ -242,12 +268,12 @@ Deno.serve(async (req)=>{
   for(const job of (due||[]) as Job[]){
    try{
     const {data:subscription,error:subscriptionError}=await db.from("sos_email_subscriptions")
-      .select("status,next_day").eq("id",job.sub_id).single();
+      .select("status,next_day,user_id").eq("id",job.sub_id).single();
     if(subscriptionError||subscription?.status!=="active"||subscription?.next_day!==job.day_no){
       await db.rpc("sos_mark_failed",{p_id:job.delivery_id,p_error:"Subscription was paused, stopped, or advanced before dispatch"});
       continue;
     }
-    const message=emailFor(job.day_no,job);
+    const message=emailFor(job.day_no,job,await circleNote(subscription.user_id||null));
     const res=await fetch("https://api.resend.com/emails",{
      method:"POST",
      headers:{"Authorization":"Bearer "+resendToken,"Content-Type":"application/json",
