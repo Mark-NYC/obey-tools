@@ -107,11 +107,11 @@ footer a{color:var(--mute)}
 
 <header class="hero">
  <div class="frame">
- <canvas class="map" id="map" role="img" aria-label="United States map showing approximate regions of confirmed signups who shared a ZIP code"></canvas>
+ <canvas class="map" id="map" role="img" aria-label="Animated United States map. Bright lights mark approximate regions of confirmed signups who shared a ZIP code."></canvas>
  <div class="wrap">
   <h1><span>Rise &amp; Shine</span> <span>2027</span></h1>
   <p class="tag">21 days of fasting · January 1–21</p>
-  <p class="said" id="said" role="status" hidden></p><p class="fine">Map lights show approximate regions for confirmed signups that shared a ZIP code.</p>
+  <p class="said" id="said" role="status" hidden></p><p class="fine">Brighter lights mark approximate signup regions. The spreading glow is part of the animation.</p>
   <p class="verse">“Arise, shine; for your light has come, and the LORD’s glory has risen on you.”<cite>Isaiah 60:1</cite></p>
   <div id="before"><div class="count" role="timer" aria-label="Time until the fast begins">
    <div><b id="cd-d">--</b><small>Days</small></div><div><b id="cd-h">--</b><small>Hours</small></div><div><b id="cd-m">--</b><small>Min</small></div><div><b id="cd-s">--</b><small>Sec</small></div>
@@ -177,7 +177,7 @@ footer a{color:var(--mute)}
 <footer><div class="wrap">Isaiah 60:1 · Isaiah 58 · Matthew 6:16–18 · Joel 2:12<br><a href="/">OBEY.TOOLS</a></div></footer>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="/rise-map.js?v=20261214-signups"></script>
+<script src="/rise-map.js?v=20261214-sky"></script>
 <script>
 {
  const FN='https://mjiswwujcsmayuytoaul.supabase.co/functions/v1/follow-circle-announcements';
@@ -199,7 +199,7 @@ footer a{color:var(--mute)}
  tick();setInterval(tick,1000);
 
  // ---- Map (rise-map.js) ----
- RiseMap($('map'),{lightsUrl:FN+'/lights?campaign=fast21&v=20261214-signups',actualOnly:true,onCount:(_n,stats)=>{
+ RiseMap($('map'),{lightsUrl:FN+'/lights?campaign=fast21&v=20261214-sky',onCount:(_n,stats)=>{
   const total=stats?.signupCount;
   if(!Number.isSafeInteger(total)||total<0)return;
   const p=$('said');p.replaceChildren();const b=document.createElement('b');
