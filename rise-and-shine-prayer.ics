@@ -5,13 +5,15 @@ CALSCALE:GREGORIAN
 METHOD:PUBLISH
 BEGIN:VEVENT
 UID:rise-and-shine-prayer-20270121@obey.tools
-DTSTAMP:20261215T002700Z
+SEQUENCE:1
+DTSTAMP:20261215T004543Z
 DTSTART:20270122T000000Z
 DTEND:20270122T010000Z
 SUMMARY:Rise & Shine Closing Prayer
-LOCATION:Online on Google Meet
-DESCRIPTION:One hour of prayer to close the Rise & Shine fast.\n
- Return to the event page for the joining link.
+LOCATION:https://meet.google.com/phg-hfcj-roy
+DESCRIPTION:One hour of prayer to close the Rise & Shine fast.\n\nJoin on G
+ oogle Meet: https://meet.google.com/phg-hfcj-roy\nEvent details: https://o
+ bey.tools/rise-and-shine-prayer
 URL:https://obey.tools/rise-and-shine-prayer
 END:VEVENT
 END:VCALENDAR
