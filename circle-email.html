@@ -65,9 +65,21 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
     const m=$('map');m.hidden=false;document.querySelector('main').classList.add('lit');
     RiseMap(m,{lightsUrl:api+'/lights?campaign=fast21&fresh='+Date.now()});
     const reading=r.way===2;
+    const subscribe=document.createElement('button');
+    subscribe.type='button';subscribe.textContent='Email me the 21 daily readings';subscribe.className='btn';
+    subscribe.onclick=async()=>{
+     subscribe.disabled=true;$('msg').textContent='';
+     try{
+      const res=await fetch(api.replace(/follow-circle-announcements$/,'daily-sos-delivery')+'/fast-enroll?token='+encodeURIComponent(token),{method:'POST',cache:'no-store'});
+      const body=await res.json().catch(()=>({}));
+      if(!res.ok)throw Error(body.error||'Please try again.');
+      subscribe.hidden=true;
+      $('msg').textContent='You’re subscribed to the Rise & Shine daily readings.';
+     }catch(e){$('msg').textContent=e.message;subscribe.disabled=false;}
+    };
     show('You’re confirmed'+(r.name?', '+r.name:'')+'.',
-     reading?'We’ll email a few reminders for the fast. We start together January 1. Try the first reading now: read the passage, then write one thing you’ll do in response.':'We’ll email a few reminders for the fast. Before January 1, ask God what to set aside and tell one person.',
-     reading?[link('/daily-sos.html?day=1&fast21=ready','Try Day 1')]:[link('/21-day-fast','Back to the fast guide')]);
+     reading?'We’ll email a few reminders for the fast. If you’d like the passage in your inbox each morning, opt in below. Readings start January 1 at 7 a.m. Eastern and stop after Day 21 unless you choose to continue.':'We’ll email a few reminders for the fast. Before January 1, ask God what to set aside and tell one person.',
+     reading?[subscribe,link('/daily-sos.html?day=1&fast21=ready','Try Day 1 first','ghost')]:[link('/21-day-fast','Back to the fast guide')]);
    }catch(e){
     const b=document.createElement('button');b.type='button';b.textContent='Try again';b.onclick=go;
     show('We couldn’t confirm that',e.message,[b]);
