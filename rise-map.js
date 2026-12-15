@@ -46,9 +46,27 @@ window.RiseMap=function(canvas,{lightsUrl,onCount,actualOnly=false,cityLights=[]
    const age=t-d.on;
    // Flicker as it catches, then a steady glow with a gentle twinkle.
    let a=age<.45?(Math.random()<.5?.25:1)*Math.min(1,age*4+.2):.72+.28*Math.sin(t*d.sp+d.tw);
-   const big=d.real?2.6:1;
-   ctx.globalAlpha=d.real?Math.min(1,a+.2):a*.55;ctx.drawImage(glow,d.x*scale-g*big/2,d.y*scale-g*big/2,g*big,g*big);
-   ctx.globalAlpha=Math.min(1,a+.1);ctx.fillStyle=d.real?'#fffaf0':'#f6e8c8';ctx.beginPath();ctx.arc(d.x*scale,d.y*scale,r*(d.real?1.7:1.15),0,6.283);ctx.fill();
+   if(d.real){
+    // Keep the wick on the location; only the tip and halo move.
+    const phase=d.tw, time=reduce?0:t;
+    const shimmer=reduce?1:1+.13*Math.sin(time*11+phase)+.06*Math.sin(time*19-phase);
+    const lean=reduce?0:r*(.66*Math.sin(time*4.2+phase)+.22*Math.sin(time*8.4-phase));
+    const x=d.x*scale,y=d.y*scale+r*.5,h=r*4.1*shimmer,w=r*1.31;
+    const tip=x+lean, halo=g*(2.12+.22*shimmer);
+    ctx.globalAlpha=Math.min(1,(a+.24)*shimmer);
+    ctx.drawImage(glow,x+lean*.42-halo/2,y-h*.53-halo/2,halo,halo);
+    const flame=ctx.createLinearGradient(x,y,x,y-h);
+    flame.addColorStop(0,'#ff9648');flame.addColorStop(.47,'#ffd58d');flame.addColorStop(1,'#fff6d9');
+    ctx.fillStyle=flame;ctx.beginPath();ctx.moveTo(x,y);
+    ctx.bezierCurveTo(x-w*1.85,y-r*.35,x-w*.95,y-h*.64,tip,y-h);
+    ctx.bezierCurveTo(tip+w*.12,y-h*.63,x+w*1.95,y-h*.33,x+w*.91,y-r*.28);
+    ctx.quadraticCurveTo(x+w*.55,y,x,y);ctx.fill();
+    ctx.fillStyle='#fff8e3';ctx.globalAlpha=Math.min(1,a+.15);
+    ctx.beginPath();ctx.ellipse(x+lean*.17,y-r*.86,w*.5,h*.22,lean/(r*5),0,6.283);ctx.fill();
+    continue;
+   }
+   ctx.globalAlpha=a*.55;ctx.drawImage(glow,d.x*scale-g/2,d.y*scale-g/2,g,g);
+   ctx.globalAlpha=Math.min(1,a+.1);ctx.fillStyle='#f6e8c8';ctx.beginPath();ctx.arc(d.x*scale,d.y*scale,r*1.15,0,6.283);ctx.fill();
   }
   ctx.globalAlpha=1;
   if(!reduce&&visible)raf=requestAnimationFrame(draw);
