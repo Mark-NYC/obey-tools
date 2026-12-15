@@ -189,7 +189,7 @@
         .rs-bar button:hover{color:#eeece6}
         /* The little lights live at the edges; the text sits over the solid charcoal center. */
         .rs-bar a,.rs-bar button{z-index:1}
-        .rs-sparks{position:absolute;bottom:0;height:40px;width:min(16vw,125px);pointer-events:none}
+        .rs-sparks{position:absolute;bottom:0;height:40px;width:min(16vw,156px);pointer-events:none}
         .rs-sparks-left{left:6px}
         .rs-sparks-right{right:45px}
         .rs-sparks i{position:absolute;left:var(--x);top:var(--y);width:3px;height:3px;border-radius:50%;
@@ -388,7 +388,7 @@
     <!-- Rise & Shine 2027: a thin bar that slides down from the top. Countdown
          before January 1, then "Day N of 21" through January 21 (local time).
          Closing it hides it until the next phase (the fast starting). -->
-    <div class="rs-bar" id="rs-bar" hidden><span class="rs-sparks rs-sparks-left" aria-hidden="true"><i style="--x:9%;--y:67%;--delay:0.1s"></i><i style="--x:25%;--y:34%;--delay:0.7s"></i><i style="--x:46%;--y:70%;--delay:1.4s"></i><i style="--x:68%;--y:28%;--delay:2.1s"></i><i style="--x:81%;--y:60%;--delay:2.8s"></i></span><span class="rs-sparks rs-sparks-right" aria-hidden="true"><i style="--x:18%;--y:59%;--delay:0.4s"></i><i style="--x:37%;--y:30%;--delay:1.1s"></i><i style="--x:56%;--y:69%;--delay:1.8s"></i><i style="--x:75%;--y:34%;--delay:2.5s"></i><i style="--x:91%;--y:62%;--delay:3.3s"></i></span><a href="21-day-fast" id="rs-bar-link"></a><button type="button" id="rs-bar-x" aria-label="Dismiss">&times;</button></div>
+    <div class="rs-bar" id="rs-bar" hidden><span class="rs-sparks rs-sparks-left" aria-hidden="true"><i style="--x:7%;--y:21%;--delay:0.12s"></i><i style="--x:13%;--y:62%;--delay:0.37s"></i><i style="--x:23%;--y:42%;--delay:0.69s"></i><i style="--x:30%;--y:81%;--delay:0.94s"></i><i style="--x:38%;--y:23%;--delay:1.2s"></i><i style="--x:46%;--y:65%;--delay:1.46s"></i><i style="--x:53%;--y:43%;--delay:1.71s"></i><i style="--x:59%;--y:80%;--delay:1.98s"></i><i style="--x:67%;--y:18%;--delay:2.24s"></i><i style="--x:75%;--y:59%;--delay:2.51s"></i><i style="--x:84%;--y:37%;--delay:2.81s"></i><i style="--x:92%;--y:74%;--delay:3.12s"></i></span><span class="rs-sparks rs-sparks-right" aria-hidden="true"><i style="--x:8%;--y:66%;--delay:0.25s"></i><i style="--x:16%;--y:34%;--delay:0.51s"></i><i style="--x:24%;--y:17%;--delay:0.8s"></i><i style="--x:30%;--y:80%;--delay:1.05s"></i><i style="--x:38%;--y:48%;--delay:1.32s"></i><i style="--x:46%;--y:23%;--delay:1.57s"></i><i style="--x:54%;--y:65%;--delay:1.83s"></i><i style="--x:62%;--y:37%;--delay:2.11s"></i><i style="--x:69%;--y:82%;--delay:2.38s"></i><i style="--x:77%;--y:53%;--delay:2.65s"></i><i style="--x:86%;--y:23%;--delay:2.95s"></i><i style="--x:94%;--y:63%;--delay:3.3s"></i></span><a href="21-day-fast" id="rs-bar-link"></a><button type="button" id="rs-bar-x" aria-label="Dismiss">&times;</button></div>
     <script>{
      const now=new Date(),start=new Date(2027,0,1),end=new Date(2027,0,22),bar=document.getElementById('rs-bar');
      const phase=now<start?'countdown':'fast',KEY='obeytools:rs-home-bar:v1';
