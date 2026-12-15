@@ -71,14 +71,17 @@ function circleSentence(n:NonNullable<CircleNote>){
   :n.shared>1?n.shared+" people in "+n.name+" shared reflections yesterday. Read them and add yours."
   :n.name+" is reading with you. Be the first to share a reflection today.";
 }
-function emailFor(day:number, job:Job, note:CircleNote=null){
+function emailFor(day:number, job:Job, note:CircleNote=null, fast=false){
  const item=readings[day-1] as Item;
  if(!item)throw new Error("Day out of range");
  const [title,reference,,phase,question]=item;
  const verses=verseRange(reference);
- const actionUrl="https://obey.tools/daily-sos.html?day="+day;
- const unsubUrl=projectUrl+"/functions/v1/daily-sos-delivery/unsubscribe?token="+encodeURIComponent(job.unsubscribe_id);
- const manageUrl="https://obey.tools/follow-daily-manage.html?token="+encodeURIComponent(job.unsubscribe_id);
+ const actionUrl="https://obey.tools/daily-sos.html?day="+day+(fast&&day===1?"&fast21=ready":"");
+ const token=encodeURIComponent(job.unsubscribe_id);
+ const unsubUrl=projectUrl+"/functions/v1/daily-sos-delivery/"+(fast?"fast-stop":"unsubscribe")+"?token="+token;
+ const manageUrl=fast?"https://obey.tools/fast-reading.html?stop="+token:"https://obey.tools/follow-daily-manage.html?token="+token;
+ const keepUrl=fast&&day===21?"https://obey.tools/fast-reading.html?continue="+token:"";
+ const banner=fast&&day<=21?"RISE & SHINE &nbsp;·&nbsp; DAY "+day+" OF 21":"FOLLOW DAILY &nbsp;·&nbsp; DAY "+day+" OF 365";
  // Editorial reading layout: Scripture sits directly on the page, never in a
  // separate colored panel. Short paragraphs make long passages easy to read.
  const verseHtml=verses.map(([v,content])=>
@@ -106,7 +109,7 @@ function emailFor(day:number, job:Job, note:CircleNote=null){
  '<span style="font:800 22px/1 Arial,Helvetica,sans-serif;letter-spacing:-1px;color:#08301f">OBEY<span style="color:#00a468">.</span>TOOLS</span>'+
  '</td></tr>'+
  '<tr><td class="reading-pad" style="padding:29px 38px 0">'+
- '<p style="margin:0 0 13px;font:700 12px/1.5 Arial,Helvetica,sans-serif;letter-spacing:1.3px;color:#007c4a">FOLLOW DAILY &nbsp;·&nbsp; DAY '+day+' OF 365 &nbsp;·&nbsp; '+escapeHtml(phase)+'</p>'+
+ '<p style="margin:0 0 13px;font:700 12px/1.5 Arial,Helvetica,sans-serif;letter-spacing:1.3px;color:#007c4a">'+banner+' &nbsp;·&nbsp; '+escapeHtml(phase)+'</p>'+
  '<h1 class="reading-title" style="font:700 35px/1.2 Georgia,Times New Roman,serif;color:#08301f;letter-spacing:-.6px;margin:0 0 10px">'+escapeHtml(title)+'</h1>'+
  '<p style="margin:0 0 28px;font:14px/1.5 Arial,Helvetica,sans-serif;color:#68746c">'+escapeHtml(reference)+' &nbsp;·&nbsp; WEB Updated</p>'+
  paragraphs.join("")+
@@ -117,6 +120,7 @@ function emailFor(day:number, job:Job, note:CircleNote=null){
  (note?'<p style="font:15px/1.55 Arial,Helvetica,sans-serif;color:#243b2d;background:#eef6f1;border-radius:4px;padding:12px 14px;margin:0 0 14px">'+escapeHtml(circleSentence(note))+'</p>':'')+
  '<a href="'+actionUrl+'" style="display:block;text-align:center;text-decoration:none;background:#00a468;color:#ffffff;border-radius:4px;font:700 15px/1.4 Arial,Helvetica,sans-serif;padding:15px 18px">OPEN TODAY’S SOS</a>'+
  '<p style="font:13px/1.6 Arial,Helvetica,sans-serif;text-align:center;color:#6d7971;margin:11px 0 34px">Read · Say · Obey · Share</p>'+
+ (keepUrl?'<p style="font:16px/1.6 Arial,Helvetica,sans-serif;margin:0 0 28px">This is the last reading email for the fast. Want to keep going? <a href="'+keepUrl+'">Continue with Day 22</a>. If not, you don’t need to do anything.</p>':'')+
  '</td></tr>'+
  '<tr><td class="reading-pad" style="padding:21px 38px 30px;border-top:1px solid #e4eae6">'+
  '<p style="font:12px/1.7 Arial,Helvetica,sans-serif;text-align:center;color:#748078;margin:0">You chose to receive Follow Daily emails.<br>'+
@@ -125,8 +129,10 @@ function emailFor(day:number, job:Job, note:CircleNote=null){
  '</td></tr></table></td></tr></table></body></html>';
  const plain='Follow Daily · Day '+day+' of 365 · '+phase+'\n'+title+'\n'+reference+' (WEB Updated)\n\n'+
  verses.map(([v,t])=>v+' '+t).join('\n')+'\n\nTODAY’S DISCOVERY\n'+question+
- (note?'\n\n'+circleSentence(note):'')+'\n\nOPEN TODAY’S SOS\n'+actionUrl+'\n\nManage: '+manageUrl+'\nUnsubscribe: '+unsubUrl;
- return {subject:'Day '+day+': '+title+' | Follow Daily',html,text:plain,unsubUrl};
+ (note?'\n\n'+circleSentence(note):'')+'\n\nOPEN TODAY’S SOS\n'+actionUrl+
+ (keepUrl?'\n\nThis is the last reading email for the fast. Continue with Day 22 if you want to keep going: '+keepUrl:'')+
+ '\n\nManage: '+manageUrl+'\nUnsubscribe: '+unsubUrl;
+ return {subject:'Day '+day+': '+title+' | '+(fast&&day<=21?'Rise & Shine':'Follow Daily'),html,text:plain,unsubUrl};
 }
 
 
@@ -230,10 +236,74 @@ async function unsubscribe(req:Request,url:URL){
  return json({ok:true,unsubscribed:true});
 }
 
+const FAST_CIRCLE_ID="853d179d-f43b-4e7b-b803-1d71f7b61211";
+const etDate=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+async function fastReadingAction(req:Request,url:URL,action:string){
+ const token=url.searchParams.get("token")||"";
+ if(!validToken(token))return json({error:"This link isn’t valid."},400);
+ if(req.method==="GET"&&action!=="fast-enroll")
+  return new Response(null,{status:302,headers:{"Location":"https://obey.tools/fast-reading.html?"+(action==="fast-stop"?"stop=":"continue=")+encodeURIComponent(token),"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
+ if(req.method!=="POST")return json({error:"Method not allowed"},405);
+ if(action==="fast-enroll"){
+  if(etDate()>"2027-01-21")return json({error:"The fast has ended. Use Follow Daily to start a reading plan."},410);
+  const {data:guest,error}=await db.from("follow_circle_guests").select("id").eq("circle_id",FAST_CIRCLE_ID).eq("status","confirmed").eq("confirm_token",token).maybeSingle();
+  if(error)return json({error:"Could not check your subscription. Try again."},503);
+  if(!guest)return json({error:"Confirm your Rise & Shine email first."},403);
+  const {error:saveError}=await db.from("fast21_reading_subscriptions")
+    .upsert({guest_id:guest.id,stopped_at:null},{onConflict:"guest_id"});
+  if(saveError)return json({error:"Could not sign up. Try again."},503);
+  return json({ok:true});
+ }
+ const {data:sub,error:subError}=await db.from("fast21_reading_subscriptions").select("guest_id,stopped_at").eq("token",token).maybeSingle();
+ if(subError)return json({error:"Could not check your subscription. Try again."},503);
+ if(!sub)return json({error:"This link isn’t valid."},404);
+ if(action==="fast-stop"){
+  const {error}=await db.from("fast21_reading_subscriptions").update({stopped_at:new Date().toISOString(),continued_at:null}).eq("guest_id",sub.guest_id);
+  return error?json({error:"Could not stop emails. Try again."},503):json({ok:true});
+ }
+ if(sub.stopped_at||etDate()<"2027-01-21"||etDate()>"2027-12-31")return json({error:"This continuation link isn’t active."},410);
+ const {data:guest,error:guestError}=await db.from("follow_circle_guests").select("id").eq("id",sub.guest_id).eq("status","confirmed").maybeSingle();
+ if(guestError)return json({error:"Could not check your signup. Try again."},503);
+ if(!guest)return json({error:"Your Rise & Shine signup is no longer active."},410);
+ const {data:updated,error}=await db.from("fast21_reading_subscriptions").update({continued_at:new Date().toISOString()}).eq("guest_id",sub.guest_id).is("stopped_at",null).select("guest_id").maybeSingle();
+ return error?json({error:"Could not continue. Try again."},503):updated?json({ok:true}):json({error:"These reading emails are stopped."},410);
+}
+type FastJob={guest_id:string;recipient:string;day_no:number;token:string};
+async function dispatchFastReadings(resendToken:string){
+ const {data:jobs,error:claimError}=await db.rpc("fast21_reading_claim",{p_limit:12});
+ if(claimError){console.error("Fast reading claim failed",claimError.code);return {sent:0,failed:1};}
+ let sent=0,failed=0;
+ for(const row of (jobs||[]) as FastJob[]){
+  try{
+   const [{data:sub,error:subError},{data:guest,error:guestError},{data:day,error:dayError}]=await Promise.all([
+    db.from("fast21_reading_subscriptions").select("stopped_at,continued_at").eq("guest_id",row.guest_id).maybeSingle(),
+    db.from("follow_circle_guests").select("status,email").eq("id",row.guest_id).maybeSingle(),
+    db.rpc("fast21_reading_day",{p_now:new Date().toISOString()})
+   ]);
+   if(subError||guestError||dayError)throw Error("Could not recheck fast reading eligibility");
+   if(!sub||sub.stopped_at||guest?.status!=="confirmed"||guest.email!==row.recipient||day!==row.day_no||(row.day_no>21&&!sub.continued_at))continue;
+   const message=emailFor(row.day_no,{delivery_id:"",sub_id:row.guest_id,recipient:row.recipient,day_no:row.day_no,tz:"America/New_York",unsubscribe_id:row.token},null,true);
+   const res=await fetch("https://api.resend.com/emails",{
+    method:"POST",
+    headers:{"Authorization":"Bearer "+resendToken,"Content-Type":"application/json","Idempotency-Key":"rise-shine-2027-reading-"+row.guest_id+"-"+row.day_no},
+    body:JSON.stringify({from:"Follow Daily <daily@obey.tools>",to:[row.recipient],subject:message.subject,html:message.html,text:message.text,
+     headers:{"List-Unsubscribe":"<"+message.unsubUrl+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})
+   });
+   if(!res.ok)throw Error("Resend HTTP "+res.status);
+   const response=await res.json().catch(()=>({}));
+   const {error}=await db.from("fast21_reading_deliveries").update({sent_at:new Date().toISOString(),provider_id:response.id||null}).eq("guest_id",row.guest_id).eq("day_no",row.day_no);
+   if(error)throw Error("Could not mark fast reading sent: "+error.code);
+   sent++;
+  }catch(err){failed++;console.error("Fast reading delivery failed",err instanceof Error?err.message:"Unknown error");}
+ }
+ return {sent,failed};
+}
 Deno.serve(async (req)=>{
  try{
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   const url=new URL(req.url);
+  const action=url.pathname.split("/").at(-1)||"";
+  if(["fast-enroll","fast-stop","fast-continue"].includes(action))return await fastReadingAction(req,url,action);
   if(url.pathname.endsWith("/subscribe"))return await subscribe(req);
   if(url.pathname.endsWith("/confirm"))return await confirm(req,url);
   if(url.pathname.endsWith("/manage"))return await manage(req,url);
@@ -296,6 +366,7 @@ Deno.serve(async (req)=>{
     await db.rpc("sos_mark_failed",{p_id:job.delivery_id,p_error:detail});
    }
   }
-  return json({ok:true,enabled:true,claimed:(due||[]).length,sent,failed});
+  const fastReadings=await dispatchFastReadings(resendToken).catch(()=>({sent:0,failed:1}));
+  return json({ok:true,enabled:true,claimed:(due||[]).length,sent,failed,fastReadings});
  }catch(e){console.error("Daily SOS exception",e instanceof Error?e.message:"unknown");return json({error:"Internal error"},500)}
 });
