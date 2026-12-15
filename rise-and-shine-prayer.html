@@ -63,6 +63,14 @@ footer a{color:var(--mute)}
 .prayer-frame::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 52%,rgba(14,13,12,.78) 0%,rgba(14,13,12,.58) 42%,rgba(14,13,12,.18) 77%);pointer-events:none}
 .prayer-frame h1{margin:0 0 18px;text-wrap:balance}
 .prayer-frame .eyebrow{margin:0 0 27px;color:var(--gold2);letter-spacing:.23em}
+.count{display:flex;justify-content:center;gap:18px;margin:22px 0 8px;font-variant-numeric:tabular-nums}
+.count div{text-align:center}
+.count b{display:block;font:800 30px/1 var(--display);color:var(--gold2)}
+.count small{font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.live{font:800 clamp(20px,3.4vw,28px)/1.1 var(--display);text-transform:uppercase;color:var(--gold2);margin:22px 0 6px}
+.prayer-frame .count{gap:clamp(9px,3vw,18px)}
+.prayer-frame .count b{font-size:clamp(23px,6vw,30px)}
+.prayer-frame .count small{letter-spacing:.12em}
 .prayer-frame .when-line{margin:0 auto 6px;text-wrap:balance}
 .prayer-frame .verse{margin:16px auto 0;max-width:28em;color:var(--ink)}
 .join-section{padding:38px 0 8px}
@@ -88,6 +96,13 @@ footer a{color:var(--mute)}
     <h1><span>Closing</span> <span>Prayer</span></h1>
     <p class="tag when-line"><time datetime="2027-01-21T19:00:00-05:00">Thursday, January 21</time> · 7–8 p.m. Eastern</p>
     <p class="verse">Let’s close the fast together. One hour to thank God for what He’s shown us and pray for what comes next.</p>
+    <div class="count" id="prayer-countdown" role="timer" aria-label="Time until closing prayer begins" hidden>
+     <div><b id="prayer-days">--</b><small>Days</small></div>
+     <div><b id="prayer-hours">--</b><small>Hours</small></div>
+     <div><b id="prayer-mins">--</b><small>Min</small></div>
+     <div><b id="prayer-secs">--</b><small>Sec</small></div>
+    </div>
+    <p class="live" id="prayer-clock-status" role="status" hidden></p>
    </div>
   </div>
  </header>
@@ -112,6 +127,28 @@ footer a{color:var(--mute)}
 <footer><a href="/21-day-fast">Back to Rise &amp; Shine</a></footer>
 <script src="/rise-map.js?v=20261214-candle"></script>
 <script>
+{
+ const start=Date.parse(document.querySelector('.when-line time').dateTime);
+ const end=start+60*60*1000;
+ const timer=document.getElementById('prayer-countdown');
+ const status=document.getElementById('prayer-clock-status');
+ const values=['days','hours','mins','secs'].map(unit=>document.getElementById('prayer-'+unit));
+ function tick(now=Date.now()){
+  if(now>=start){
+   timer.hidden=true;
+   const label=now<end?'Closing prayer is underway':'The prayer gathering has ended';
+   if(status.textContent!==label)status.textContent=label;
+   status.hidden=false;
+   return now<end;
+  }
+  let seconds=Math.ceil((start-now)/1000);
+  const parts=[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60];
+  values.forEach((node,i)=>{node.textContent=String(parts[i]).padStart(2,'0')});
+  status.hidden=true;timer.hidden=false;
+  return true;
+ }
+ if(tick()){const interval=setInterval(()=>{if(!tick())clearInterval(interval)},1000)}
+}
  if(typeof RiseMap==='function')RiseMap(document.getElementById('prayer-map'),{
   lightsUrl:'https://mjiswwujcsmayuytoaul.supabase.co/functions/v1/follow-circle-announcements/lights?campaign=fast21&v=20261214-citylights',
   cityLights:[[2041,1],[3360,1]]
