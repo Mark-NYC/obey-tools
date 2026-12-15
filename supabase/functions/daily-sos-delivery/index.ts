@@ -132,13 +132,30 @@ function emailFor(day:number, job:Job, note:CircleNote=null, fast=false){
  (note?'\n\n'+circleSentence(note):'')+'\n\nOPEN TODAY’S SOS\n'+actionUrl+
  (keepUrl?'\n\nThis is the last reading email for the fast. Continue with Day 22 if you want to keep going: '+keepUrl:'')+
  '\n\nManage: '+manageUrl+'\nUnsubscribe: '+unsubUrl;
- return {subject:'Day '+day+': '+title+' | '+(fast&&day<=21?'Rise & Shine':'Follow Daily'),html,text:plain,unsubUrl};
+ const riseShine=fast&&day<=21;
+ return {subject:'Day '+day+': '+title+' | '+(riseShine?'Rise & Shine':'Follow Daily'),html:riseShine?riseShineReadingColors(html):html,text:plain,unsubUrl};
 }
 
 
 const signupFrom="Follow Daily <daily@obey.tools>";
 const emailCheck=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function validToken(t:string){return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(t)}
+// Match the public Rise & Shine palette without changing personal or post-fast emails.
+function riseShineReadingColors(html:string){
+ const colors:Record<string,string>={
+  "#ffffff":"#0e0d0c","#fff":"#0e0d0c","#252b28":"#eeece6",
+  "#008850":"#e2d4b4","#08301f":"#eeece6","#00a468":"#cbb894",
+  "#007c4a":"#e2d4b4","#007b4e":"#e2d4b4","#d8e6dc":"#493e30",
+  "#e4eae6":"#493e30","#68746c":"#c6c3bb","#748078":"#c6c3bb",
+  "#243b2d":"#eeece6","#eef6f1":"#1f1d19","#6d7971":"#c6c3bb"
+ };
+ return html
+  // Keep gold buttons readable against the dark canvas.
+  .replace('background:#00a468;color:#ffffff','background:#00a468;color:#16140f')
+  .replace(/#[0-9a-f]{3,8}\b/gi,hex=>colors[hex.toLowerCase()]||hex)
+  .replaceAll('content="light"','content="dark"')
+  .replace('color-scheme:light','color-scheme:dark');
+}
 async function sendResend(to:string,subject:string,html:string,text:string,identity:string){
  const key=await resolvedResendToken();
  if(!key)throw Error("Sender not ready");
