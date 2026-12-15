@@ -118,11 +118,12 @@ async function fingerprint(input:string){
  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(projectUrl+":circle-guest:"+input));
  return Array.from(new Uint8Array(bytes)).map(b=>b.toString(16).padStart(2,"0")).join("");
 }
-export function guideEmail(c:{invite:string;page:string;title:string},name:string,way:number,confirmUrl:string|null,stopUrl:string){
+export function guideEmail(c:{invite:string;page:string;title:string},name:string,way:number,confirmUrl:string|null,stopUrl:string,readingInvite:string|null=null){
  const steps=[
   "Ask God what He is inviting you to set aside for these 21 days: a meal, a food, social media, or something else. Write it down and tell one person."];
  if(way===2){
   if(confirmUrl)steps.push("After you confirm, you can try the Day 1 passage and write your first SOS: Say, Obey, Share.");
+  else if(readingInvite)steps.push("Choose whether to get the 21 daily readings by email: "+readingInvite);
   else steps.push("Try the Day 1 passage and write your first SOS: Say, Obey, Share. https://obey.tools/daily-sos.html?day=1&fast21=ready");
  }
  const intro="Thank you for saying yes. On January 1 we begin 21 days of fasting and seeking God together.";
@@ -169,7 +170,8 @@ async function signup(req:Request){
  if(error||!g)return cjson({error:"Signup is unavailable right now. Please try again soon."},503);
  const key=await resendToken();
  if(!key)return cjson({error:"Email is unavailable right now. Please try again soon."},503);
- const m=guideEmail(c,name,way,confirmed?null:"https://obey.tools/circle-email.html?confirm="+g.confirm_token,"https://obey.tools/circle-email.html?stop="+g.token);
+ const confirmLink=g.confirm_token?"https://obey.tools/circle-email.html?confirm="+g.confirm_token:null;
+ const m=guideEmail(c,name,way,confirmed?null:confirmLink,"https://obey.tools/circle-email.html?stop="+g.token,confirmed?confirmLink:null);
  const res=await fetch("https://api.resend.com/emails",{method:"POST",
   headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"circle-guide-"+g.id+"-"+(confirmed?"w"+way+"-"+Date.now().toString().slice(0,-5):g.confirm_token)},
   body:JSON.stringify({from,to:[email],subject:m.subject,html:m.html,text:m.text})});
@@ -180,10 +182,12 @@ async function confirm(url:URL){
  const t=url.searchParams.get("token")||"";
  if(!validToken(t))return cjson({error:"This link isn’t valid."},400);
  const {data,error}=await db.from("follow_circle_guests").update({status:"confirmed",confirmed_at:new Date().toISOString()})
-  .eq("confirm_token",t).neq("status","stopped").select("first_name,way").maybeSingle();
+  .eq("confirm_token",t).eq("status","pending").select("first_name,way").maybeSingle();
  if(error)return cjson({error:"Please try again in a moment."},503);
  if(!data){
-  const {data:done}=await db.from("follow_circle_guests").select("status").eq("confirm_token",t).maybeSingle();
+  const {data:done,error:readError}=await db.from("follow_circle_guests").select("status,first_name,way").eq("confirm_token",t).maybeSingle();
+  if(readError)return cjson({error:"Please try again in a moment."},503);
+  if(done?.status==="confirmed")return cjson({ok:true,name:done.first_name,way:done.way});
   if(done?.status==="stopped")return cjson({error:"You stopped these emails earlier. Sign up again on the Rise & Shine page to restart them."},410);
   return cjson({error:"This link isn’t valid."},404);
  }
