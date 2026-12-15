@@ -203,7 +203,10 @@ async function lights(url:URL){
  if(error||!data)return cjson({error:"Unavailable"},503);
  const lit:[number,number][]=[];
  for(const [z,n] of Object.entries((data.regions||{}) as Record<string,number>))if(z in ZIP3_DOT)lit.push([ZIP3_DOT[z],n]);
- return Response.json({count:data.count||0,lights:lit},{headers:{"Cache-Control":"public, max-age=120",...cors}});
+ const {count:signupCount,error:countError}=await db.from("follow_circle_guests")
+  .select("id",{count:"exact",head:true}).eq("circle_id",c.circle).in("status",["pending","confirmed"]);
+ if(countError)console.error("Campaign signup count unavailable",countError.code);
+ return Response.json({count:data.count||0,lights:lit,...(signupCount===null||countError?{}:{signupCount})},{headers:{"Cache-Control":"public, max-age=120",...cors}});
 }
 // POST /preview {to, slugs?}: send sample emails to one address. Same secret as the cron.
 async function preview(req:Request){
