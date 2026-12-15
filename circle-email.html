@@ -64,8 +64,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
     // Their light joins the map. Ask for fresh lights so it is already counted.
     const m=$('map');m.hidden=false;document.querySelector('main').classList.add('lit');
     RiseMap(m,{lightsUrl:api+'/lights?campaign=fast21&fresh='+Date.now()});
-    show('Your light is on'+(r.name?', '+r.name:'')+'.','You’re confirmed. We’ll send a few reminders before and during the 21 days. We begin together January 1.',
-     r.way>=2?[link('/daily-sos.html','Open Following Jesus’ Way')]:[link('/21-day-fast','Back to the Rise & Shine page')]);
+    const reading=r.way===2;
+    show('You’re confirmed'+(r.name?', '+r.name:'')+'.',
+     reading?'We’ll email a few reminders for the fast. We start together January 1. Try the first reading now: read the passage, then write one thing you’ll do in response.':'We’ll email a few reminders for the fast. Before January 1, ask God what to set aside and tell one person.',
+     reading?[link('/daily-sos.html?day=1&fast21=ready','Try Day 1')]:[link('/21-day-fast','Back to the fast guide')]);
    }catch(e){
     const b=document.createElement('button');b.type='button';b.textContent='Try again';b.onclick=go;
     show('We couldn’t confirm that',e.message,[b]);
