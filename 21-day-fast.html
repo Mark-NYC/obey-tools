@@ -107,7 +107,7 @@ footer a{color:var(--mute)}
 
 <header class="hero">
  <div class="frame">
- <canvas class="map" id="map" role="img" aria-label="A map of the United States, dark at first, with lights switching on in different places until the whole country is lit"></canvas>
+ <canvas class="map" id="map" role="img" aria-label="United States map showing approximate regions of confirmed signups who shared a ZIP code"></canvas>
  <div class="wrap">
   <h1><span>Rise &amp; Shine</span> <span>2027</span></h1>
   <p class="tag">21 days of fasting · January 1–21</p>
@@ -199,7 +199,7 @@ footer a{color:var(--mute)}
  tick();setInterval(tick,1000);
 
  // ---- Map (rise-map.js) ----
- RiseMap($('map'),{lightsUrl:FN+'/lights?campaign=fast21',onCount:(_n,stats)=>{
+ RiseMap($('map'),{lightsUrl:FN+'/lights?campaign=fast21',actualOnly:true,onCount:(_n,stats)=>{
   const total=stats?.signupCount;
   if(!Number.isSafeInteger(total)||total<0)return;
   const p=$('said');p.replaceChildren();const b=document.createElement('b');
