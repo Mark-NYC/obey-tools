@@ -121,27 +121,28 @@ async function fingerprint(input:string){
 export function guideEmail(c:{invite:string;page:string;title:string},name:string,way:number,confirmUrl:string|null,stopUrl:string){
  const steps=[
   "Ask God what He is inviting you to set aside for these 21 days: a meal, a food, social media, or something else. Write it down and tell one person."];
- if(way>=2){
-  steps.push("From January 1, open Following Jesus’ Way each day and respond with SOS: Say, Obey, Share. https://obey.tools/daily-sos.html");
-  steps.push("Join the Follow & Fish 2027 Circle to share what God shows you and encourage others: "+c.invite);
+ if(way===2){
+  if(confirmUrl)steps.push("After you confirm, you can try the Day 1 passage and write your first SOS: Say, Obey, Share.");
+  else steps.push("Try the Day 1 passage and write your first SOS: Say, Obey, Share. https://obey.tools/daily-sos.html?day=1&fast21=ready");
  }
  const intro="Thank you for saying yes. On January 1 we begin 21 days of fasting and seeking God together.";
  const health="If you plan to fast from food and are pregnant or nursing, have a medical condition, or take regular medication, talk with your doctor first.";
  const verse="“Arise, shine; for your light has come, and the LORD’s glory has risen on you.” Isaiah 60:1";
- const confirmText="Tap below so we can send you a few reminders before and during the fast.";
+ const confirmText="First, confirm your email so we can send you a few reminders before and during the fast.";
+ const headingText=confirmUrl?"Confirm your Rise & Shine reminders, "+name+".":"You’re confirmed, "+name+".";
  // Raw addresses stay in the plain-text version; the HTML shows a short link instead.
  const linkify=(t:string)=>esc(t).replace(/:?\s*(https:\/\/obey\.tools\/[^\s<]+)/g,(_m,u:string)=>' <a style="color:#e2d4b4;font-weight:700" href="'+u+'">'+(u.includes("follow-circles")?"Join the Circle":u.includes("daily-sos")?"Open it":"Open")+" →</a>");
  const small=(t:string)=>'<p style="margin:22px 0 8px;font:700 11px/1.4 '+SANS+';letter-spacing:.22em;text-transform:uppercase;color:'+SAND+'">'+t+"</p>";
- const html=shell(kicker(c.title+" · January 1–21")+heading("You’re in, "+name+".")+
-  para(esc(intro))+
+ const html=shell(kicker(c.title+" · January 1–21")+heading(headingText)+
   (confirmUrl?para(esc(confirmText))+button(confirmUrl,"Yes, send me reminders"):"")+
+  para(esc(intro))+
   small("You chose")+'<p style="margin:0 0 4px;color:#eeece6;font-weight:700">'+esc(WAYS[way])+"</p>"+
   small("Your next steps")+'<ol style="padding-left:20px;margin:0 0 20px;color:'+INK+'">'+steps.map(s=>'<li style="margin:0 0 10px">'+linkify(s)+"</li>").join("")+"</ol>"+
   '<p style="margin:0 0 18px;font-size:14px;color:'+SOFT+';background:#1f1d19;border-left:2px solid '+SAND+';padding:12px 14px">'+esc(health)+"</p>"+
   '<p style="margin:0 0 16px;font:italic 16px/1.5 Georgia,serif;color:#b9b5ac">'+esc(verse)+"</p>",
   'You signed up at <a style="color:#b9b5ac" href="'+esc(c.page)+'">obey.tools/21-day-fast</a>. Didn’t sign up? Ignore this email and you won’t hear from us again. <a style="color:#b9b5ac" href="'+esc(stopUrl)+'">Stop emails</a>.');
- const text="You’re in, "+name+".\n\n"+intro+"\n\n"+(confirmUrl?confirmText+"\n"+confirmUrl+"\n\n":"")+"You chose: "+WAYS[way]+"\n\nYour next steps:\n"+steps.map((s,i)=>(i+1)+". "+s).join("\n")+"\n\n"+health+"\n\n"+verse+"\n\nStop emails: "+stopUrl;
- return {subject:"You’re in: "+c.title+" starts January 1",html,text};
+ const text=headingText+"\n\n"+(confirmUrl?confirmText+"\n"+confirmUrl+"\n\n":"")+intro+"\n\n"+"You chose: "+WAYS[way]+"\n\nYour next steps:\n"+steps.map((s,i)=>(i+1)+". "+s).join("\n")+"\n\n"+health+"\n\n"+verse+"\n\nStop emails: "+stopUrl;
+ return {subject:confirmUrl?"Confirm your email for "+c.title:c.title+": your fast guide",html,text};
 }
 async function signup(req:Request){
  if(Number(req.headers.get("content-length")||"0")>2048)return cjson({error:"Request too large"},413);
@@ -173,7 +174,7 @@ async function signup(req:Request){
   headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"circle-guide-"+g.id+"-"+(confirmed?"w"+way+"-"+Date.now().toString().slice(0,-5):g.confirm_token)},
   body:JSON.stringify({from,to:[email],subject:m.subject,html:m.html,text:m.text})});
  if(!res.ok){console.error("guide email failed",res.status);return cjson({error:"We couldn’t send your email right now. Please try again soon."},503)}
- return cjson({ok:true,way});
+ return cjson({ok:true,way,confirmed:g.status==="confirmed"});
 }
 async function confirm(url:URL){
  const t=url.searchParams.get("token")||"";
