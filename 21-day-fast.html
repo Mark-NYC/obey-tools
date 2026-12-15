@@ -154,15 +154,15 @@ footer a{color:var(--mute)}
   <p class="err" id="err" role="alert" hidden></p>
   <p class="fine">No account needed. We only email you about this fast, and every email has a link to stop.</p>
  </form>
- <!-- Step 3 (fast only; the other two continue on Following Jesus’ Way) -->
+ <!-- Step 3: both paths show the same confirmation step before leaving the fast page. -->
  <div class="step done" id="step3" hidden>
   <div class="progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
   <div class="lamp" aria-hidden="true"></div>
-  <h2 id="done-h">You’re in.</h2>
-  <p class="sub">Your guide is on its way. Check your inbox, and tap <strong>Yes, send me reminders</strong> in that email.</p>
+  <h2 id="done-h">Check your inbox</h2>
+  <p class="sub" id="done-next">Open your Rise &amp; Shine guide and tap <strong>Yes, send me reminders</strong>. If you don’t see it, check Spam or Promotions.</p>
   <p class="sub" id="done-light" hidden>Once you confirm, your light joins the map.</p>
   <p class="sub">Between now and January 1, ask God what He is inviting you to set aside.</p>
-  <div class="row"><button class="cta" type="button" id="share">Invite a friend</button><a class="cta ghost" href="/daily-sos.html">Look at Following Jesus’ Way</a></div>
+  <div class="row" id="done-actions" hidden><button class="cta ghost" type="button" id="share">Invite a friend</button><a class="cta" id="done-sos" href="/daily-sos.html?day=1&amp;fast21=ready">Try Day 1</a></div>
  </div>
 </div></section>
 
@@ -225,8 +225,15 @@ footer a{color:var(--mute)}
    const b=await r.json().catch(()=>({}));
    if(!r.ok)throw Error(b.error||'Something went wrong. Please try again.');
    try{localStorage.setItem(LEVEL_KEY,String(way))}catch{}
-   if(way>=2){location.href='/daily-sos.html?fast21='+way;return}
-   $('done-h').textContent='You’re in, '+name+'.';$('done-light').hidden=!zip;show(3);focusStep(3);
+   const alreadyConfirmed=b.confirmed===true;
+   if(alreadyConfirmed){
+    $('done-h').textContent='You’re already confirmed, '+name+'.';
+    $('done-next').textContent='A fresh copy of the guide is on its way. You don’t need to confirm again.';
+   }
+   $('done-light').hidden=alreadyConfirmed||!zip;
+   $('done-actions').hidden=!alreadyConfirmed;
+   $('done-sos').hidden=way!==2;
+   show(3);focusStep(3);
   }catch(x){err.textContent=x instanceof TypeError?'We couldn’t reach OBEY.TOOLS. Check your connection and try again.':x.message;err.hidden=false}
   finally{btn.disabled=false;btn.textContent='Send my guide'}
  });
