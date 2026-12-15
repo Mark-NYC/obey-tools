@@ -87,7 +87,7 @@ window.RiseMap=function(canvas,{lightsUrl,onCount}={}){
  fetch(lightsUrl).then(r=>r.ok?r.json():null).then(j=>{
   if(!j)return;
   begin(Array.isArray(j.lights)?j.lights.filter(x=>Array.isArray(x)&&Number.isInteger(x[0])&&x[1]>0):[]);
-  if(onCount)onCount(Number(j.count)||0);
+  if(onCount)onCount(Number(j.count)||0,j);
  }).catch(()=>{});
  draw(performance.now());
 };
