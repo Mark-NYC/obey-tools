@@ -151,6 +151,14 @@ console.log('PASS  obey.tools links open the bundled page in-app')
 try {
   await page.goto(`${BASE}/hope-for-the-rejected.html?lang=en`)
   await page.waitForFunction(() => window.i18n?.isReady && document.querySelectorAll('.accordion-step').length === 6)
+  // Native shell must use the story's contextual back link in its single bar.
+  if (await page.locator('.story-pill-page .top-nav').isVisible()) throw Error('duplicate page navigation')
+  const backLink = page.locator('#oa-bar .story-back')
+  if (await backLink.count() !== 1 || (await backLink.innerText()).trim() !== 'Stories of Hope') throw Error('missing contextual story back link')
+  if (!(await backLink.getAttribute('href')).includes('stories-of-hope')) throw Error('incorrect story back destination')
+  const nativeHome = page.locator('#oa-bar #oa-home')
+  if (await nativeHome.getAttribute('aria-label') !== 'Home' || (await nativeHome.innerText()).trim()) throw Error('Home must be an accessible icon')
+  if (await page.locator('#oa-bar #oa-account, #oa-bar #oa-settings').count() !== 2) throw Error('account or settings missing')
   const rows = page.locator('.accordion-step')
   const expected = ['Loving Accountability', 'Hear the Story', 'Discover & Obey', 'Practice', 'Follow & Fish', 'Pray']
   const icons = ['repent-icon.webp', 'word-icon.webp', 'word-icon.webp', 'go-make-disciples-icon.webp', 'repent-icon.webp', 'pray-icon.webp']
@@ -187,6 +195,8 @@ try {
   for (const width of [320, 375, 390, 768]) {
     await page.setViewportSize({ width, height: 844 })
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2)) throw Error('horizontal overflow at ' + width)
+    const fits = await page.locator('#oa-bar .oa-bar-row').evaluate(row => row.scrollWidth <= row.clientWidth + 1)
+    if (!fits) throw Error('navigation overflow at ' + width)
   }
   console.log('PASS  Stories of Hope six-pill layout, icons, inline Bible, progression, persistence and reset')
 } catch (error) {
