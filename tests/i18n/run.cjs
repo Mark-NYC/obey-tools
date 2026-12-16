@@ -83,6 +83,19 @@ const stub=`export function createClient(){const query=new Proxy(function(){},{g
   await page.locator('.bible-btn').last().click();
   await page.screenshot({path:path.join(SHOTS,'baptism-expanded.png'),fullPage:true});
   console.log('PASS Urdu study accordion, published passage and notes');
+  const commandCases = [["repent-and-believe","MRK 1:15-15","LUK 19:1-10"],["be-baptized","MAT 28:19-19","ACT 8:26-39"],["holy-spirit","","ACT 4:27-31"],["the-word-of-god","JHN 8:31-32","JHN 15:1-17"],["love-one-another","JHN 15:12-12","LUK 10:25-37"],["lords-supper","LUK 22:19-20","LUK 22:7-20"],["pray","MAT 6:9-9","MAT 6:5-15"],["signs-and-wonders","JHN 14:6-14","LUK 5:17-26"],["generosity","MAT 6:1-4","MRK 12:41-44"],["worship","MRK 12:28-34","LUK 7:36-50"],["go-make-disciples","MAT 28:18-20","LUK 10:1-11"],["gather","HEB 10:24-25","ACT 2:36-47"]];
+  for (const [name, commandRef, storyRef] of commandCases) {
+    await page.goto('http://127.0.0.1:8098/' + name + '.html?lang=ur');
+    await page.waitForFunction(()=>window.i18n?.isReady && document.querySelectorAll('.accordion-step').length === 8);
+    const hearing = page.locator('.accordion-step[data-primary="teaching"]');
+    assert.ok((await hearing.locator('.inline-bible-wrap [data-bible-ref="' + storyRef + '"]').textContent()).includes('Biblica®'), name+' Urdu story');
+    if (commandRef) {
+      assert.ok((await hearing.locator('.command-reading [data-bible-ref="' + commandRef + '"]').textContent()).includes('Biblica®'), name+' Urdu command');
+      assert.ok((await hearing.locator('.command-reading summary').textContent()).includes('OUCV'), name+' Urdu command label');
+    } else assert.equal(await hearing.locator('.command-reading').count(),0);
+  }
+  console.log('PASS all twelve command pages retain published Urdu Scripture');
+
   await page.goto('http://127.0.0.1:8098/scripture.html?lang=ur&ref=MRK%2016:9-20');await page.waitForFunction(()=>document.querySelectorAll('#passage .bible-verse').length===12);console.log('PASS daily-reading local Scripture page');
   await page.goto('http://127.0.0.1:8098/stories-of-hope-selector.html?lang=ur');await page.waitForFunction(()=>window.i18n?.isReady);assert.ok((await page.locator('.category-name').first().textContent()).includes('خوف'));await page.locator('.category-card').nth(1).click();assert.ok((await page.locator('.btn-open').getAttribute('href')).includes('lang=ur'));console.log('PASS selector translates and shares local Urdu studies');
   await page.goto('http://127.0.0.1:8098/index.html?lang=en');await page.waitForFunction(()=>window.i18n?.isReady);assert.equal(await page.locator('html').getAttribute('dir'),'ltr');assert.equal(await page.locator('select').inputValue(),'en');

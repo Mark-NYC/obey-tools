@@ -353,6 +353,151 @@ try {
   failures.push('Be Baptized template')
 }
 
+/* Verify every command's individual data and shared eight-pill layout. */
+const commandCases = [
+  [
+    "repent-and-believe",
+    "command-repent-believe-progress",
+    "MRK 1:15-15",
+    "LUK 19:1-10",
+    1,
+    10,
+    "be-baptized"
+  ],
+  [
+    "be-baptized",
+    "command-be-baptized-progress",
+    "MAT 28:19-19",
+    "ACT 8:26-39",
+    1,
+    13,
+    "holy-spirit"
+  ],
+  [
+    "holy-spirit",
+    "command-holy-spirit-progress",
+    "",
+    "ACT 4:27-31",
+    0,
+    5,
+    "the-word-of-god"
+  ],
+  [
+    "the-word-of-god",
+    "command-word-of-god-progress",
+    "JHN 8:31-32",
+    "JHN 15:1-17",
+    2,
+    17,
+    "love-one-another"
+  ],
+  [
+    "love-one-another",
+    "command-love-one-another-progress",
+    "JHN 15:12-12",
+    "LUK 10:25-37",
+    1,
+    13,
+    "lords-supper"
+  ],
+  [
+    "lords-supper",
+    "command-lords-supper-progress",
+    "LUK 22:19-20",
+    "LUK 22:7-20",
+    2,
+    14,
+    "pray"
+  ],
+  [
+    "pray",
+    "command-pray-progress",
+    "MAT 6:9-9",
+    "MAT 6:5-15",
+    1,
+    11,
+    "signs-and-wonders"
+  ],
+  [
+    "signs-and-wonders",
+    "command-signs-and-wonders-progress",
+    "JHN 14:6-14",
+    "LUK 5:17-26",
+    9,
+    10,
+    "generosity"
+  ],
+  [
+    "generosity",
+    "command-generosity-progress",
+    "MAT 6:1-4",
+    "MRK 12:41-44",
+    4,
+    4,
+    "worship"
+  ],
+  [
+    "worship",
+    "command-worship-progress",
+    "MRK 12:28-34",
+    "LUK 7:36-50",
+    7,
+    15,
+    "go-make-disciples"
+  ],
+  [
+    "go-make-disciples",
+    "command-go-make-disciples-progress",
+    "MAT 28:18-20",
+    "LUK 10:1-11",
+    3,
+    11,
+    "gather"
+  ],
+  [
+    "gather",
+    "command-gather-progress",
+    "HEB 10:24-25",
+    "ACT 2:36-47",
+    2,
+    12,
+    "commands-of-christ"
+  ]
+]
+for (const [name, key, commandRef, storyRef, commandCount, storyCount, next] of commandCases) {
+  try {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`${BASE}/${name}.html?lang=en`)
+    await page.waitForFunction(() => window.i18n?.isReady && document.querySelectorAll('.accordion-step').length === 8)
+    const steps = page.locator('.accordion-step')
+    if (JSON.stringify(await steps.locator('.accordion-title').allTextContents()) !== JSON.stringify(['Care & Worship','Follow & Fish','Vision','Hear the Story','Discover & Obey','Practice','Follow & Fish','Commission with Prayer'])) throw Error('shared layout missing')
+    if (await page.locator('#oa-bar .oa-study-back').count() !== 1 || await page.locator('#oa-home, #oa-settings').count()) throw Error('wrong study navigation')
+    const hearing = steps.nth(3)
+    await hearing.locator('.accordion-trigger').click()
+    if (commandRef) {
+      await hearing.locator('.command-reading summary').click()
+      const command = hearing.locator('[data-bible-ref="' + commandRef + '"]')
+      if (!(await command.isVisible()) || await command.locator('.bible-verse').count() !== commandCount || await command.locator('.bible-translation').textContent() !== 'Christian Standard Bible') throw Error('command passage missing or wrong')
+    } else if (await hearing.locator('.command-reading').count()) throw Error('Holy Spirit must not invent a command verse')
+    await hearing.locator('.bible-btn').click()
+    const story = hearing.locator('.inline-bible-wrap [data-bible-ref="' + storyRef + '"]')
+    if (!(await story.isVisible()) || await story.locator('.bible-verse').count() !== storyCount) throw Error('original story missing or wrong')
+    await hearing.locator('.complete-step-btn').click()
+    const saved = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), key)
+    if (!saved?.includes('teaching')) throw Error('legacy progress key lost')
+    await page.reload()
+    await page.waitForFunction(() => document.querySelector('.accordion-step[data-primary="teaching"]')?.classList.contains('completed'))
+    if ((await page.locator('#next-command-panel .nc-btn').getAttribute('href')).replace(/^\//,'').replace(/\.html$/,'') !== next) throw Error('next command changed')
+    page.once('dialog', dialog => dialog.accept())
+    await page.locator('.reset-section .btn').click()
+    if (await steps.locator('.completed').count() || await page.locator('.accordion-step.completed').count()) throw Error('reset failed')
+    console.log('PASS  ' + name + ' shared command, correct Scripture and saved progress')
+  } catch (error) {
+    console.error('FAIL  ' + name + ': ' + error.message)
+    failures.push(name + ' command rollout')
+  }
+}
+
 await browser.close()
 server.close()
 console.log(`\n${pages.length} pages checked offline, ${external} external requests blocked. Screenshots: ${path.relative(process.cwd(), OUT)}/`)
