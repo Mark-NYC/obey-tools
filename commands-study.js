@@ -67,6 +67,16 @@
         a.target = '_blank'; a.rel = 'noopener';
         parent.append(a);
     }
+    function addBulletList(parent, prompts) {
+        const list = document.createElement('ul');
+        list.className = 'command-discovery-list';
+        for (const prompt of prompts) {
+            const item = document.createElement('li');
+            item.textContent = prompt;
+            list.append(item);
+        }
+        parent.append(list);
+    }
     function addBulletGroup(parent, title, icon, prompts) {
         const group = document.createElement('div');
         group.className = 'command-bullet-group';
@@ -103,7 +113,7 @@
             addBulletGroup(before, T('common.worship_title', 'Worship'), 'worship-icon.webp',
                 en ? ['Praise God together.', 'Give toward needs.', 'Share the Lord’s Supper.'] : worship.map(row => textOnly(row[1])));
         } else if (step.primary === 'accountability') {
-            useFlow(['How did you obey Jesus?', 'Who did you share with?']);
+            addBulletList(before, en ? ['How did you obey Jesus?', 'Who did you share with?'] : flow.map(row => textOnly(row[1])));
             const localized = document.createElement('template');
             localized.innerHTML = flow[1]?.[1] || '';
             const link = localized.content.querySelector('a');
@@ -122,20 +132,12 @@
             read.textContent = en ? 'Read the story together.' : textOnly(flow[1]?.[1]);
             addPrompt(after, en ? 'Retell the story in your own words.' : textOnly(flow[2]?.[1]));
         } else if (step.primary === 'discuss-god') {
-            const list = document.createElement('ul');
-            list.className = 'command-discovery-list';
-            const prompts = en ? ['What do we learn about God?', 'What do we learn about people?', 'Pray and listen.', 'How will you obey?'] : flow.slice(3).map(row => textOnly(row[1]));
-            for (const prompt of prompts) {
-                const item = document.createElement('li');
-                item.textContent = prompt;
-                list.append(item);
-            }
-            before.append(list);
+            addBulletList(before, en ? ['What do we learn about God?', 'What do we learn about people?', 'Pray and listen.', 'How will you obey?'] : flow.slice(3).map(row => textOnly(row[1])));
         } else if (step.primary === 'practice') {
             useFlow(['Practice sharing the 3 Circles gospel tool.']);
             addLink(before, T('common.practice_3circles_title', 'Open 3 Circles') + ' ↗', '/3-circles.html');
         } else if (step.primary === 'goals') {
-            useFlow(['What is Jesus asking you to obey?', 'Who needs to hear this story?']);
+            addBulletList(before, en ? ['What is Jesus asking you to obey?', 'Who needs to hear this story?'] : flow.map(row => textOnly(row[1])));
         } else {
             useFlow(['Pray for one another.', 'Send one another out to obey Jesus.']);
         }
