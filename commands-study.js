@@ -67,6 +67,28 @@
         a.target = '_blank'; a.rel = 'noopener';
         parent.append(a);
     }
+    function addBulletGroup(parent, title, icon, prompts) {
+        const group = document.createElement('div');
+        group.className = 'command-bullet-group';
+        const header = document.createElement('div');
+        header.className = 'command-bullet-heading';
+        const image = document.createElement('img');
+        image.src = ICONS + icon;
+        image.alt = '';
+        image.width = 24;
+        image.height = 24;
+        const label = document.createElement('span');
+        label.textContent = title;
+        header.append(image, label);
+        const list = document.createElement('ul');
+        for (const prompt of prompts) {
+            const item = document.createElement('li');
+            item.textContent = prompt;
+            list.append(item);
+        }
+        group.append(header, list);
+        parent.append(group);
+    }
     function addPrompts(step, before, after) {
         // The two reading sources are separate from translated prompt text.
         before.replaceChildren();
@@ -75,9 +97,11 @@
         const flow = RAW('cmd_study.steps.' + step.legacy + '.flow') || [];
         const useFlow = (fallbacks) => (en ? fallbacks : flow.map(row => textOnly(row[1]))).forEach(text => addPrompt(before, text));
         if (step.primary === 'care') {
-            useFlow(['How is everyone doing?', 'Care for one another and pray as needed.']);
             const worship = RAW('cmd_study.steps.2.flow') || [];
-            (en ? ['Praise God together.', 'Give toward needs.', 'Share the Lord’s Supper.'] : worship.map(row => textOnly(row[1]))).forEach(text => addPrompt(before, text));
+            addBulletGroup(before, T('common.care_story_title', 'Care'), 'love-icon.webp',
+                en ? ['How is everyone doing?', 'Care for one another and pray as needed.'] : flow.map(row => textOnly(row[1])));
+            addBulletGroup(before, T('common.worship_title', 'Worship'), 'worship-icon.webp',
+                en ? ['Praise God together.', 'Give toward needs.', 'Share the Lord’s Supper.'] : worship.map(row => textOnly(row[1])));
         } else if (step.primary === 'accountability') {
             useFlow(['How did you obey Jesus?', 'Who did you share with?']);
             const localized = document.createElement('template');
