@@ -332,7 +332,7 @@ export function goHome() {
 
 function openAccount() {
   tap()
-  const trigger = document.querySelector('.acct-icon-btn, .story-pill-page .account-btn')
+  const trigger = document.querySelector('.acct-icon-btn, .story-pill-page .account-btn, .study-back-only ~ .container .account-btn')
   if (trigger) { trigger.click(); return }
   // Pages without the shared sign-in box: account lives in Settings.
   if (!isSettings()) location.assign('/app-settings.html#account')
@@ -353,17 +353,13 @@ function mountTopBar() {
         ${isSettings() ? '' : `<a href="/app-settings.html" class="oa-bar-icon" id="oa-settings" aria-label="${tr('settings')}">${svg('settings')}</a>`}
       </div>
     </div>`
-  // The pilot story already defines its contextual back link. Move it into
-  // the native bar and turn Home into a neutral icon so there is only one row.
-  const storyBack = document.querySelector('.story-pill-page .top-nav .story-back')
+  // Individual studies return to their parent collection.
+  const storyBack = document.querySelector('.study-back-only > a')
   if (storyBack) {
-    const home = bar.querySelector('#oa-home')
-    if (home) {
-      home.className = 'oa-bar-icon'
-      home.innerHTML = svg('home')
-      home.setAttribute('aria-label', tr('home'))
-      bar.querySelector('.oa-bar-end').prepend(home)
-    }
+    bar.querySelector('#oa-home')?.remove()
+    bar.querySelector('#oa-settings')?.remove()
+    storyBack.classList.add('oa-study-back')
+    bar.classList.add('oa-study-bar')
     bar.querySelector('.oa-bar-start').append(storyBack)
     storyBack.addEventListener('click', e => {
       if (hasUnsavedWork() && !window.confirm(s('unsaved'))) e.preventDefault()
@@ -381,7 +377,6 @@ function mountTopBar() {
   // Labels follow the page language once the site's translations load.
   window.addEventListener('i18n:ready', () => {
     const l = bar.querySelector('.oa-home-label'); if (l) l.textContent = tr('home')
-    if (storyBack) bar.querySelector('#oa-home')?.setAttribute('aria-label', tr('home'))
     const st = bar.querySelector('#oa-settings'); if (st) st.setAttribute('aria-label', tr('settings'))
     syncAccount()
   })
@@ -390,7 +385,7 @@ function mountTopBar() {
   const acct = bar.querySelector('#oa-account')
   const dot = acct.querySelector('.oa-dot')
   function syncAccount() {
-    const src = document.querySelector('.acct-icon-btn, .story-pill-page .account-btn')
+    const src = document.querySelector('.acct-icon-btn, .story-pill-page .account-btn, .study-back-only ~ .container .account-btn')
     const signedIn = src ? src.classList.contains('signed-in') : !!window._supabaseUser
     dot.hidden = !signedIn
     acct.setAttribute('aria-label', signedIn ? tr('account') : tr('sign_in'))

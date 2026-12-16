@@ -349,9 +349,6 @@
         if (!section) return;
         section.classList.toggle('open');
         if (section.classList.contains('open')) {
-            const panel = document.getElementById('story-settings-panel');
-            if (panel) panel.hidden = true;
-            document.querySelector('.story-settings')?.setAttribute('aria-expanded', 'false');
         }
         document.querySelector('.account-btn')?.setAttribute('aria-expanded', String(section.classList.contains('open')));
         if (section.classList.contains('open')) section.scrollIntoView({ block: 'nearest' });
@@ -377,21 +374,8 @@
         account.setAttribute('aria-expanded', 'false');
         account.classList.toggle('signed-in', !!window._supabaseUser);
         account.addEventListener('click', toggleAccountPanel);
-        const actions = document.querySelector('.story-nav-actions');
-        const settings = actions?.querySelector('.story-settings');
-        if (actions && settings) {
-            actions.insertBefore(account, settings);
-            const panel = document.getElementById('story-settings-panel');
-            settings.addEventListener('click', () => {
-                if (!panel) return;
-                panel.hidden = !panel.hidden;
-                settings.setAttribute('aria-expanded', String(!panel.hidden));
-                if (!panel.hidden) {
-                    closeAccountPanel();
-                    panel.querySelector('select')?.focus();
-                }
-            });
-        } else header.append(account);
+        // Keep the fallback trigger; the shared overlay hides it once mounted.
+        header.append(account);
         phaseRoot = document.createElement('div');
         phaseRoot.className = 'story-phases';
         phases.forEach(([key]) => {
