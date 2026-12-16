@@ -1,7 +1,5 @@
 <!DOCTYPE html>
 
-<!DOCTYPE html>
-
 <html lang="en">
 <head>
     <!-- Google tag (gtag.js) -->
@@ -848,8 +846,125 @@ button {
 
 .bible-btn { min-height: 42px; } /* M2: comfortable tap target */
 </style>    <link rel="stylesheet" href="/buttons.css">
+<style id="story-pill-layout">
+/* Stories of Hope: reusable, mobile-first six-pill study layout.
+   Keep the existing study cards as the persistence / translation source. */
+.story-pill-page .top-nav {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    padding: max(10px, env(safe-area-inset-top)) 18px 4px;
+}
+.story-pill-page .top-nav a:first-child {
+    background: transparent; color: var(--text); padding-inline: 0 10px;
+}
+.story-pill-page .top-nav a:last-child {
+    flex: 0 1 auto; color: #171719; padding-inline: 16px;
+}
+.story-pill-page .container {
+    background: transparent; border-radius: 0; box-shadow: none; min-height: auto;
+}
+.story-pill-page .header {
+    padding: 18px 58px 0 18px; background: transparent; border: 0; gap: 4px;
+}
+.story-pill-page .header h1 {
+    font-size: clamp(25px, 6.8vw, 29px); font-weight: 750;
+    letter-spacing: -0.7px; text-transform: none; line-height: 1.15;
+}
+.story-pill-page .header .scripture { font-size: 15px; font-weight: 500; }
+.story-pill-page .account-btn { top: 16px; background: transparent; }
+.story-pill-page .account-btn.signed-in { color: #06784f; }
+.story-pill-page .progress-bar-container {
+    padding: 22px 18px 16px; background: transparent; border: 0;
+}
+.story-pill-page .story-sr-only, .story-pill-page .progress-text {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.story-pill-page .progress-bar { display: none; }
+.story-pill-page .story-phases { display: flex; gap: 5px; }
+.story-pill-page .story-phase {
+    flex: 1 1 0; min-width: 0; text-align: center; font-size: 11px;
+    font-weight: 500; color: var(--muted); line-height: 1.3;
+}
+.story-pill-page .story-phase.active { color: var(--text); font-weight: 700; }
+.story-pill-page .story-phase-track {
+    height: 4px; background: #dcdce2; border-radius: 999px;
+    overflow: hidden; margin-bottom: 8px;
+}
+.story-pill-page .story-phase.active .story-phase-track { background: #fbe5a1; }
+.story-pill-page .story-phase-fill {
+    height: 100%; width: 0; background: var(--accent); border-radius: inherit;
+    transition: width 220ms ease;
+}
+.story-pill-page .accordion-overview { padding: 0 18px 4px; }
+.story-pill-page .accordion-step {
+    border: 0; border-radius: 30px; background: var(--surface);
+    margin: 7px 0; box-shadow: 0 2px 6px rgba(21,21,42,.045);
+    overflow: hidden; transition: border-radius 250ms ease;
+    scroll-margin-top: 75px;
+}
+.story-pill-page .accordion-step.phase-start { margin-top: 19px; }
+.story-pill-page .accordion-step.open { border-radius: 23px; }
+.story-pill-page .accordion-trigger {
+    min-height: 58px; padding: 10px 14px;
+    grid-template-columns: 30px minmax(0,1fr) 18px; gap: 12px;
+    border-radius: inherit; background: transparent;
+}
+.story-pill-page .accordion-trigger:active { background: rgba(0,0,0,.025); }
+.story-pill-page .accordion-trigger:focus-visible {
+    outline: 2px solid #9b7300; outline-offset: -3px;
+}
+.story-pill-page .accordion-title {
+    font-size: 17px; font-weight: 650; letter-spacing: -.3px;
+    line-height: 1.3; overflow-wrap: anywhere;
+}
+.story-pill-page .accordion-step.open .accordion-title { color: var(--text); }
+.story-pill-page .story-step-icon { width: 28px; height: 28px; display: grid; place-items: center; }
+.story-pill-page .story-step-icon img {
+    display: block; width: 28px; height: 28px; object-fit: contain;
+    filter: grayscale(1); opacity: .50; transition: opacity 180ms ease;
+}
+.story-pill-page .accordion-step.open .story-step-icon img { opacity: .8; }
+.story-pill-page .story-check { display: none; width: 22px; height: 22px; color: #31784a; }
+.story-pill-page .accordion-step.completed .story-step-icon img { display: none; }
+.story-pill-page .accordion-step.completed .story-check { display: block; }
+.story-pill-page .accordion-chevron { width: 18px; height: 18px; color: #85858b; transform: rotate(-90deg); }
+.story-pill-page .accordion-step.open .accordion-chevron { color: #85858b; transform: rotate(180deg); }
+.story-pill-page .accordion-panel {
+    display: grid; grid-template-rows: 0fr; padding: 0; opacity: 0;
+    transition: grid-template-rows 300ms cubic-bezier(.2,.7,.2,1), opacity 180ms ease;
+}
+.story-pill-page .accordion-step.open .accordion-panel { grid-template-rows: 1fr; opacity: 1; }
+.story-pill-page .story-panel-clip { min-height: 0; overflow: hidden; }
+.story-pill-page .story-panel-body { padding: 0 17px 17px 56px; font-size: 15px; line-height: 1.45; }
+.story-pill-page .story-prompt { margin: 8px 0 12px; overflow-wrap: anywhere; }
+.story-pill-page .story-prompt a { color: #05784e; }
+.story-pill-page .story-panel-body .inline-bible-wrap { margin: 4px 0 10px; }
+.story-pill-page .story-panel-body .bible-btn {
+    font-size: 13px; min-height: 44px; padding: 9px 12px;
+    background: #fff0bc; border-radius: 20px;
+}
+.story-pill-page .story-panel-body .bible-verse { font-size: 16px; }
+.story-pill-page .guide-action-row { margin-top: 12px; }
+.story-pill-page .complete-step-btn {
+    min-height: 44px; border-radius: 999px; padding: 10px 12px; font-size: 13px; color: #171719;
+}
+.story-pill-page .reset-section { padding: 18px 18px calc(20px + env(safe-area-inset-bottom)); background: transparent; text-align: center; }
+.story-pill-page .reset-section .btn {
+    width: auto; min-height: 44px; padding: 8px 16px; background: transparent;
+    color: var(--muted); font-size: 12px; font-weight: 500; text-transform: none;
+}
+@media (max-width: 359px) {
+    .story-pill-page .accordion-overview, .story-pill-page .progress-bar-container { padding-inline: 12px; }
+    .story-pill-page .accordion-trigger { gap: 8px; padding-inline: 12px; }
+    .story-pill-page .story-panel-body { padding-inline: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .story-pill-page .accordion-step, .story-pill-page .accordion-panel,
+    .story-pill-page .story-phase-fill, .story-pill-page .story-step-icon img { transition: none; }
+}
+</style>
 </head>
-<body>
+<body class="story-pill-page">
 <div class="top-nav">
 <a data-i18n="nav.home" href="/">Home</a>
 <a data-i18n="nav.back_stories" href="stories-of-hope">← Stories of Hope</a>
@@ -871,20 +986,15 @@ button {
 </div>
 </div>
 <div class="header">
-<h1 data-i18n="hope_rejected.title">HOPE FOR THE REJECTED</h1>
+<h1 data-i18n="hope_rejected.title">Hope for the Rejected</h1>
 <div class="scripture" data-i18n="hope_rejected.scripture">Luke 7:36–50</div>
 </div>
 <div class="progress-bar-container">
 <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-<div class="progress-text" id="progressText" data-i18n="site_text.s_1543d489a01c">0 of 9 completed</div>
+<div class="progress-text" id="progressText" role="status" aria-live="polite">0 / 6</div>
 </div>
 <div class="content">
 <div class="section-divider"><div class="section-divider-line"></div><div class="section-divider-text" data-i18n="common.look_back">Look Back</div><div class="section-divider-line"></div></div>
-<div class="card" data-card="care">
-<div class="card-main" onclick="toggleCard(this.closest('.card'))">
-<div class="card-content"><div class="card-icon care-icon"></div><div class="card-text"><div class="card-title" data-i18n="common.care_story_title">Care</div><div class="card-description" data-i18n="common.care_desc">Everyone shares briefly how they are doing. Pray if appropriate.</div></div><div class="card-checkbox"></div></div>
-</div>
-</div>
 <div class="card" data-card="accountability">
 <div class="card-main" onclick="toggleCard(this.closest('.card'))">
 <div class="card-content"><div class="card-icon accountability-icon"></div><div class="card-text"><div class="card-title" data-i18n="common.accountability_title">Loving Accountability</div><div class="card-description" data-i18n="common.accountability_desc_story">Follow: Share how you obeyed Jesus. Fish: Share who you shared the story with.</div></div><div class="card-checkbox"></div></div>
@@ -982,8 +1092,11 @@ button {
         let completedCards = [], stepProgress = {};
 
         function initializeProgress() {
-            completedCards = JSON.parse(localStorage.getItem(storageKey)) || [];
-            stepProgress = JSON.parse(localStorage.getItem(storageKey + '-steps')) || {};
+            try {
+                const saved = JSON.parse(localStorage.getItem(storageKey));
+                completedCards = Array.isArray(saved) ? saved : [];
+                stepProgress = JSON.parse(localStorage.getItem(storageKey + '-steps')) || {};
+            } catch (error) { completedCards = []; stepProgress = {}; }
         }
 
         function saveProgress() {
@@ -1047,7 +1160,9 @@ button {
                 document.querySelectorAll('.step-dot').forEach(function(d) { d.classList.remove('completed'); });
                 updateProgress();
                 showNotification(window.t('common.progress_reset'));
+                return true;
             }
+            return false;
         }
 
         function showNotification(msg) {
@@ -1072,6 +1187,7 @@ button {
             const isOpen = accordion.classList.toggle('open');
             document.querySelectorAll('.bible-btn').forEach(function(btn) {
                 btn.classList.toggle('open', isOpen);
+                btn.setAttribute('aria-expanded', String(isOpen));
             });
         }
 
@@ -1102,343 +1218,282 @@ button {
 </script>
 <script id="clean-accordion-controller">
 (function () {
-    const T   = (k, v) => (window.t ? window.t(k, v) : k);
-    const RAW = (k) => (window.i18n && window.i18n.raw ? window.i18n.raw(k) : undefined);
-    const HINT_KEY = 'hope-rejected-accordion-hint-seen';
+    // Change PAGE and the underlying story cards to reuse this template.
     const PAGE = 'hope_rejected';
-
-    const SECTION_KEYS = ['lookback', 'lookup', 'lookforward'];
-
-    // Logic-only step definitions. Display text resolves from i18n at render
-    // time via story_study.* / study_ui.* and per-page PAGE.* keys.
-    const steps = [
-        { number: 1, section: 'lookback',    primary: 'care',           ids: ['care'] },
-        { number: 2, section: 'lookback',    primary: 'accountability', ids: ['accountability'] },
-        { number: 3, section: 'lookup',      primary: 'read-story',     ids: ['tell-story', 'read-story', 'retell-story'], bible: true },
-        { number: 4, section: 'lookup',      primary: 'discuss-god',    ids: ['discuss-god', 'discuss-people', 'discuss-identify', 'discuss-obey'] },
-        { number: 5, section: 'lookforward', primary: 'practice',       ids: ['practice'] },
-        { number: 6, section: 'lookforward', primary: 'follow-goal',    ids: ['follow-goal'] },
-        { number: 7, section: 'lookforward', primary: 'fish-goal',      ids: ['fish-goal'] },
-        { number: 8, section: 'lookforward', primary: 'pray',           ids: ['pray'] }
+    const ICONS = 'assets/images/icons/';
+    const T = (key, fallback) => {
+        const value = window.t && window.t(key);
+        return value && value !== key ? value : fallback;
+    };
+    const RAW = key => window.i18n && window.i18n.raw && window.i18n.raw(key);
+    const phases = [
+        ['lookback', 'common.look_back', 'Look back'],
+        ['lookup', 'common.look_up', 'Look up'],
+        ['lookforward', 'common.look_forward', 'Look forward']
     ];
+    const steps = [
+        { section: 'lookback', primary: 'accountability', ids: ['accountability'], icon: 'repent-icon.webp', title: 'Loving Accountability', titleKey: 'common.accountability_title' },
+        { section: 'lookup', primary: 'read-story', ids: ['tell-story', 'read-story', 'retell-story'], icon: 'word-icon.webp', title: 'Hear the Story', titleKey: 'story_study.steps.3.title', bible: true },
+        { section: 'lookup', primary: 'discuss-god', ids: ['discuss-god', 'discuss-people', 'discuss-identify', 'discuss-obey'], icon: 'word-icon.webp', title: 'Discover & Obey', titleKey: 'story_study.steps.4.title' },
+        { section: 'lookforward', primary: 'practice', ids: ['practice'], icon: 'go-make-disciples-icon.webp', title: 'Practice', titleKey: 'common.practice_title' },
+        { section: 'lookforward', primary: 'follow-goal', ids: ['follow-goal', 'fish-goal'], icon: 'repent-icon.webp', title: 'Follow & Fish' },
+        { section: 'lookforward', primary: 'pray', ids: ['pray'], icon: 'pray-icon.webp', title: 'Pray', titleKey: 'common.pray_title' }
+    ].map((step, index) => ({ ...step, number: index + 1 }));
+    let accordionRoot, phaseRoot, openStepNumber = null;
 
-    function sectionList() {
-        return SECTION_KEYS.map(function (key) {
-            return { key: key, title: T('story_study.sections.' + key + '.title'), range: T('story_study.sections.' + key + '.range') };
-        });
+    const personIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.2a4.4 4.4 0 1 0 0-8.8 4.4 4.4 0 0 0 0 8.8Zm0 2.2c-4.7 0-8.1 2.6-8.1 6.2h16.2c0-3.6-3.4-6.2-8.1-6.2Z" fill="currentColor"/></svg>';
+    const checkIcon = '<svg class="story-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const chevron = '<span class="accordion-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6.5 9 5.5 5.5L17.5 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+    const card = id => document.querySelector('.content [data-card="' + id + '"]');
+    const isStepComplete = step => step.ids.every(id => card(id)?.classList.contains('completed'));
+    const itemFor = step => accordionRoot?.querySelector('[data-step="' + step.number + '"]');
+    const lang = () => window.i18n?.getLang?.() || 'en';
+    const titleFor = step => {
+        if (step.titleKey) return T(step.titleKey, step.title);
+        const follow = RAW('story_study.steps.6.flow')?.[0]?.[0];
+        const fish = RAW('story_study.steps.7.flow')?.[0]?.[0];
+        return lang() !== 'en' && follow && fish ? follow + ' & ' + fish : step.title;
+    };
+    function promptFor(id, selector, fallback) {
+        const node = card(id)?.querySelector(selector);
+        return node ? T(node.dataset.i18n, node.textContent.trim() || fallback) : fallback;
     }
-    function stepText(step, field) {
-        if (step.number === 5 && field === 'intro') return T(PAGE + '.practice_intro');
-        return T('story_study.steps.' + step.number + '.' + field);
+    function addPrompt(parent, text) {
+        const p = document.createElement('p');
+        p.className = 'story-prompt';
+        p.textContent = text;
+        parent.appendChild(p);
+        return p;
     }
-    function stepFlow(step) {
-        if (step.number === 3) return [['1', T(PAGE + '.tell_story_desc')], ['2', T(PAGE + '.read_story_desc')], ['3', T('story_study.steps.3.retell')]];
-        const f = RAW('story_study.steps.' + step.number + '.flow');
-        return Array.isArray(f) ? f : null;
+    function addPrompts(step, before, after) {
+        before.replaceChildren();
+        after.replaceChildren();
+        if (step.primary === 'accountability') {
+            const flow = RAW('story_study.steps.2.flow');
+            const follow = lang() === 'en' ? 'How did you obey Jesus?' : flow?.[0]?.[1] || 'How did you obey Jesus?';
+            const fish = lang() === 'en' ? 'Who did you share with?' : flow?.[1]?.[1]?.split(/<br\s*\/?\s*>/i)[0] || 'Who did you share with?';
+            addPrompt(before, follow);
+            addPrompt(before, fish);
+            // Keep the existing optional Conversation Box destination available.
+            const source = flow?.[1]?.[1];
+            if (source && source.includes('conversation-box.html')) {
+                const fragment = document.createElement('template');
+                fragment.innerHTML = source;
+                const original = fragment.content.querySelector('a.conversation-box-link');
+                if (original) {
+                    const link = document.createElement('a');
+                    link.className = 'conversation-box-link';
+                    link.href = 'https://obey.tools/conversation-box.html';
+                    link.target = '_blank'; link.rel = 'noopener';
+                    link.textContent = original.textContent.trim();
+                    before.appendChild(link);
+                }
+            }
+        } else if (step.bible) {
+            addPrompt(before, T('common.tell_story_title', 'Tell the story.'));
+            addPrompt(after, T('common.retell_story_title', 'Retell the story.'));
+        } else if (step.primary === 'discuss-god') {
+            step.ids.forEach(id => addPrompt(before, promptFor(id, '.card-title', '')));
+        } else if (step.primary === 'practice') {
+            addPrompt(before, lang() === 'en' ? 'Tell the story from memory.' : T(PAGE + '.practice_desc', 'Tell the story from memory.'));
+        } else if (step.primary === 'follow-goal') {
+            addPrompt(before, lang() === 'en' ? 'What will you obey?' : promptFor('follow-goal', '.card-description', 'What will you obey?'));
+            addPrompt(before, lang() === 'en' ? 'Who will you share with?' : promptFor('fish-goal', '.card-description', 'Who will you share with?'));
+        } else {
+            addPrompt(before, lang() === 'en' ? 'Pray for one another and your goals.' : T('story_study.steps.8.intro', 'Pray for one another and your goals.'));
+        }
     }
-    function stepReference(step) { return step.bible ? T(PAGE + '.scripture') : null; }
-
-    let accordionRoot = null;
-    let openStepNumber = null;
-
-    function personIcon() {
-        return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.2a4.4 4.4 0 1 0 0-8.8 4.4 4.4 0 0 0 0 8.8Zm0 2.2c-4.7 0-8.1 2.6-8.1 6.2h16.2c0-3.6-3.4-6.2-8.1-6.2Z" fill="currentColor"/></svg>';
-    }
-
-    function getUnderlyingCard(id) {
-        return document.querySelector('.content [data-card="' + id + '"]');
-    }
-
-    function isStepComplete(step) {
-        return step.ids.every(function (id) {
-            const card = getUnderlyingCard(id);
-            return card && card.classList.contains('completed');
-        });
-    }
-
-    function flowMarkup(flow) {
-        if (!flow || !flow.length) return '';
-        return '<div class="guide-label">' + T('study_ui.what_to_do') + '</div><div class="guide-flow">' + flow.map(function (row) {
-            return '<div class="guide-flow-row"><div class="guide-flow-index">' + row[0] + '</div><div class="guide-flow-text">' + row[1] + '</div></div>';
-        }).join('') + '</div>';
-    }
-
     function closeExpandedBible() {
         const bible = document.getElementById('bible-accordion');
         if (bible) bible.classList.remove('open');
-        document.querySelectorAll('.bible-btn').forEach(function (button) {
+        document.querySelectorAll('.bible-btn').forEach(button => {
             button.classList.remove('open');
+            button.setAttribute('aria-expanded', 'false');
         });
     }
-
     function createStep(step) {
         const item = document.createElement('section');
         item.className = 'accordion-step';
         item.dataset.step = String(step.number);
         item.dataset.primary = step.primary;
-
+        if (step.number > 1 && steps[step.number - 2].section !== step.section) item.classList.add('phase-start');
         const trigger = document.createElement('button');
-        trigger.type = 'button';
-        trigger.className = 'accordion-trigger';
+        trigger.type = 'button'; trigger.className = 'accordion-trigger';
+        trigger.id = 'story-step-' + step.number;
         trigger.setAttribute('aria-expanded', 'false');
         trigger.setAttribute('aria-controls', 'accordion-panel-' + step.number);
-        trigger.innerHTML =
-            '<span class="accordion-number">' + step.number + '</span>' +
-            '<span class="accordion-copy"><span class="accordion-title">' + stepText(step, 'title') + '</span><span class="accordion-summary">' + stepText(step, 'summary') + '</span></span>' +
-            '<span class="accordion-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6.5 9 5.5 5.5L17.5 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
-        trigger.addEventListener('click', function () {
-            setOpenStep(openStepNumber === step.number ? null : step.number);
-        });
-
+        trigger.innerHTML = '<span class="story-step-icon" aria-hidden="true"><img alt="" width="28" height="28" src="' + ICONS + step.icon + '">' + checkIcon + '</span><span class="accordion-title"></span>' + chevron;
+        trigger.addEventListener('click', () => setOpenStep(openStepNumber === step.number ? null : step.number));
         const panel = document.createElement('div');
         panel.className = 'accordion-panel';
         panel.id = 'accordion-panel-' + step.number;
         panel.setAttribute('role', 'region');
-        panel.hidden = true;
-        panel.innerHTML =
-            '<p class="guide-intro">' + stepText(step, 'intro') + '</p>' +
-            (function () { const r = stepReference(step); return r ? '<div class="guide-reference">' + r + '</div>' : ''; })() +
-            flowMarkup(stepFlow(step)) +
-            '<div class="guide-action-row"></div>';
-
-        const actionRow = panel.querySelector('.guide-action-row');
-
-        if (step.vision) {
-            const visionButton = document.createElement('button');
-            visionButton.type = 'button';
-            visionButton.className = 'guide-secondary-btn';
-            visionButton.textContent = T('study_ui.view_church_circle');
-            visionButton.addEventListener('click', function () {
-                showVisionPopup();
-            });
-            actionRow.appendChild(visionButton);
-        }
-
+        panel.setAttribute('aria-labelledby', trigger.id);
+        panel.inert = true;
+        panel.setAttribute('aria-hidden', 'true');
+        panel.innerHTML = '<div class="story-panel-clip"><div class="story-panel-body"><div class="story-before"></div><div class="story-after"></div><div class="guide-action-row"></div></div></div>';
+        const before = panel.querySelector('.story-before');
+        const after = panel.querySelector('.story-after');
         if (step.bible) {
-            const teachingCard = getUnderlyingCard(step.primary);
-            const bibleWrap = teachingCard && teachingCard.querySelector('.bible-btn-mobile-wrap');
-            const bibleAccordion = teachingCard && teachingCard.querySelector('.bible-accordion');
-            if (bibleWrap && bibleAccordion) {
+            const teachingCard = card(step.primary);
+            const bibleWrap = teachingCard?.querySelector('.bible-btn-mobile-wrap');
+            const bible = teachingCard?.querySelector('.bible-accordion');
+            if (bibleWrap && bible) {
                 const inlineBible = document.createElement('div');
                 inlineBible.className = 'inline-bible-wrap';
-                inlineBible.appendChild(bibleWrap);
-                inlineBible.appendChild(bibleAccordion);
-                actionRow.parentNode.insertBefore(inlineBible, actionRow);
+                inlineBible.append(bibleWrap, bible);
+                const button = bibleWrap.querySelector('button');
+                button?.setAttribute('aria-controls', bible.id);
+                button?.setAttribute('aria-expanded', 'false');
+                before.after(inlineBible);
             }
         }
-
-        const completeButton = document.createElement('button');
-        completeButton.type = 'button';
-        completeButton.className = 'complete-step-btn';
-        completeButton.addEventListener('click', function () {
-            setStepComplete(step, !isStepComplete(step));
-        });
-        actionRow.appendChild(completeButton);
-
-        item.appendChild(trigger);
-        item.appendChild(panel);
+        const complete = document.createElement('button');
+        complete.type = 'button'; complete.className = 'complete-step-btn';
+        complete.addEventListener('click', () => setStepComplete(step, !isStepComplete(step)));
+        panel.querySelector('.guide-action-row').append(complete);
+        item.append(trigger, panel);
         return item;
     }
-
-    function createAccordion(content, resetSection) {
-        accordionRoot = document.createElement('main');
-        accordionRoot.className = 'accordion-overview';
-        accordionRoot.setAttribute('aria-label', window.i18n.text("Eight ordered Stories of Hope steps"));
-
-        sectionList().forEach(function (section) {
-            const label = document.createElement('div');
-            label.className = 'accordion-section-label';
-            label.innerHTML = '<span>' + section.title + '</span><span>' + section.range + '</span>';
-            accordionRoot.appendChild(label);
-
-            steps.filter(function (step) {
-                return step.section === section.key;
-            }).forEach(function (step) {
-                accordionRoot.appendChild(createStep(step));
-            });
-        });
-
-        content.parentNode.insertBefore(accordionRoot, resetSection);
-    }
-
-    function dismissInteractionHint() {
-        const hint = document.getElementById('interactionHint');
-        if (hint) hint.hidden = true;
-        try {
-            localStorage.setItem(HINT_KEY, 'true');
-        } catch (error) {}
-    }
-
-    function setOpenStep(number) {
-        if (number !== null) dismissInteractionHint();
-        if (number !== 3) closeExpandedBible();
-        openStepNumber = number;
+    function refreshCopy() {
         if (!accordionRoot) return;
-
-        accordionRoot.querySelectorAll('.accordion-step').forEach(function (item) {
-            const isOpen = number !== null && Number(item.dataset.step) === number;
-            item.classList.toggle('open', isOpen);
-            const trigger = item.querySelector('.accordion-trigger');
-            const panel = item.querySelector('.accordion-panel');
-            if (trigger) trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-            if (panel) panel.hidden = !isOpen;
+        phases.forEach(([key, translation, fallback]) => {
+            const phase = phaseRoot.querySelector('[data-phase="' + key + '"]');
+            const label = T(translation, fallback);
+            phase.querySelector('.story-phase-label').textContent = label;
+            phase.querySelector('[role="progressbar"]').setAttribute('aria-label', label);
         });
-    }
-
-    function setStepComplete(step, complete) {
-        step.ids.forEach(function (id) {
-            const card = getUnderlyingCard(id);
-            if (card) card.classList.toggle('completed', complete);
-            const index = completedCards.indexOf(id);
-            if (complete && index === -1) completedCards.push(id);
-            if (!complete && index !== -1) completedCards.splice(index, 1);
+        steps.forEach(step => {
+            const item = itemFor(step);
+            item.querySelector('.accordion-title').textContent = titleFor(step);
+            addPrompts(step, item.querySelector('.story-before'), item.querySelector('.story-after'));
         });
-
-        if (step.primary === 'teaching') {
-            stepProgress.teaching = complete ? ['1', '2', '3'] : [];
-            document.querySelectorAll('.content [data-card="teaching"] .step-dot').forEach(function (dot) {
-                dot.classList.toggle('completed', complete);
-            });
-        }
-
-        saveProgress();
         syncAccordion();
-
-        if (complete) {
-            const nextStep = steps.find(function (candidate) {
-                return candidate.number > step.number && !isStepComplete(candidate);
-            });
-            if (nextStep) {
-                setOpenStep(nextStep.number);
-                requestAnimationFrame(function () {
-                    const nextItem = accordionRoot && accordionRoot.querySelector('[data-step="' + nextStep.number + '"]');
-                    if (nextItem) nextItem.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
-            }
-        }
     }
-
     function syncAccordion() {
         if (!accordionRoot) return;
-        let count = 0;
-
-        steps.forEach(function (step) {
-            const complete = isStepComplete(step);
-            if (complete) count += 1;
-            const item = accordionRoot.querySelector('.accordion-step[data-step="' + step.number + '"]');
-            if (!item) return;
-            item.classList.toggle('completed', complete);
-            const button = item.querySelector('.complete-step-btn');
-            if (button) button.textContent = complete ? T('study_ui.mark_incomplete') : T('study_ui.mark_complete');
+        const pending = steps.find(step => !isStepComplete(step));
+        const current = steps.find(step => step.number === openStepNumber) || pending;
+        const count = steps.filter(isStepComplete).length;
+        steps.forEach(step => {
+            const item = itemFor(step);
+            const completed = isStepComplete(step);
+            item.classList.toggle('completed', completed);
+            const trigger = item.querySelector('.accordion-trigger');
+            trigger.setAttribute('aria-label', titleFor(step) + (completed ? ' ✓' : ''));
+            item.querySelector('.complete-step-btn').textContent = completed
+                ? T('study_ui.mark_incomplete', 'Mark Step Incomplete')
+                : lang() === 'en' ? (step.number === steps.length ? 'Finish' : 'Done & continue') : T('study_ui.mark_complete', 'Mark Step Complete');
         });
-
-        const fill = document.getElementById('progressFill');
-        const text = document.getElementById('progressText');
-        if (fill) fill.style.width = (count / 8 * 100) + '%';
-        if (text) text.textContent = T('study_ui.steps_count', { count: count });
+        phases.forEach(([key]) => {
+            const phase = phaseRoot.querySelector('[data-phase="' + key + '"]');
+            const group = steps.filter(step => step.section === key);
+            const done = group.filter(isStepComplete).length;
+            phase.classList.toggle('active', current?.section === key);
+            const track = phase.querySelector('[role="progressbar"]');
+            track.setAttribute('aria-valuemax', String(group.length));
+            track.setAttribute('aria-valuenow', String(done));
+            track.querySelector('.story-phase-fill').style.width = (done / group.length * 100) + '%';
+        });
+        document.getElementById('progressText').textContent = count + ' / ' + steps.length;
+        document.getElementById('progressFill').style.width = (count / steps.length * 100) + '%';
     }
-
-    function updateAccordionProgress() {
+    function setOpenStep(number) {
+        if (number !== steps.find(step => step.bible).number) closeExpandedBible();
+        openStepNumber = number;
+        if (!accordionRoot) return;
+        steps.forEach(step => {
+            const item = itemFor(step);
+            const open = number === step.number;
+            item.classList.toggle('open', open);
+            item.querySelector('.accordion-trigger').setAttribute('aria-expanded', String(open));
+            const panel = item.querySelector('.accordion-panel');
+            panel.inert = !open;
+            panel.setAttribute('aria-hidden', String(!open));
+        });
         syncAccordion();
-        if (steps.every(isStepComplete)) showNotification(window.t('common.study_complete'));
     }
-
-    function toggleAccountPanel() {
-        const authSection = document.getElementById('auth-section');
-        if (!authSection) return;
-        authSection.classList.toggle('open');
-        if (authSection.classList.contains('open')) {
-            authSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    function setStepComplete(step, complete) {
+        step.ids.forEach(id => {
+            card(id)?.classList.toggle('completed', complete);
+            completedCards = completedCards.filter(value => value !== id);
+            if (complete) completedCards.push(id);
+        });
+        saveProgress();
+        if (complete) {
+            const next = steps.find(candidate => candidate.number > step.number && !isStepComplete(candidate));
+            setOpenStep(next?.number ?? null);
+            const target = itemFor(next || step)?.querySelector('.accordion-trigger');
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest' });
         }
     }
-
+    function toggleAccountPanel() {
+        const section = document.getElementById('auth-section');
+        if (!section) return;
+        section.classList.toggle('open');
+        document.querySelector('.account-btn')?.setAttribute('aria-expanded', String(section.classList.contains('open')));
+        if (section.classList.contains('open')) section.scrollIntoView({ block: 'nearest' });
+    }
     function closeAccountPanel() {
-        const authSection = document.getElementById('auth-section');
-        if (authSection) authSection.classList.remove('open');
+        document.getElementById('auth-section')?.classList.remove('open');
+        document.querySelector('.account-btn')?.setAttribute('aria-expanded', 'false');
     }
-
-    function syncAccountButton(user) {
-        const button = document.querySelector('.account-btn');
-        if (!button) return;
-        button.classList.toggle('signed-in', !!user);
-        button.setAttribute('aria-label', user ? T('study_ui.open_account') : T('study_ui.open_sign_in'));
-    }
-
     function enhanceLayout() {
-        if (document.querySelector('.accordion-overview')) return;
-
+        if (accordionRoot) return;
         const container = document.querySelector('.container');
-        const header = container && container.querySelector('.header');
-        const progress = container && container.querySelector('.progress-bar-container');
-        const content = container && container.querySelector('.content');
-        const resetSection = container && container.querySelector('.reset-section');
-        const authSection = document.getElementById('auth-section');
-        if (!container || !header || !progress || !content || !resetSection || !authSection) return;
-
+        const header = container?.querySelector('.header');
+        const progress = container?.querySelector('.progress-bar-container');
+        const content = container?.querySelector('.content');
+        const reset = container?.querySelector('.reset-section');
+        const auth = document.getElementById('auth-section');
+        if (!header || !progress || !content || !reset || !auth) return;
         const account = document.createElement('button');
-        account.type = 'button';
-        account.className = 'account-btn';
-        account.innerHTML = personIcon();
-        account.setAttribute('aria-label', T('study_ui.open_sign_in'));
+        account.type = 'button'; account.className = 'account-btn';
+        account.innerHTML = personIcon;
+        account.setAttribute('aria-label', T('study_ui.open_sign_in', 'Open sign in'));
+        account.setAttribute('aria-controls', auth.id);
+        account.setAttribute('aria-expanded', 'false');
+        account.classList.toggle('signed-in', !!window._supabaseUser);
         account.addEventListener('click', toggleAccountPanel);
-        header.appendChild(account);
-
-        const interactionHint = document.createElement('div');
-        interactionHint.className = 'interaction-hint';
-        interactionHint.id = 'interactionHint';
-        interactionHint.innerHTML = '<span>' + T('study_ui.tap_hint') + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 9 5.5 5.5L17.5 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-        try {
-            interactionHint.hidden = localStorage.getItem(HINT_KEY) === 'true';
-        } catch (error) {}
-        progress.appendChild(interactionHint);
-
-        progress.insertAdjacentElement('afterend', authSection);
-        createAccordion(content, resetSection);
-
+        header.append(account);
+        phaseRoot = document.createElement('div');
+        phaseRoot.className = 'story-phases';
+        phases.forEach(([key]) => {
+            const phase = document.createElement('div');
+            phase.className = 'story-phase'; phase.dataset.phase = key;
+            phase.innerHTML = '<div class="story-phase-track" role="progressbar" aria-valuemin="0"><div class="story-phase-fill"></div></div><span class="story-phase-label"></span>';
+            phaseRoot.append(phase);
+        });
+        progress.append(phaseRoot);
+        progress.insertAdjacentElement('afterend', auth);
+        accordionRoot = document.createElement('main');
+        accordionRoot.className = 'accordion-overview';
+        steps.forEach(step => accordionRoot.append(createStep(step)));
+        content.parentNode.insertBefore(accordionRoot, reset);
+        refreshCopy();
         setOpenStep(null);
-        syncAccountButton(window._supabaseUser || null);
-        syncAccordion();
-
-        const observer = new MutationObserver(function () {
-            syncAccordion();
-        });
-        observer.observe(content, {
-            subtree: true,
-            childList: true,
-            attributes: true,
-            attributeFilter: ['class']
-        });
-
+        new MutationObserver(syncAccordion).observe(content, { subtree: true, attributes: true, attributeFilter: ['class'] });
     }
-
     const originalResetAll = window.resetAll;
     window.resetAll = function () {
-        originalResetAll();
-        syncAccordion();
+        if (originalResetAll() !== true) return;
         closeExpandedBible();
         setOpenStep(null);
     };
-
-    const originalUpdateAuthUI = window.updateAuthUI;
-    window.updateAuthUI = function (user) {
-        originalUpdateAuthUI(user);
-        syncAccountButton(user);
+    window.updateProgress = function () {
+        syncAccordion();
+        if (steps.every(isStepComplete)) showNotification(T('common.study_complete', 'Study complete'));
     };
-
-    window.updateProgress = updateAccordionProgress;
     window.openAuthPanel = toggleAccountPanel;
     window.closeAuthPanel = closeAccountPanel;
-
-    let _accordionBuilt = false;
-    function buildAccordionOnce() {
-        if (_accordionBuilt) return;
-        if (!document.querySelector('.container')) return;
-        _accordionBuilt = true;
+    window.addEventListener('i18n:ready', function () {
         enhanceLayout();
-    }
-    window.addEventListener('i18n:ready', buildAccordionOnce);
+        refreshCopy();
+    });
     document.addEventListener('DOMContentLoaded', function () {
-        setTimeout(buildAccordionOnce, 600);
+        if (window.i18n?.isReady) enhanceLayout();
+        else setTimeout(enhanceLayout, 600);
     }, { once: true });
 })();
 </script></body>
