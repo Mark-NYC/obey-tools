@@ -281,6 +281,50 @@ for (const [index, lang] of ['en','ar','bn','bo','de','es','ne','ru','si','ta','
   }
 }
 
+
+/* Commands of Christ pilot: nine pills, legacy cloud/local IDs, and the next command. */
+try {
+  await page.goto(`${BASE}/be-baptized.html?lang=en`)
+  await page.waitForFunction(() => window.i18n?.isReady && document.querySelectorAll('.accordion-step').length === 9)
+  const rows = page.locator('.accordion-step')
+  if (JSON.stringify(await rows.locator('.accordion-title').allTextContents()) !== JSON.stringify(['Care & Prayer','Worship','Loving Accountability','Vision','Hear the Story','Discover & Obey','Practice: 3 Circles','Follow & Fish','Commission with Prayer'])) throw Error('wrong command steps')
+  if (await page.locator('#oa-bar .story-back').count() !== 1) throw Error('missing command navigation')
+  await rows.nth(2).locator('.accordion-trigger').click()
+  if (await rows.nth(2).locator('a[href*="conversation-box"]').count() !== 1) throw Error('missing Conversation Box')
+  await rows.nth(3).locator('.accordion-trigger').click()
+  await rows.nth(3).locator('.command-inline-link').click()
+  if (!(await page.locator('#visionPopup').isVisible())) throw Error('Church Circle not opened')
+  await page.locator('#visionPopup .popup-close').click()
+  await rows.nth(4).locator('.accordion-trigger').click()
+  if (await rows.nth(4).locator('ol > li').count() !== 3) throw Error('reading order')
+  await rows.nth(4).locator('.command-reading summary').click()
+  if (!(await rows.nth(4).locator('[data-bible-ref="MAT 28:19-19"]').isVisible())) throw Error('command passage hidden')
+  await rows.nth(4).locator('.bible-btn').click()
+  if (!(await rows.nth(4).locator('[data-bible-ref="ACT 8:26-39"]').isVisible())) throw Error('story passage hidden')
+  await rows.nth(4).locator('.complete-step-btn').click()
+  const progress = await page.evaluate(() => ({ cards: JSON.parse(localStorage.getItem('command-be-baptized-progress')), steps: JSON.parse(localStorage.getItem('command-be-baptized-progress-steps')) }))
+  if (!progress.cards.includes('teaching') || progress.cards.includes('discuss-god') || progress.steps.teaching.length !== 3) throw Error('legacy teaching/discovery mapping')
+  await rows.nth(5).locator('.complete-step-btn').click()
+  await page.reload()
+  await page.waitForFunction(() => document.querySelectorAll('.accordion-step.completed').length === 2)
+  await rows.nth(6).locator('.accordion-trigger').click()
+  if (await rows.nth(6).locator('a[href*="3-circles"]').count() !== 1) throw Error('missing 3 Circles')
+  for (let index = 0; index < 9; index++) {
+    const row = rows.nth(index)
+    if ((await row.getAttribute('class')).includes('completed')) continue
+    if (await row.locator('.accordion-trigger').getAttribute('aria-expanded') !== 'true') await row.locator('.accordion-trigger').click()
+    await row.locator('.complete-step-btn').click()
+  }
+  if (!(await page.locator('#next-command-panel').isVisible())) throw Error('next command missing')
+  page.once('dialog', dialog => dialog.accept())
+  await page.locator('.reset-section .btn').click()
+  if (await page.locator('.accordion-step.completed').count() || await page.locator('#next-command-panel').isVisible()) throw Error('reset did not clear command')
+  console.log('PASS  Be Baptized nine-pill template, Bible, tools and legacy progress')
+} catch (error) {
+  console.error('FAIL  Be Baptized template: ' + error.message)
+  failures.push('Be Baptized template')
+}
+
 await browser.close()
 server.close()
 console.log(`\n${pages.length} pages checked offline, ${external} external requests blocked. Screenshots: ${path.relative(process.cwd(), OUT)}/`)

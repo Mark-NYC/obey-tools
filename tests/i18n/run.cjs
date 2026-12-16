@@ -76,9 +76,9 @@ const stub=`export function createClient(){const query=new Proxy(function(){},{g
   console.log('PASS 4-1-1 tabs and all 12 Church Circle steps on mobile and desktop');
 
   await page.goto('http://127.0.0.1:8098/be-baptized.html?lang=ur');await page.waitForFunction(()=>window.i18n?.isReady);
-  assert.equal(await page.locator('.accordion-step').count(),8);
+  assert.equal(await page.locator('.accordion-step').count(),9);
   await page.locator('.accordion-step').nth(4).click();
-  assert.ok(await page.locator('.bible-text').textContent().then(x=>x.includes('Biblica®')));
+  assert.ok(await page.locator('[data-bible-ref="ACT 8:26-39"]').textContent().then(x=>x.includes('Biblica®')));
   assert.ok(!(await page.locator('.guide-reference').allTextContents()).some(x=>/Matthew|Acts/.test(x)),'Study references are Urdu');
   await page.locator('.bible-btn').last().click();
   await page.screenshot({path:path.join(SHOTS,'baptism-expanded.png'),fullPage:true});
@@ -88,7 +88,7 @@ const stub=`export function createClient(){const query=new Proxy(function(){},{g
   await page.goto('http://127.0.0.1:8098/index.html?lang=en');await page.waitForFunction(()=>window.i18n?.isReady);assert.equal(await page.locator('html').getAttribute('dir'),'ltr');assert.equal(await page.locator('select').inputValue(),'en');
   await page.selectOption('select','ur');await page.waitForFunction(()=>window.i18n?.isReady&&window.i18n.getLang()==='ur');assert.equal(await page.evaluate(()=>localStorage.getItem('obeytools_lang')),'ur');
   await page.goto('http://127.0.0.1:8098/commands-of-christ.html');await page.waitForFunction(()=>window.i18n?.isReady);assert.equal(await page.locator('html').getAttribute('lang'),'ur');
-  await page.goto('http://127.0.0.1:8098/be-baptized.html?lang=en');await page.waitForFunction(()=>window.i18n?.isReady);assert.ok((await page.locator('.bible-text').textContent()).includes('Christian Standard Bible'));console.log('PASS language switch, persistence and English Bible regression');
+  await page.goto('http://127.0.0.1:8098/be-baptized.html?lang=en');await page.waitForFunction(()=>window.i18n?.isReady);assert.ok((await page.locator('[data-bible-ref="ACT 8:26-39"]').textContent()).includes('Christian Standard Bible'));console.log('PASS language switch, persistence and English Bible regression');
   await page.goto('http://127.0.0.1:8098/index.html?lang=ar');await page.waitForFunction(()=>window.i18n?.isReady);assert.equal(await page.locator('html').getAttribute('dir'),'rtl');assert.ok((await page.locator('[data-i18n=\"index.conversation_box\"]').textContent()).length>0);console.log('PASS existing Arabic RTL language');
 
  }finally{await browser.close();await new Promise(r=>server.close(r));}

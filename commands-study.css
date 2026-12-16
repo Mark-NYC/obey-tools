@@ -1,0 +1,24 @@
+/* Commands of Christ pilot: inherit the proven study layout; use green, not yellow. */
+.command-pill-page { --accent: var(--ot-accent); }
+.command-pill-page .header-icon { display: none; }
+.command-pill-page .top-nav .story-back, .command-pill-page #oa-bar .story-back { color: #08744c; }
+.command-pill-page .story-phase.active .story-phase-track { background: #bce5d4; }
+.command-pill-page .accordion-step.completed .story-step-icon { background: #d1efdf; }
+.command-pill-page .story-check { color: #147949; }
+.command-pill-page .story-instructions > li::marker { color: #08744c; }
+.command-pill-page .story-panel-body .bible-btn,
+.command-pill-page .command-inline-link { background: #e1f3eb; color: #08744c; }
+.command-pill-page .command-inline-link {
+    display: inline-block; border: 0; border-radius: 18px; padding: 9px 12px;
+    min-height: 44px; font: inherit; font-size: 13px; font-weight: 650;
+    text-decoration: none; cursor: pointer; margin: 4px 0 8px; max-width: 100%;
+}
+.command-pill-page .command-reading { margin-top: 8px; }
+.command-pill-page .command-reading summary { display: list-item; width: fit-content; }
+.command-pill-page .accordion-step.completed .complete-step-btn,
+.command-pill-page .complete-step-btn:hover { background: #d1efdf; color: #147949; }
+.command-pill-page .complete-step-btn:focus-visible,
+.command-pill-page .accordion-trigger:focus-visible,
+.command-pill-page .top-nav a:focus-visible,
+.command-pill-page .top-nav button:focus-visible { outline-color: #08744c; }
+.command-pill-page .next-command .nc-btn { border-radius: 999px; background: #d1efdf; color: #147949; }
