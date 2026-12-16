@@ -944,9 +944,22 @@ button {
     background: #fff0bc; border-radius: 20px;
 }
 .story-pill-page .story-panel-body .bible-verse { font-size: 16px; }
-.story-pill-page .guide-action-row { margin-top: 12px; }
+.story-pill-page .guide-action-row {
+    display: flex; justify-content: flex-end; margin-top: 3px;
+}
 .story-pill-page .complete-step-btn {
-    min-height: 44px; border-radius: 999px; padding: 10px 12px; font-size: 13px; color: #171719;
+    width: 44px; height: 44px; min-height: 44px; flex: 0 0 44px;
+    padding: 0; border-radius: 50%; display: grid; place-items: center;
+    background: #f0f1f3; color: #5a5d60;
+    transition: background 180ms ease, color 180ms ease, transform 150ms ease;
+}
+.story-pill-page .complete-step-btn svg { width: 23px; height: 23px; display: block; }
+.story-pill-page .accordion-step.completed .complete-step-btn,
+.story-pill-page .complete-step-btn:hover { background: #e3f0e6; color: #31784a; }
+.story-pill-page .complete-step-btn:active { transform: scale(.92); }
+.story-pill-page .complete-step-btn:focus-visible { outline: 2px solid #31784a; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+    .story-pill-page .complete-step-btn { transition: none; }
 }
 .story-pill-page .reset-section { padding: 18px 18px calc(20px + env(safe-area-inset-bottom)); background: transparent; text-align: center; }
 .story-pill-page .reset-section .btn {
@@ -1271,24 +1284,13 @@ button {
         if (step.primary === 'accountability') {
             const flow = RAW('story_study.steps.2.flow');
             const follow = lang() === 'en' ? 'How did you obey Jesus?' : flow?.[0]?.[1] || 'How did you obey Jesus?';
-            const fish = lang() === 'en' ? 'Who did you share with?' : flow?.[1]?.[1]?.split(/<br\s*\/?\s*>/i)[0] || 'Who did you share with?';
+            // Localized flows may include a link: only retain the question, never the link.
+            const fishText = document.createElement('template');
+            fishText.innerHTML = flow?.[1]?.[1] || '';
+            fishText.content.querySelectorAll('a').forEach(link => link.remove());
+            const fish = lang() === 'en' ? 'Who did you share with?' : fishText.content.textContent.trim() || 'Who did you share with?';
             addPrompt(before, follow);
             addPrompt(before, fish);
-            // Keep the existing optional Conversation Box destination available.
-            const source = flow?.[1]?.[1];
-            if (source && source.includes('conversation-box.html')) {
-                const fragment = document.createElement('template');
-                fragment.innerHTML = source;
-                const original = fragment.content.querySelector('a.conversation-box-link');
-                if (original) {
-                    const link = document.createElement('a');
-                    link.className = 'conversation-box-link';
-                    link.href = 'https://obey.tools/conversation-box.html';
-                    link.target = '_blank'; link.rel = 'noopener';
-                    link.textContent = original.textContent.trim();
-                    before.appendChild(link);
-                }
-            }
         } else if (step.bible) {
             addPrompt(before, T('common.tell_story_title', 'Tell the story.'));
             addPrompt(after, T('common.retell_story_title', 'Retell the story.'));
@@ -1350,6 +1352,7 @@ button {
         }
         const complete = document.createElement('button');
         complete.type = 'button'; complete.className = 'complete-step-btn';
+        complete.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
         complete.addEventListener('click', () => setStepComplete(step, !isStepComplete(step)));
         panel.querySelector('.guide-action-row').append(complete);
         item.append(trigger, panel);
@@ -1381,9 +1384,13 @@ button {
             item.classList.toggle('completed', completed);
             const trigger = item.querySelector('.accordion-trigger');
             trigger.setAttribute('aria-label', titleFor(step) + (completed ? ' ✓' : ''));
-            item.querySelector('.complete-step-btn').textContent = completed
+            const completeButton = item.querySelector('.complete-step-btn');
+            const label = completed
                 ? T('study_ui.mark_incomplete', 'Mark Step Incomplete')
-                : lang() === 'en' ? (step.number === steps.length ? 'Finish' : 'Done & continue') : T('study_ui.mark_complete', 'Mark Step Complete');
+                : T('study_ui.mark_complete', 'Mark Step Complete');
+            completeButton.setAttribute('aria-label', label);
+            completeButton.setAttribute('title', label);
+            completeButton.setAttribute('aria-pressed', String(completed));
         });
         phases.forEach(([key]) => {
             const phase = phaseRoot.querySelector('[data-phase="' + key + '"]');
