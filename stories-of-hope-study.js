@@ -191,7 +191,7 @@
             addPrompt(before, follow);
             addPrompt(before, fish);
         } else if (step.bible) {
-            addPrompt(before, lang() === 'en' ? 'Leader tell the story from memory.' : T(PAGE + '.tell_story_desc', 'Tell the story from memory.'));
+            addPrompt(before, lang() === 'en' ? 'Leader: tell the story from memory.' : T(PAGE + '.tell_story_desc', 'Tell the story from memory.'));
             const read = before.parentElement.querySelector('.story-read-instruction');
             if (read) read.textContent = lang() === 'en' ? 'Read the story together.' : T(PAGE + '.read_story_desc', 'Read the story together.');
             addPrompt(after, T('story_study.steps.3.retell', 'Retell the story in your own words.'));
