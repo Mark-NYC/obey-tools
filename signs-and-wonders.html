@@ -849,10 +849,13 @@ button {
 .next-command .nc-up-next { font-size: 14px; color: #8e8e93; margin-top: 10px; }
 </style>    <link rel="stylesheet" href="/buttons.css">
 <link rel="stylesheet" href="/study-navigation.css">
+<link rel="stylesheet" href="/stories-of-hope-study.css">
+<link rel="stylesheet" href="/commands-study.css">
 </head>
-<body>
+<body class="story-pill-page command-pill-page" data-command-label="John 14:6–14">
 <nav class="top-nav study-back-only" aria-label="Study navigation">
-<a data-i18n="nav.back_commands" href="commands-of-christ">← Commands of Christ</a>
+<a class="story-back" href="commands-of-christ"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg><span class="story-back-label">Commands of Christ</span></a>
+
 </nav>
 <div class="container">
 <div class="auth-section" id="auth-section">
@@ -877,7 +880,7 @@ button {
 </div>
 <div class="progress-bar-container">
 <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-<div class="progress-text" id="progressText" data-i18n="site_text.s_1543d489a01c">0 of 9 completed</div>
+<div class="progress-text" id="progressText" role="status" aria-live="polite">0 / 8</div>
 </div>
 <div class="content">
 <div class="section-divider"><div class="section-divider-line"></div><div class="section-divider-text" data-i18n="common.look_back">Look Back</div><div class="section-divider-line"></div></div>
@@ -1029,7 +1032,9 @@ button {
                 document.querySelectorAll('.step-dot').forEach(function(d) { d.classList.remove('completed'); });
                 updateProgress();
                 showNotification(window.t('common.progress_reset'));
+                return true;
             }
+            return false;
         }
 
         function showNotification(msg) {
@@ -1054,6 +1059,7 @@ button {
             const isOpen = accordion.classList.toggle('open');
             document.querySelectorAll('.bible-btn').forEach(function(btn) {
                 btn.classList.toggle('open', isOpen);
+                btn.setAttribute('aria-expanded', String(isOpen));
             });
         }
 
@@ -1083,354 +1089,6 @@ button {
         });
 
 </script>
-<script id="clean-accordion-controller">
-(function () {
-    const T   = (k, v) => (window.t ? window.t(k, v) : k);
-    const RAW = (k) => (window.i18n && window.i18n.raw ? window.i18n.raw(k) : undefined);
-    const HINT_KEY = 'love-one-another-accordion-hint-seen';
-
-    const SECTION_KEYS = ['lookback', 'lookup', 'lookforward'];
-
-    // Logic-only step definitions. All display text is resolved from i18n at
-    // render time via cmd_study.* / study_ui.* keys (see /lang/*.json).
-    const steps = [
-        { number: 1, section: 'lookback',    primary: 'care',           ids: ['care'] },
-        { number: 2, section: 'lookback',    primary: 'worship',        ids: ['worship'] },
-        { number: 3, section: 'lookback',    primary: 'accountability', ids: ['accountability'] },
-        { number: 4, section: 'lookback',    primary: 'vision',         ids: ['vision'], vision: true },
-        { number: 5, section: 'lookup',      primary: 'teaching',       ids: ['teaching', 'discuss-god', 'discuss-people', 'pray-listen', 'discuss-obey'], bible: true, refCmd: 'John 14:6–14', refStory: 'Luke 5:17–26' },
-        { number: 6, section: 'lookforward', primary: 'practice',       ids: ['practice'] },
-        { number: 7, section: 'lookforward', primary: 'goals',          ids: ['goals'] },
-        { number: 8, section: 'lookforward', primary: 'commission',     ids: ['commission'] }
-    ];
-
-    function sectionList() {
-        return SECTION_KEYS.map(function (key) {
-            return { key: key, title: T('cmd_study.sections.' + key + '.title'), range: T('cmd_study.sections.' + key + '.range') };
-        });
-    }
-    function stepText(step, field) { return T('cmd_study.steps.' + step.number + '.' + field); }
-    function stepFlow(step) { const f = RAW('cmd_study.steps.' + step.number + '.flow'); return Array.isArray(f) ? f : null; }
-    function stepReference(step) {
-        if (step.bible)  return step.refCmd
-            ? T('study_ui.ref_fmt', { cmd: step.refCmd, story: step.refStory })
-            : T('study_ui.ref_story_fmt', { story: step.refStory });
-        if (step.vision) return T('cmd_study.steps.' + step.number + '.reference');
-        return null;
-    }
-
-    let accordionRoot = null;
-    let openStepNumber = null;
-
-    function personIcon() {
-        return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.2a4.4 4.4 0 1 0 0-8.8 4.4 4.4 0 0 0 0 8.8Zm0 2.2c-4.7 0-8.1 2.6-8.1 6.2h16.2c0-3.6-3.4-6.2-8.1-6.2Z" fill="currentColor"/></svg>';
-    }
-
-    function getUnderlyingCard(id) {
-        return document.querySelector('.content [data-card="' + id + '"]');
-    }
-
-    function isStepComplete(step) {
-        return step.ids.every(function (id) {
-            const card = getUnderlyingCard(id);
-            return card && card.classList.contains('completed');
-        });
-    }
-
-    function flowMarkup(flow) {
-        if (!flow || !flow.length) return '';
-        return '<div class="guide-label">' + T('study_ui.what_to_do') + '</div><div class="guide-flow">' + flow.map(function (row) {
-            return '<div class="guide-flow-row"><div class="guide-flow-index">' + row[0] + '</div><div class="guide-flow-text">' + row[1] + '</div></div>';
-        }).join('') + '</div>';
-    }
-
-    function closeExpandedBible() {
-        const bible = document.getElementById('bible-accordion');
-        if (bible) bible.classList.remove('open');
-        document.querySelectorAll('.bible-btn').forEach(function (button) {
-            button.classList.remove('open');
-        });
-    }
-
-    function createStep(step) {
-        const item = document.createElement('section');
-        item.className = 'accordion-step';
-        item.dataset.step = String(step.number);
-        item.dataset.primary = step.primary;
-
-        const trigger = document.createElement('button');
-        trigger.type = 'button';
-        trigger.className = 'accordion-trigger';
-        trigger.setAttribute('aria-expanded', 'false');
-        trigger.setAttribute('aria-controls', 'accordion-panel-' + step.number);
-        trigger.innerHTML =
-            '<span class="accordion-number">' + step.number + '</span>' +
-            '<span class="accordion-copy"><span class="accordion-title">' + stepText(step, 'title') + '</span><span class="accordion-summary">' + stepText(step, 'summary') + '</span></span>' +
-            '<span class="accordion-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6.5 9 5.5 5.5L17.5 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
-        trigger.addEventListener('click', function () {
-            setOpenStep(openStepNumber === step.number ? null : step.number);
-        });
-
-        const panel = document.createElement('div');
-        panel.className = 'accordion-panel';
-        panel.id = 'accordion-panel-' + step.number;
-        panel.setAttribute('role', 'region');
-        panel.hidden = true;
-        panel.innerHTML =
-            '<p class="guide-intro">' + stepText(step, 'intro') + '</p>' +
-            (function () { const r = stepReference(step); return r ? '<div class="guide-reference">' + r + '</div>' : ''; })() +
-            flowMarkup(stepFlow(step)) +
-            '<div class="guide-action-row"></div>';
-
-        const actionRow = panel.querySelector('.guide-action-row');
-
-        if (step.vision) {
-            const visionButton = document.createElement('button');
-            visionButton.type = 'button';
-            visionButton.className = 'guide-secondary-btn';
-            visionButton.textContent = T('study_ui.view_church_circle');
-            visionButton.addEventListener('click', function () {
-                showVisionPopup();
-            });
-            actionRow.appendChild(visionButton);
-        }
-
-        if (step.bible) {
-            const teachingCard = getUnderlyingCard('teaching');
-            const bibleWrap = teachingCard && teachingCard.querySelector('.bible-btn-mobile-wrap');
-            const bibleAccordion = teachingCard && teachingCard.querySelector('.bible-accordion');
-            if (bibleWrap && bibleAccordion) {
-                const inlineBible = document.createElement('div');
-                inlineBible.className = 'inline-bible-wrap';
-                inlineBible.appendChild(bibleWrap);
-                inlineBible.appendChild(bibleAccordion);
-                actionRow.parentNode.insertBefore(inlineBible, actionRow);
-            }
-        }
-
-        const completeButton = document.createElement('button');
-        completeButton.type = 'button';
-        completeButton.className = 'complete-step-btn';
-        completeButton.addEventListener('click', function () {
-            setStepComplete(step, !isStepComplete(step));
-        });
-        actionRow.appendChild(completeButton);
-
-        item.appendChild(trigger);
-        item.appendChild(panel);
-        return item;
-    }
-
-    function createAccordion(content, resetSection) {
-        accordionRoot = document.createElement('main');
-        accordionRoot.className = 'accordion-overview';
-        accordionRoot.setAttribute('aria-label', window.i18n.text("Eight ordered meeting steps"));
-
-        sectionList().forEach(function (section) {
-            const label = document.createElement('div');
-            label.className = 'accordion-section-label';
-            label.innerHTML = '<span>' + section.title + '</span><span>' + section.range + '</span>';
-            accordionRoot.appendChild(label);
-
-            steps.filter(function (step) {
-                return step.section === section.key;
-            }).forEach(function (step) {
-                accordionRoot.appendChild(createStep(step));
-            });
-        });
-
-        content.parentNode.insertBefore(accordionRoot, resetSection);
-    }
-
-    function dismissInteractionHint() {
-        const hint = document.getElementById('interactionHint');
-        if (hint) hint.hidden = true;
-        try {
-            localStorage.setItem(HINT_KEY, 'true');
-        } catch (error) {}
-    }
-
-    function setOpenStep(number) {
-        if (number !== null) dismissInteractionHint();
-        if (number !== 5) closeExpandedBible();
-        openStepNumber = number;
-        if (!accordionRoot) return;
-
-        accordionRoot.querySelectorAll('.accordion-step').forEach(function (item) {
-            const isOpen = number !== null && Number(item.dataset.step) === number;
-            item.classList.toggle('open', isOpen);
-            const trigger = item.querySelector('.accordion-trigger');
-            const panel = item.querySelector('.accordion-panel');
-            if (trigger) trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-            if (panel) panel.hidden = !isOpen;
-        });
-    }
-
-    function setStepComplete(step, complete) {
-        step.ids.forEach(function (id) {
-            const card = getUnderlyingCard(id);
-            if (card) card.classList.toggle('completed', complete);
-            const index = completedCards.indexOf(id);
-            if (complete && index === -1) completedCards.push(id);
-            if (!complete && index !== -1) completedCards.splice(index, 1);
-        });
-
-        if (step.primary === 'teaching') {
-            stepProgress.teaching = complete ? ['1', '2', '3'] : [];
-            document.querySelectorAll('.content [data-card="teaching"] .step-dot').forEach(function (dot) {
-                dot.classList.toggle('completed', complete);
-            });
-        }
-
-        saveProgress();
-        syncAccordion();
-
-        if (complete) {
-            const nextStep = steps.find(function (candidate) {
-                return candidate.number > step.number && !isStepComplete(candidate);
-            });
-            if (nextStep) {
-                setOpenStep(nextStep.number);
-                requestAnimationFrame(function () {
-                    const nextItem = accordionRoot && accordionRoot.querySelector('[data-step="' + nextStep.number + '"]');
-                    if (nextItem) nextItem.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
-            }
-        }
-    }
-
-    var studyWasComplete = false;
-    var studyReady = false; /* suppress toast during progressive load; a real completion can't happen this fast */
-    if (document.readyState === 'complete') { setTimeout(function(){ studyReady = true; }, 800); }
-    else { window.addEventListener('load', function(){ setTimeout(function(){ studyReady = true; }, 800); }); }
-    function syncAccordion() {
-        if (!accordionRoot) return;
-        let count = 0;
-
-        steps.forEach(function (step) {
-            const complete = isStepComplete(step);
-            if (complete) count += 1;
-            const item = accordionRoot.querySelector('.accordion-step[data-step="' + step.number + '"]');
-            if (!item) return;
-            item.classList.toggle('completed', complete);
-            const button = item.querySelector('.complete-step-btn');
-            if (button) button.textContent = complete ? T('study_ui.mark_incomplete') : T('study_ui.mark_complete');
-        });
-
-        const fill = document.getElementById('progressFill');
-        const text = document.getElementById('progressText');
-        if (fill) fill.style.width = (count / 8 * 100) + '%';
-        if (text) text.textContent = T('study_ui.steps_count', { count: count });
-        var _ncp = document.getElementById('next-command-panel'); if (_ncp) _ncp.classList.toggle('visible', count === steps.length);
-        var _done = (count === steps.length);
-        if (studyReady && _done && studyWasComplete === false && !window.__suppressCloudToast) showNotification(T('common.study_complete'));
-        studyWasComplete = _done;
-    }
-
-    function updateAccordionProgress() {
-        syncAccordion();
-    }
-
-    function toggleAccountPanel() {
-        const authSection = document.getElementById('auth-section');
-        if (!authSection) return;
-        authSection.classList.toggle('open');
-        if (authSection.classList.contains('open')) {
-            authSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-    }
-
-    function closeAccountPanel() {
-        const authSection = document.getElementById('auth-section');
-        if (authSection) authSection.classList.remove('open');
-    }
-
-    function syncAccountButton(user) {
-        const button = document.querySelector('.account-btn');
-        if (!button) return;
-        button.classList.toggle('signed-in', !!user);
-        button.setAttribute('aria-label', user ? T('study_ui.open_account') : T('study_ui.open_sign_in'));
-    }
-
-    function enhanceLayout() {
-        if (document.querySelector('.accordion-overview')) return;
-
-        const container = document.querySelector('.container');
-        const header = container && container.querySelector('.header');
-        const progress = container && container.querySelector('.progress-bar-container');
-        const content = container && container.querySelector('.content');
-        const resetSection = container && container.querySelector('.reset-section');
-        const authSection = document.getElementById('auth-section');
-        if (!container || !header || !progress || !content || !resetSection || !authSection) return;
-
-        const account = document.createElement('button');
-        account.type = 'button';
-        account.className = 'account-btn';
-        account.innerHTML = personIcon();
-        account.setAttribute('aria-label', T('study_ui.open_sign_in'));
-        account.addEventListener('click', toggleAccountPanel);
-        header.appendChild(account);
-
-        const interactionHint = document.createElement('div');
-        interactionHint.className = 'interaction-hint';
-        interactionHint.id = 'interactionHint';
-        interactionHint.innerHTML = '<span>' + T('study_ui.tap_hint') + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 9 5.5 5.5L17.5 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-        try {
-            interactionHint.hidden = localStorage.getItem(HINT_KEY) === 'true';
-        } catch (error) {}
-        progress.appendChild(interactionHint);
-
-        progress.insertAdjacentElement('afterend', authSection);
-        createAccordion(content, resetSection);
-
-        setOpenStep(null);
-        syncAccountButton(window._supabaseUser || null);
-        syncAccordion();
-
-        const observer = new MutationObserver(function () {
-            syncAccordion();
-        });
-        observer.observe(content, {
-            subtree: true,
-            childList: true,
-            attributes: true,
-            attributeFilter: ['class']
-        });
-
-    }
-
-    const originalResetAll = window.resetAll;
-    window.resetAll = function () {
-        originalResetAll();
-        syncAccordion();
-        closeExpandedBible();
-        setOpenStep(null);
-    };
-
-    const originalUpdateAuthUI = window.updateAuthUI;
-    window.updateAuthUI = function (user) {
-        originalUpdateAuthUI(user);
-        syncAccountButton(user);
-    };
-
-    window.updateProgress = updateAccordionProgress;
-    window.openAuthPanel = toggleAccountPanel;
-    window.closeAuthPanel = closeAccountPanel;
-
-    let _accordionBuilt = false;
-    function buildAccordionOnce() {
-        if (_accordionBuilt) return;
-        if (!document.querySelector('.container')) return;
-        _accordionBuilt = true;
-        enhanceLayout();
-    }
-    // i18n:ready fires after the language file loads, so the accordion is built
-    // with translated strings on first paint. setLang() reloads the page, so a
-    // language switch rebuilds naturally — no live re-render required.
-    window.addEventListener('i18n:ready', buildAccordionOnce);
-    document.addEventListener('DOMContentLoaded', function () {
-        setTimeout(buildAccordionOnce, 600);
-    }, { once: true });
-})();
-</script></body>
+<div id="command-reading-source" hidden><div class="card"><div class="bible-text" data-bible-ref="JHN 14:6-14"><div class="bible-translation">Christian Standard Bible</div><p class="bible-verse"><span class="verse-num">6</span>Jesus told him, "I am the way, the truth, and the life. No one comes to the Father except through me.</p><p class="bible-verse"><span class="verse-num">7</span>If you know me, you will also know my Father. From now on you do know him and have seen him."</p><p class="bible-verse"><span class="verse-num">8</span>"Lord," said Philip, "show us the Father, and that's enough for us."</p><p class="bible-verse"><span class="verse-num">9</span>Jesus said to him, "Have I been among you all this time and you do not know me, Philip? The one who has seen me has seen the Father. How can you say, 'Show us the Father'?</p><p class="bible-verse"><span class="verse-num">10</span>Don't you believe that I am in the Father and the Father is in me? The words I speak to you I do not speak on my own. The Father who lives in me does his works.</p><p class="bible-verse"><span class="verse-num">11</span>Believe me that I am in the Father and the Father is in me. Otherwise, believe because of the works themselves.</p><p class="bible-verse"><span class="verse-num">12</span>“Truly I tell you, the one who believes in me will also do the works that I do. And he will do even greater works than these, because I am going to the Father.</p><p class="bible-verse"><span class="verse-num">13</span>Whatever you ask in my name, I will do it so that the Father may be glorified in the Son.</p><p class="bible-verse"><span class="verse-num">14</span>If you ask me anything in my name, I will do it.</p><small class="command-csb-credit">Scripture quotations marked CSB are taken from the Christian Standard Bible®, Copyright © 2017 by Holman Bible Publishers.</small></div></div></div>
+<script src="/commands-study.js"></script></body>
 </html>
