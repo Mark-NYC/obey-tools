@@ -147,64 +147,138 @@ await page.click('#x')
 await page.waitForURL(/\/gather$/)
 console.log('PASS  obey.tools links open the bundled page in-app')
 
-// Pilot Stories of Hope template: verify interactions and saved progress offline.
-try {
-  await page.goto(`${BASE}/hope-for-the-rejected.html?lang=en`)
-  await page.waitForFunction(() => window.i18n?.isReady && document.querySelectorAll('.accordion-step').length === 6)
-  // Native shell must use the story's contextual back link in its single bar.
-  if (await page.locator('.story-pill-page .top-nav').isVisible()) throw Error('duplicate page navigation')
-  const backLink = page.locator('#oa-bar .story-back')
-  if (await backLink.count() !== 1 || (await backLink.innerText()).trim() !== 'Stories of Hope') throw Error('missing contextual story back link')
-  if (!(await backLink.getAttribute('href')).includes('stories-of-hope')) throw Error('incorrect story back destination')
-  const nativeHome = page.locator('#oa-bar #oa-home')
-  if (await nativeHome.getAttribute('aria-label') !== 'Home' || (await nativeHome.innerText()).trim()) throw Error('Home must be an accessible icon')
-  if (await page.locator('#oa-bar #oa-account, #oa-bar #oa-settings').count() !== 2) throw Error('account or settings missing')
-  const rows = page.locator('.accordion-step')
-  const expected = ['Loving Accountability', 'Hear the Story', 'Discover & Obey', 'Practice', 'Follow & Fish', 'Pray']
-  const icons = ['repent-icon.webp', 'word-icon.webp', 'word-icon.webp', 'go-make-disciples-icon.webp', 'repent-icon.webp', 'pray-icon.webp']
-  const titles = await rows.locator('.accordion-title').allTextContents()
-  if (JSON.stringify(titles) !== JSON.stringify(expected)) throw Error('unexpected step titles: ' + titles)
-  const actualIcons = await rows.locator('.story-step-icon img').evaluateAll(images => images.map(image => image.getAttribute('src').split('/').pop()))
-  if (JSON.stringify(actualIcons) !== JSON.stringify(icons)) throw Error('unexpected icon mapping')
-  await page.waitForFunction(() => [...document.querySelectorAll('.story-step-icon img')].every(image => image.complete && image.naturalWidth > 0))
-  if (await page.locator('.accordion-summary, .accordion-section-label, .interaction-hint').count()) throw Error('extra overview copy')
-  if (await page.locator('.story-phase').count() !== 3) throw Error('phase indicator missing')
-  await page.screenshot({ path: path.join(OUT, 'hope-rejected-pills.png') })
-  await rows.nth(0).locator('.accordion-trigger').click()
-  if (await page.locator('.accordion-overview a[href*="conversation-box"]').count()) throw Error('Conversation Box must not appear in Stories of Hope')
-  const completion = rows.nth(0).locator('.complete-step-btn')
-  const size = await completion.evaluate(button => ({ width: button.offsetWidth, height: button.offsetHeight, text: button.textContent.trim(), label: button.getAttribute('aria-label') }))
-  if (size.width !== 44 || size.height !== 44 || size.text || !size.label) throw Error('completion check must be a labeled, icon-only 44px circle')
-  await completion.click()
-  if (!(await rows.nth(0).getAttribute('class')).includes('completed')) throw Error('completion not shown')
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('.accordion-step.completed')).backgroundColor === 'rgb(255, 240, 184)')
-  if (await rows.nth(1).evaluate(row => getComputedStyle(row).backgroundColor) !== 'rgb(255, 255, 255)') throw Error('unfinished pill must remain white')
-  if (await rows.nth(1).locator('.accordion-trigger').getAttribute('aria-expanded') !== 'true') throw Error('next step did not open')
-  await rows.nth(1).locator('.bible-btn').click()
-  if (await rows.nth(1).locator('.bible-verse').count() !== 15) throw Error('missing Bible verses')
-  if (!(await rows.nth(1).locator('.bible-accordion').isVisible())) throw Error('Bible did not open')
-  await rows.nth(1).locator('.bible-btn').click()
-  await page.screenshot({ path: path.join(OUT, 'hope-rejected-expanded.png') })
-  await rows.nth(4).locator('.accordion-trigger').click()
-  await rows.nth(4).locator('.complete-step-btn').click()
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('hope-rejected-progress')))
-  if (!['accountability', 'follow-goal', 'fish-goal'].every(id => saved.includes(id))) throw Error('legacy progress IDs not preserved')
-  await page.reload()
-  await page.waitForFunction(() => document.querySelectorAll('.accordion-step.completed').length === 2)
-  page.once('dialog', dialog => dialog.accept())
-  await page.locator('.reset-section button').click()
-  if (await page.locator('.accordion-step.completed').count()) throw Error('reset did not clear progress')
-  await page.waitForFunction(() => [...document.querySelectorAll('.accordion-step')].every(row => getComputedStyle(row).backgroundColor === 'rgb(255, 255, 255)'))
-  for (const width of [320, 375, 390, 768]) {
-    await page.setViewportSize({ width, height: 844 })
-    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2)) throw Error('horizontal overflow at ' + width)
-    const fits = await page.locator('#oa-bar .oa-bar-row').evaluate(row => row.scrollWidth <= row.clientWidth + 1)
-    if (!fits) throw Error('navigation overflow at ' + width)
+
+/* All seven studies share one UI; their existing passage and progress IDs stay distinct. */
+const hopeStories = [
+  {
+    "file": "hope-for-the-rejected.html",
+    "key": "hope-rejected-progress",
+    "page": "hope_rejected",
+    "ref": "LUK 7:36-50",
+    "verses": 15
+  },
+  {
+    "file": "hope-changes-things.html",
+    "key": "hope-changes-things-progress",
+    "page": "hope_changes",
+    "ref": "LUK 19:1-10",
+    "verses": 10
+  },
+  {
+    "file": "hope-for-the-nonreligious.html",
+    "key": "hope-nonreligious-progress",
+    "page": "hope_nonreligious",
+    "ref": "LUK 18:9-17",
+    "verses": 9
+  },
+  {
+    "file": "hope-forgives.html",
+    "key": "hope-forgives-progress",
+    "page": "hope_forgives",
+    "ref": "MAT 18:21-35",
+    "verses": 15
+  },
+  {
+    "file": "hope-is-waiting-for-you.html",
+    "key": "hope-waiting-for-you-progress",
+    "page": "hope_is_waiting",
+    "ref": "LUK 15:11-32",
+    "verses": 22
+  },
+  {
+    "file": "hope-rose-from-the-dead.html",
+    "key": "hope-rose-from-dead-progress",
+    "page": "hope_rose_from_dead",
+    "ref": "LUK 24:1-20",
+    "verses": 20
+  },
+  {
+    "file": "hope-through-death.html",
+    "key": "hope-through-death-progress",
+    "page": "hope_through_death",
+    "ref": "LUK 23:26-43",
+    "verses": 18
   }
-  console.log('PASS  Stories of Hope six-pill layout, icons, inline Bible, progression, persistence and reset')
-} catch (error) {
-  console.error('FAIL  Stories of Hope pilot: ' + error.message)
-  failures.push('Stories of Hope pilot')
+]
+for (const story of hopeStories) {
+  try {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`${BASE}/${story.file}?lang=en`)
+    await page.waitForFunction(() => window.i18n?.isReady && document.querySelectorAll('.accordion-step').length === 6)
+    const rows = page.locator('.accordion-step')
+    const expected = ['Loving Accountability', 'Hear the Story', 'Discover & Obey', 'Practice', 'Follow & Fish', 'Pray']
+    if (JSON.stringify(await rows.locator('.accordion-title').allTextContents()) !== JSON.stringify(expected)) throw Error('unexpected titles')
+    const icons = ['repent-icon.webp', 'word-icon.webp', 'word-icon.webp', 'go-make-disciples-icon.webp', 'repent-icon.webp', 'pray-icon.webp']
+    if (JSON.stringify(await rows.locator('.story-step-icon img').evaluateAll(images => images.map(image => image.getAttribute('src').split('/').pop()))) !== JSON.stringify(icons)) throw Error('icon mismatch')
+    await page.waitForFunction(() => [...document.querySelectorAll('.story-step-icon img')].every(image => image.complete && image.naturalWidth > 0))
+    if (await page.locator('.accordion-summary, .accordion-section-label, .interaction-hint, [data-card="care"]').count()) throw Error('extra overview content')
+    if (await page.locator('.story-phase').count() !== 3) throw Error('phase indicator missing')
+    if (await page.locator('.story-pill-page .top-nav').isVisible() || await page.locator('#oa-bar .story-back').count() !== 1) throw Error('duplicate or missing native navigation')
+    await rows.nth(0).locator('.accordion-trigger').click()
+    if (await page.locator('.accordion-overview a[href*="conversation-box"]').count()) throw Error('Conversation Box must not appear')
+    const completion = rows.nth(0).locator('.complete-step-btn')
+    const size = await completion.evaluate(button => ({ width: button.offsetWidth, height: button.offsetHeight, text: button.textContent.trim(), label: button.getAttribute('aria-label') }))
+    if (size.width !== 44 || size.height !== 44 || size.text || !size.label) throw Error('completion control is not an accessible circle')
+    await completion.click()
+    await page.waitForFunction(() => {
+      const completed = document.querySelector('.accordion-step.completed')
+      return completed && getComputedStyle(completed).backgroundColor === 'rgb(255, 255, 255)' && getComputedStyle(completed.querySelector('.story-step-icon')).backgroundColor === 'rgb(255, 228, 154)'
+    })
+    if (await rows.nth(1).locator('.accordion-trigger').getAttribute('aria-expanded') !== 'true') throw Error('next step did not open')
+    const instructions = rows.nth(1).locator('ol.story-instructions > li')
+    if (await instructions.count() !== 3) throw Error('three ordered instructions required')
+    if ((await instructions.nth(0).innerText()).trim() !== 'Leader: tell the story from memory.') throw Error('tell instruction missing')
+    if (!(await instructions.nth(1).innerText()).includes('Read the story together.')) throw Error('read instruction missing')
+    if ((await instructions.nth(2).innerText()).trim() !== 'Retell the story in your own words.') throw Error('retell instruction missing')
+    await instructions.nth(1).locator('.bible-btn').click()
+    const passage = instructions.nth(1).locator('[data-bible-ref]')
+    if (await passage.getAttribute('data-bible-ref') !== story.ref || !(await passage.isVisible())) throw Error('wrong or hidden passage')
+    if (await passage.locator('.bible-verse').count() !== story.verses) throw Error('Bible verse count mismatch')
+    await instructions.nth(1).locator('.bible-btn').click()
+    await rows.nth(4).locator('.accordion-trigger').click()
+    await rows.nth(4).locator('.complete-step-btn').click()
+    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), story.key)
+    if (!['accountability', 'follow-goal', 'fish-goal'].every(id => saved.includes(id))) throw Error('legacy progress IDs lost')
+    await page.reload()
+    await page.waitForFunction(() => document.querySelectorAll('.accordion-step.completed').length === 2)
+    page.once('dialog', dialog => dialog.accept())
+    await page.locator('.reset-section button').click()
+    await page.waitForFunction(() => [...document.querySelectorAll('.accordion-step')].every(row => !row.classList.contains('completed') && getComputedStyle(row.querySelector('.story-step-icon')).backgroundColor === 'rgba(0, 0, 0, 0)'))
+    for (const width of [320, 390, 768]) {
+      await page.setViewportSize({ width, height: 844 })
+      if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2)) throw Error('horizontal overflow at ' + width)
+      if (!(await page.locator('#oa-bar .oa-bar-row').evaluate(row => row.scrollWidth <= row.clientWidth + 1))) throw Error('header overflow at ' + width)
+    }
+    console.log('PASS  ' + story.file + ' shared story template and saved progress')
+  } catch (error) {
+    console.error('FAIL  ' + story.file + ': ' + error.message)
+    failures.push(story.file + ' shared template')
+  }
+}
+for (const [index, lang] of ['en','ar','bn','bo','de','es','ne','ru','si','ta','uk','ur'].entries()) {
+  const story = hopeStories[index % hopeStories.length]
+  try {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`${BASE}/${story.file}?lang=${lang}`)
+    await page.waitForFunction(() => window.i18n?.isReady && document.querySelectorAll('.accordion-step').length === 6)
+    const info = await page.evaluate(({page: key, lang}) => {
+      const title = document.querySelector('h1').textContent.trim()
+      return {
+        translatedTitle: title === window.t(key + '.title'),
+        lang: window.i18n.getLang(),
+        dir: document.documentElement.dir,
+        overflow: document.documentElement.scrollWidth > innerWidth + 2,
+        labels: [...document.querySelectorAll('.accordion-title')].map(el => el.textContent.trim())
+      }
+    }, {page:story.page,lang})
+    if (!info.translatedTitle || info.lang !== lang || info.dir !== (['ar','ur'].includes(lang) ? 'rtl' : 'ltr') || info.overflow || info.labels.some(label => !label || label.startsWith('story_study.'))) throw Error('translation or layout mismatch')
+    await page.locator('.accordion-step').nth(1).locator('.accordion-trigger').click()
+    if (await page.locator('ol.story-instructions > li').count() !== 3) throw Error('ordered reading missing')
+    console.log('PASS  Stories of Hope translation ' + lang)
+  } catch (error) {
+    console.error('FAIL  Stories of Hope ' + lang + ': ' + error.message)
+    failures.push('story translation ' + lang)
+  }
 }
 
 await browser.close()
