@@ -155,49 +155,49 @@ const hopeStories = [
     "key": "hope-rejected-progress",
     "page": "hope_rejected",
     "ref": "LUK 7:36-50",
-    "verses": 0
+    "verses": 15
   },
   {
     "file": "hope-changes-things.html",
     "key": "hope-changes-things-progress",
     "page": "hope_changes",
     "ref": "LUK 19:1-10",
-    "verses": 0
+    "verses": 10
   },
   {
     "file": "hope-for-the-nonreligious.html",
     "key": "hope-nonreligious-progress",
     "page": "hope_nonreligious",
     "ref": "LUK 18:9-17",
-    "verses": 0
+    "verses": 9
   },
   {
     "file": "hope-forgives.html",
     "key": "hope-forgives-progress",
     "page": "hope_forgives",
     "ref": "MAT 18:21-35",
-    "verses": 0
+    "verses": 15
   },
   {
     "file": "hope-is-waiting-for-you.html",
     "key": "hope-waiting-for-you-progress",
     "page": "hope_is_waiting",
     "ref": "LUK 15:11-32",
-    "verses": 0
+    "verses": 22
   },
   {
     "file": "hope-rose-from-the-dead.html",
     "key": "hope-rose-from-dead-progress",
     "page": "hope_rose_from_dead",
     "ref": "LUK 24:1-20",
-    "verses": 0
+    "verses": 20
   },
   {
     "file": "hope-through-death.html",
     "key": "hope-through-death-progress",
     "page": "hope_through_death",
     "ref": "LUK 23:26-43",
-    "verses": 0
+    "verses": 18
   }
 ]
 for (const story of hopeStories) {
