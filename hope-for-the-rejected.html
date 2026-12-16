@@ -978,6 +978,11 @@ html.oa-has-bar .story-pill-page .story-settings-panel { display: none !importan
 .story-pill-page .story-panel-clip { min-height: 0; overflow: hidden; }
 .story-pill-page .story-panel-body { padding: 0 17px 17px 56px; font-size: 15px; line-height: 1.45; }
 .story-pill-page .story-prompt { margin: 8px 0 12px; overflow-wrap: anywhere; }
+.story-pill-page .story-instructions { margin: 4px 0 8px; padding-inline-start: 22px; list-style: decimal; }
+.story-pill-page .story-instructions > li { padding-inline-start: 3px; margin: 8px 0 12px; }
+.story-pill-page .story-instructions > li::marker { color: #886300; font-weight: 650; }
+.story-pill-page .story-instructions .story-prompt { margin: 0; }
+.story-pill-page .story-instructions .inline-bible-wrap { margin: 8px 0 0; }
 .story-pill-page .story-prompt a { color: #05784e; }
 .story-pill-page .story-panel-body .inline-bible-wrap { margin: 4px 0 10px; }
 .story-pill-page .story-panel-body .bible-btn {
@@ -1353,8 +1358,10 @@ html.oa-has-bar .story-pill-page .story-settings-panel { display: none !importan
             addPrompt(before, follow);
             addPrompt(before, fish);
         } else if (step.bible) {
-            addPrompt(before, T('common.tell_story_title', 'Tell the story.'));
-            addPrompt(after, T('common.retell_story_title', 'Retell the story.'));
+            addPrompt(before, lang() === 'en' ? 'Tell the story from memory.' : T(PAGE + '.tell_story_desc', 'Tell the story from memory.'));
+            const read = before.parentElement.querySelector('.story-read-instruction');
+            if (read) read.textContent = lang() === 'en' ? 'Read the story together.' : T(PAGE + '.read_story_desc', 'Read the story together.');
+            addPrompt(after, T('story_study.steps.3.retell', 'Retell the story in your own words.'));
         } else if (step.primary === 'discuss-god') {
             step.ids.forEach(id => addPrompt(before, promptFor(id, '.card-title', '')));
         } else if (step.primary === 'practice') {
@@ -1395,9 +1402,14 @@ html.oa-has-bar .story-pill-page .story-settings-panel { display: none !importan
         panel.inert = true;
         panel.setAttribute('aria-hidden', 'true');
         panel.innerHTML = '<div class="story-panel-clip"><div class="story-panel-body"><div class="story-before"></div><div class="story-after"></div><div class="guide-action-row"></div></div></div>';
-        const before = panel.querySelector('.story-before');
-        const after = panel.querySelector('.story-after');
         if (step.bible) {
+            const body = panel.querySelector('.story-panel-body');
+            body.querySelector('.story-before').remove();
+            body.querySelector('.story-after').remove();
+            const instructions = document.createElement('ol');
+            instructions.className = 'story-instructions';
+            instructions.innerHTML = '<li class="story-before"></li><li class="story-read"><p class="story-prompt story-read-instruction"></p></li><li class="story-after"></li>';
+            body.prepend(instructions);
             const teachingCard = card(step.primary);
             const bibleWrap = teachingCard?.querySelector('.bible-btn-mobile-wrap');
             const bible = teachingCard?.querySelector('.bible-accordion');
@@ -1408,7 +1420,7 @@ html.oa-has-bar .story-pill-page .story-settings-panel { display: none !importan
                 const button = bibleWrap.querySelector('button');
                 button?.setAttribute('aria-controls', bible.id);
                 button?.setAttribute('aria-expanded', 'false');
-                before.after(inlineBible);
+                instructions.querySelector('.story-read').append(inlineBible);
             }
         }
         const complete = document.createElement('button');
