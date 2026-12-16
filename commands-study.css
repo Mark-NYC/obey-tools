@@ -22,3 +22,12 @@
 .command-pill-page .top-nav a:focus-visible,
 .command-pill-page .top-nav button:focus-visible { outline-color: #08744c; }
 .command-pill-page .next-command .nc-btn { border-radius: 999px; background: #d1efdf; color: #147949; }
+
+/* Two distinct rhythms within the single Care & Worship pill. */
+.command-pill-page .command-bullet-group { margin-block: 6px 14px; }
+.command-pill-page .command-bullet-group + .command-bullet-group { border-block-start: 1px solid #e9e9ec; padding-block-start: 14px; }
+.command-pill-page .command-bullet-heading { display: flex; align-items: center; gap: 9px; font-weight: 650; font-size: 15px; }
+.command-pill-page .command-bullet-heading img { width: 24px; height: 24px; flex: 0 0 24px; object-fit: contain; filter: grayscale(1); opacity: .6; }
+.command-pill-page .command-bullet-group ul { list-style: disc; margin-block: 6px 0; padding-inline-start: 33px; }
+.command-pill-page .command-bullet-group li { padding-inline-start: 2px; margin-block: 5px; overflow-wrap: anywhere; }
+.command-pill-page .command-bullet-group li::marker { color: var(--muted); }
