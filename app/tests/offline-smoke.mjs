@@ -147,6 +147,49 @@ await page.click('#x')
 await page.waitForURL(/\/gather$/)
 console.log('PASS  obey.tools links open the bundled page in-app')
 
+// Pilot Stories of Hope template: verify interactions and saved progress offline.
+try {
+  await page.goto(`${BASE}/hope-for-the-rejected.html?lang=en`)
+  await page.waitForFunction(() => window.i18n?.isReady && document.querySelectorAll('.accordion-step').length === 6)
+  const rows = page.locator('.accordion-step')
+  const expected = ['Loving Accountability', 'Hear the Story', 'Discover & Obey', 'Practice', 'Follow & Fish', 'Pray']
+  const icons = ['repent-icon.webp', 'word-icon.webp', 'word-icon.webp', 'go-make-disciples-icon.webp', 'repent-icon.webp', 'pray-icon.webp']
+  const titles = await rows.locator('.accordion-title').allTextContents()
+  if (JSON.stringify(titles) !== JSON.stringify(expected)) throw Error('unexpected step titles: ' + titles)
+  const actualIcons = await rows.locator('.story-step-icon img').evaluateAll(images => images.map(image => image.getAttribute('src').split('/').pop()))
+  if (JSON.stringify(actualIcons) !== JSON.stringify(icons)) throw Error('unexpected icon mapping')
+  await page.waitForFunction(() => [...document.querySelectorAll('.story-step-icon img')].every(image => image.complete && image.naturalWidth > 0))
+  if (await page.locator('.accordion-summary, .accordion-section-label, .interaction-hint').count()) throw Error('extra overview copy')
+  if (await page.locator('.story-phase').count() !== 3) throw Error('phase indicator missing')
+  await page.screenshot({ path: path.join(OUT, 'hope-rejected-pills.png') })
+  await rows.nth(0).locator('.accordion-trigger').click()
+  await rows.nth(0).locator('.complete-step-btn').click()
+  if (!(await rows.nth(0).getAttribute('class')).includes('completed')) throw Error('completion not shown')
+  if (await rows.nth(1).locator('.accordion-trigger').getAttribute('aria-expanded') !== 'true') throw Error('next step did not open')
+  await rows.nth(1).locator('.bible-btn').click()
+  if (await rows.nth(1).locator('.bible-verse').count() !== 15) throw Error('missing Bible verses')
+  if (!(await rows.nth(1).locator('.bible-accordion').isVisible())) throw Error('Bible did not open')
+  await rows.nth(1).locator('.bible-btn').click()
+  await page.screenshot({ path: path.join(OUT, 'hope-rejected-expanded.png') })
+  await rows.nth(4).locator('.accordion-trigger').click()
+  await rows.nth(4).locator('.complete-step-btn').click()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('hope-rejected-progress')))
+  if (!['accountability', 'follow-goal', 'fish-goal'].every(id => saved.includes(id))) throw Error('legacy progress IDs not preserved')
+  await page.reload()
+  await page.waitForFunction(() => document.querySelectorAll('.accordion-step.completed').length === 2)
+  page.once('dialog', dialog => dialog.accept())
+  await page.locator('.reset-section button').click()
+  if (await page.locator('.accordion-step.completed').count()) throw Error('reset did not clear progress')
+  for (const width of [320, 375, 390, 768]) {
+    await page.setViewportSize({ width, height: 844 })
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2)) throw Error('horizontal overflow at ' + width)
+  }
+  console.log('PASS  Stories of Hope six-pill layout, icons, inline Bible, progression, persistence and reset')
+} catch (error) {
+  console.error('FAIL  Stories of Hope pilot: ' + error.message)
+  failures.push('Stories of Hope pilot')
+}
+
 await browser.close()
 server.close()
 console.log(`\n${pages.length} pages checked offline, ${external} external requests blocked. Screenshots: ${path.relative(process.cwd(), OUT)}/`)
