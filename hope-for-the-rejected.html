@@ -936,9 +936,13 @@ html.oa-has-bar .story-pill-page .story-settings-panel { display: none !importan
 .story-pill-page .accordion-step {
     border: 0; border-radius: 30px; background: var(--surface);
     margin: 7px 0; box-shadow: 0 2px 6px rgba(21,21,42,.045);
-    overflow: hidden; transition: border-radius 250ms ease;
+    overflow: hidden; transition: border-radius 250ms ease, background-color 180ms ease;
     scroll-margin-top: 75px;
 }
+/* Completion belongs to the whole pill, not just its checkmark. */
+.story-pill-page .accordion-step.completed { background: #fff0b8; }
+.story-pill-page .accordion-step.completed .accordion-title { color: #725000; }
+.story-pill-page .accordion-step.completed .accordion-chevron { color: #9a7100; }
 .story-pill-page .accordion-step.phase-start { margin-top: 19px; }
 .story-pill-page .accordion-step.open { border-radius: 23px; }
 .story-pill-page .accordion-trigger {
@@ -954,14 +958,14 @@ html.oa-has-bar .story-pill-page .story-settings-panel { display: none !importan
     font-size: 17px; font-weight: 650; letter-spacing: -.3px;
     line-height: 1.3; overflow-wrap: anywhere;
 }
-.story-pill-page .accordion-step.open .accordion-title { color: var(--text); }
+.story-pill-page .accordion-step.open:not(.completed) .accordion-title { color: var(--text); }
 .story-pill-page .story-step-icon { width: 28px; height: 28px; display: grid; place-items: center; }
 .story-pill-page .story-step-icon img {
     display: block; width: 28px; height: 28px; object-fit: contain;
     filter: grayscale(1); opacity: .50; transition: opacity 180ms ease;
 }
 .story-pill-page .accordion-step.open .story-step-icon img { opacity: .8; }
-.story-pill-page .story-check { display: none; width: 22px; height: 22px; color: #31784a; }
+.story-pill-page .story-check { display: none; width: 22px; height: 22px; color: #886300; }
 .story-pill-page .accordion-step.completed .story-step-icon img { display: none; }
 .story-pill-page .accordion-step.completed .story-check { display: block; }
 .story-pill-page .accordion-chevron { width: 18px; height: 18px; color: #85858b; transform: rotate(-90deg); }
@@ -974,6 +978,11 @@ html.oa-has-bar .story-pill-page .story-settings-panel { display: none !importan
 .story-pill-page .story-panel-clip { min-height: 0; overflow: hidden; }
 .story-pill-page .story-panel-body { padding: 0 17px 17px 56px; font-size: 15px; line-height: 1.45; }
 .story-pill-page .story-prompt { margin: 8px 0 12px; overflow-wrap: anywhere; }
+.story-pill-page .story-instructions { margin: 4px 0 8px; padding-inline-start: 22px; list-style: decimal; }
+.story-pill-page .story-instructions > li { padding-inline-start: 3px; margin: 8px 0 12px; }
+.story-pill-page .story-instructions > li::marker { color: #886300; font-weight: 650; }
+.story-pill-page .story-instructions .story-prompt { margin: 0; }
+.story-pill-page .story-instructions .inline-bible-wrap { margin: 8px 0 0; }
 .story-pill-page .story-prompt a { color: #05784e; }
 .story-pill-page .story-panel-body .inline-bible-wrap { margin: 4px 0 10px; }
 .story-pill-page .story-panel-body .bible-btn {
@@ -992,9 +1001,9 @@ html.oa-has-bar .story-pill-page .story-settings-panel { display: none !importan
 }
 .story-pill-page .complete-step-btn svg { width: 23px; height: 23px; display: block; }
 .story-pill-page .accordion-step.completed .complete-step-btn,
-.story-pill-page .complete-step-btn:hover { background: #e3f0e6; color: #31784a; }
+.story-pill-page .complete-step-btn:hover { background: #ffe49a; color: #886300; }
 .story-pill-page .complete-step-btn:active { transform: scale(.92); }
-.story-pill-page .complete-step-btn:focus-visible { outline: 2px solid #31784a; outline-offset: 2px; }
+.story-pill-page .complete-step-btn:focus-visible { outline: 2px solid #886300; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
     .story-pill-page .complete-step-btn { transition: none; }
 }
@@ -1349,8 +1358,10 @@ html.oa-has-bar .story-pill-page .story-settings-panel { display: none !importan
             addPrompt(before, follow);
             addPrompt(before, fish);
         } else if (step.bible) {
-            addPrompt(before, T('common.tell_story_title', 'Tell the story.'));
-            addPrompt(after, T('common.retell_story_title', 'Retell the story.'));
+            addPrompt(before, lang() === 'en' ? 'Tell the story from memory.' : T(PAGE + '.tell_story_desc', 'Tell the story from memory.'));
+            const read = before.parentElement.querySelector('.story-read-instruction');
+            if (read) read.textContent = lang() === 'en' ? 'Read the story together.' : T(PAGE + '.read_story_desc', 'Read the story together.');
+            addPrompt(after, T('story_study.steps.3.retell', 'Retell the story in your own words.'));
         } else if (step.primary === 'discuss-god') {
             step.ids.forEach(id => addPrompt(before, promptFor(id, '.card-title', '')));
         } else if (step.primary === 'practice') {
@@ -1391,9 +1402,14 @@ html.oa-has-bar .story-pill-page .story-settings-panel { display: none !importan
         panel.inert = true;
         panel.setAttribute('aria-hidden', 'true');
         panel.innerHTML = '<div class="story-panel-clip"><div class="story-panel-body"><div class="story-before"></div><div class="story-after"></div><div class="guide-action-row"></div></div></div>';
-        const before = panel.querySelector('.story-before');
-        const after = panel.querySelector('.story-after');
         if (step.bible) {
+            const body = panel.querySelector('.story-panel-body');
+            body.querySelector('.story-before').remove();
+            body.querySelector('.story-after').remove();
+            const instructions = document.createElement('ol');
+            instructions.className = 'story-instructions';
+            instructions.innerHTML = '<li class="story-before"></li><li class="story-read"><p class="story-prompt story-read-instruction"></p></li><li class="story-after"></li>';
+            body.prepend(instructions);
             const teachingCard = card(step.primary);
             const bibleWrap = teachingCard?.querySelector('.bible-btn-mobile-wrap');
             const bible = teachingCard?.querySelector('.bible-accordion');
@@ -1404,7 +1420,7 @@ html.oa-has-bar .story-pill-page .story-settings-panel { display: none !importan
                 const button = bibleWrap.querySelector('button');
                 button?.setAttribute('aria-controls', bible.id);
                 button?.setAttribute('aria-expanded', 'false');
-                before.after(inlineBible);
+                instructions.querySelector('.story-read').append(inlineBible);
             }
         }
         const complete = document.createElement('button');
