@@ -31,6 +31,28 @@ const stub=`export function createClient(){const query=new Proxy(function(){},{g
   const context=await browser.newContext({viewport:{width:390,height:844}});
   await context.route('**/*',route=>{const url=route.request().url();if(url.includes('cdn.jsdelivr.net/npm/@supabase/supabase-js'))return route.fulfill({contentType:'text/javascript',body:stub});if(url.startsWith('http://127.0.0.1:8098'))return route.continue();return route.abort();});
   const page=await context.newPage();let errors=[];page.on('pageerror',err=>errors.push(err.message));
+  for (const lang of ['en','ur']) {
+    for (const [file, selector, count] of [['commands-of-christ.html','.command-item',12],['stories-of-hope.html','.story-item',7]]) {
+      for (const width of [320,390,768]) {
+        await page.setViewportSize({width,height:844});
+        await page.goto('http://127.0.0.1:8098/'+file+'?lang='+lang);
+        await page.waitForFunction(()=>window.i18n?.isReady && document.querySelector('.acct-icon-btn'));
+        assert.equal(await page.locator(selector).count(),count,file+' menu items');
+        assert.equal(await page.locator('.menu-home').getAttribute('href'),'/',file+' home');
+        assert.equal(await page.locator('.acct-icon-btn').count(),1,file+' account');
+        const layout=await page.evaluate(sel=>{
+          const row=document.querySelector(sel), head=document.querySelector('.page-title'), rect=row.getBoundingClientRect();
+          const waffle=document.querySelector('.sibling-link'), list=document.querySelector('.command-list');
+          return {overflow:document.documentElement.scrollWidth>innerWidth+2, radius:parseFloat(getComputedStyle(row).borderRadius), font:parseFloat(getComputedStyle(head).fontSize), rowTop:rect.top, rowHeight:rect.height, waffleAfter:!waffle||waffle.getBoundingClientRect().top>=list.getBoundingClientRect().bottom};
+        },selector);
+        assert.ok(!layout.overflow&&layout.radius>=18&&layout.font<=32&&layout.rowHeight>=44&&layout.rowTop<270&&layout.waffleAfter, file+' '+lang+' '+width+' '+JSON.stringify(layout));
+        assert.equal(await page.locator('html').getAttribute('dir'),lang==='ur'?'rtl':'ltr');
+      }
+    }
+  }
+  await page.setViewportSize({width:390,height:844});
+  console.log('PASS simplified study menus, translations, account and responsive layout');
+
   const pages=[...fs.readdirSync(ROOT).filter(x=>x.endsWith('.html')&&!x.startsWith('google')), 'bible-study/index.html', 'uco'].filter(file=>!fs.readFileSync(path.join(ROOT,file),'utf8').includes('http-equiv="refresh"'));
   const failures=[];
   // Pages whose content is not translated yet (docs/translation-gaps.md). They
