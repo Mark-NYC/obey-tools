@@ -290,6 +290,7 @@ document.addEventListener('click', async (e) => {
 // Right: Account (opens the site's own sign-in overlay) and Settings.
 const ICONS = {
   back: '<path d="M15 4.5 7.5 12l7.5 7.5"/>',
+  home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
   account: '<circle cx="12" cy="8.2" r="4"/><path d="M4.5 20.5c.6-3.9 3.7-6.3 7.5-6.3s6.9 2.4 7.5 6.3"/>',
   settings: '<circle cx="12" cy="12" r="3.1"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.6 7.6 0 0 0-2.6-1.5L14 2.4h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.4l-2.4-.9-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4.9 2-3.4z"/>',
 }
@@ -331,7 +332,7 @@ export function goHome() {
 
 function openAccount() {
   tap()
-  const trigger = document.querySelector('.acct-icon-btn')
+  const trigger = document.querySelector('.acct-icon-btn, .story-pill-page .account-btn')
   if (trigger) { trigger.click(); return }
   // Pages without the shared sign-in box: account lives in Settings.
   if (!isSettings()) location.assign('/app-settings.html#account')
@@ -352,6 +353,23 @@ function mountTopBar() {
         ${isSettings() ? '' : `<a href="/app-settings.html" class="oa-bar-icon" id="oa-settings" aria-label="${tr('settings')}">${svg('settings')}</a>`}
       </div>
     </div>`
+  // The pilot story already defines its contextual back link. Move it into
+  // the native bar and turn Home into a neutral icon so there is only one row.
+  const storyBack = document.querySelector('.story-pill-page .top-nav .story-back')
+  if (storyBack) {
+    const home = bar.querySelector('#oa-home')
+    if (home) {
+      home.className = 'oa-bar-icon'
+      home.innerHTML = svg('home')
+      home.setAttribute('aria-label', tr('home'))
+      bar.querySelector('.oa-bar-end').prepend(home)
+    }
+    bar.querySelector('.oa-bar-start').append(storyBack)
+    storyBack.addEventListener('click', e => {
+      if (hasUnsavedWork() && !window.confirm(s('unsaved'))) e.preventDefault()
+      else tap()
+    })
+  }
   document.body.prepend(bar)
   bar.querySelector('#oa-home')?.addEventListener('click', (e) => { e.preventDefault(); goHome() })
   bar.querySelector('#oa-account').addEventListener('click', openAccount)
@@ -363,6 +381,7 @@ function mountTopBar() {
   // Labels follow the page language once the site's translations load.
   window.addEventListener('i18n:ready', () => {
     const l = bar.querySelector('.oa-home-label'); if (l) l.textContent = tr('home')
+    if (storyBack) bar.querySelector('#oa-home')?.setAttribute('aria-label', tr('home'))
     const st = bar.querySelector('#oa-settings'); if (st) st.setAttribute('aria-label', tr('settings'))
     syncAccount()
   })
@@ -371,7 +390,7 @@ function mountTopBar() {
   const acct = bar.querySelector('#oa-account')
   const dot = acct.querySelector('.oa-dot')
   function syncAccount() {
-    const src = document.querySelector('.acct-icon-btn')
+    const src = document.querySelector('.acct-icon-btn, .story-pill-page .account-btn')
     const signedIn = src ? src.classList.contains('signed-in') : !!window._supabaseUser
     dot.hidden = !signedIn
     acct.setAttribute('aria-label', signedIn ? tr('account') : tr('sign_in'))
