@@ -936,9 +936,13 @@ html.oa-has-bar .story-pill-page .story-settings-panel { display: none !importan
 .story-pill-page .accordion-step {
     border: 0; border-radius: 30px; background: var(--surface);
     margin: 7px 0; box-shadow: 0 2px 6px rgba(21,21,42,.045);
-    overflow: hidden; transition: border-radius 250ms ease;
+    overflow: hidden; transition: border-radius 250ms ease, background-color 180ms ease;
     scroll-margin-top: 75px;
 }
+/* Completion belongs to the whole pill, not just its checkmark. */
+.story-pill-page .accordion-step.completed { background: #dceee1; }
+.story-pill-page .accordion-step.completed .accordion-title { color: #205c37; }
+.story-pill-page .accordion-step.completed .accordion-chevron { color: #508362; }
 .story-pill-page .accordion-step.phase-start { margin-top: 19px; }
 .story-pill-page .accordion-step.open { border-radius: 23px; }
 .story-pill-page .accordion-trigger {
