@@ -323,6 +323,8 @@ try {
   await rows.nth(3).locator('.complete-step-btn').click()
   const progress = await page.evaluate(() => ({ cards: JSON.parse(localStorage.getItem('command-be-baptized-progress')), steps: JSON.parse(localStorage.getItem('command-be-baptized-progress-steps')) }))
   if (!progress.cards.includes('teaching') || progress.cards.includes('discuss-god') || progress.steps.teaching.length !== 3) throw Error('legacy teaching/discovery mapping')
+  const discovery = rows.nth(4).locator('ul.command-discovery-list > li')
+  if (JSON.stringify(await discovery.allTextContents()) !== JSON.stringify(['What do we learn about God?', 'What do we learn about people?', 'Pray and listen.', 'How will you obey?'])) throw Error('Discover & Obey requires four bullet prompts')
   await rows.nth(4).locator('.complete-step-btn').click()
   await page.reload()
   await page.waitForFunction(() => document.querySelectorAll('.accordion-step.completed').length === 2)

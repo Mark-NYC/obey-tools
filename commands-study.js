@@ -122,7 +122,15 @@
             read.textContent = en ? 'Read the story together.' : textOnly(flow[1]?.[1]);
             addPrompt(after, en ? 'Retell the story in your own words.' : textOnly(flow[2]?.[1]));
         } else if (step.primary === 'discuss-god') {
-            (en ? ['What do we learn about God?', 'What do we learn about people?', 'Pray and listen.', 'How will you obey?'] : flow.slice(3).map(row => textOnly(row[1]))).forEach(text => addPrompt(before, text));
+            const list = document.createElement('ul');
+            list.className = 'command-discovery-list';
+            const prompts = en ? ['What do we learn about God?', 'What do we learn about people?', 'Pray and listen.', 'How will you obey?'] : flow.slice(3).map(row => textOnly(row[1]));
+            for (const prompt of prompts) {
+                const item = document.createElement('li');
+                item.textContent = prompt;
+                list.append(item);
+            }
+            before.append(list);
         } else if (step.primary === 'practice') {
             useFlow(['Practice sharing the 3 Circles gospel tool.']);
             addLink(before, T('common.practice_3circles_title', 'Open 3 Circles') + ' ↗', '/3-circles.html');
