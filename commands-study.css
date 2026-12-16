@@ -35,3 +35,5 @@
 .command-pill-page .command-discovery-list { list-style: disc; margin-block: 6px 12px; padding-inline-start: 20px; }
 .command-pill-page .command-discovery-list li { padding-inline-start: 2px; margin-block: 8px; overflow-wrap: anywhere; }
 .command-pill-page .command-discovery-list li::marker { color: var(--muted); }
+
+.command-pill-page .command-csb-credit { display: block; font-size: 11px; line-height: 1.45; color: var(--muted); margin-block-start: 12px; }

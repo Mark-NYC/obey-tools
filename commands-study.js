@@ -1,6 +1,6 @@
 (function () {
-    // Each story keeps its own translation namespace and progress key.
-    const PAGE = 'be_baptized';
+    // All commands share the UI; each page retains its own source cards and progress.
+    const commandLabel = document.body.dataset.commandLabel || '';
     const ICONS = 'assets/images/icons/';
     const T = (key, fallback) => {
         const value = window.t && window.t(key);
@@ -127,7 +127,7 @@
             button.addEventListener('click', showVisionPopup);
             before.append(button);
         } else if (step.bible) {
-            addPrompt(before, en ? 'Leader: read the command and tell the story from memory.' : textOnly(flow[0]?.[1]));
+            addPrompt(before, en ? (commandLabel ? 'Leader: read the command and tell the story from memory.' : 'Leader: tell the story from memory.') : (commandLabel ? textOnly(flow[0]?.[1]) : T('common.tell_story_title', 'Tell the Story')));
             const read = before.closest('ol').querySelector('.story-read-instruction');
             read.textContent = en ? 'Read the story together.' : textOnly(flow[1]?.[1]);
             addPrompt(after, en ? 'Retell the story in your own words.' : textOnly(flow[2]?.[1]));
@@ -185,7 +185,10 @@
                 details.className = 'command-reading';
                 const summary = document.createElement('summary');
                 summary.className = 'command-inline-link';
-                summary.textContent = window.i18n?.reference?.('Matthew 28:19') || 'Matthew 28:19';
+                const localizedHeader = document.querySelector('.header .scripture')?.textContent || '';
+                const firstPart = localizedHeader.split('|')[0];
+                const localizedReference = firstPart.includes(':') ? firstPart.slice(firstPart.indexOf(':') + 1).trim() : '';
+                summary.textContent = (lang() === 'en' ? commandLabel : localizedReference || window.i18n?.reference?.(commandLabel) || commandLabel) + (lang() === 'ur' ? ' (OUCV)' : ' (CSB)');
                 details.append(summary, commandSource);
                 instructions.firstElementChild.append(details);
             }
@@ -305,8 +308,6 @@
         const section = document.getElementById('auth-section');
         if (!section) return;
         section.classList.toggle('open');
-        if (section.classList.contains('open')) {
-        }
         document.querySelector('.account-btn')?.setAttribute('aria-expanded', String(section.classList.contains('open')));
         if (section.classList.contains('open')) section.scrollIntoView({ block: 'nearest' });
     }
