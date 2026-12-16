@@ -898,6 +898,7 @@ html.oa-has-bar .story-pill-page .story-settings-panel { display: none !importan
 .story-pill-page .accordion-step.completed .story-step-icon { background: #ffe49a; border-radius: 50%; }
 .story-pill-page .accordion-step.phase-start { margin-top: 19px; }
 .story-pill-page .accordion-step.open { border-radius: 23px; }
+.story-pill-page .accordion-step.open > .accordion-trigger { background: transparent; }
 .story-pill-page .accordion-trigger {
     min-height: 58px; padding: 10px 14px;
     grid-template-columns: 30px minmax(0,1fr) 18px; gap: 12px;
