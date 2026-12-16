@@ -227,7 +227,7 @@ for (const story of hopeStories) {
     if (await rows.nth(1).locator('.accordion-trigger').getAttribute('aria-expanded') !== 'true') throw Error('next step did not open')
     const instructions = rows.nth(1).locator('ol.story-instructions > li')
     if (await instructions.count() !== 3) throw Error('three ordered instructions required')
-    if ((await instructions.nth(0).innerText()).trim() !== 'Leader tell the story from memory.') throw Error('tell instruction missing')
+    if ((await instructions.nth(0).innerText()).trim() !== 'Leader: tell the story from memory.') throw Error('tell instruction missing')
     if (!(await instructions.nth(1).innerText()).includes('Read the story together.')) throw Error('read instruction missing')
     if ((await instructions.nth(2).innerText()).trim() !== 'Retell the story in your own words.') throw Error('retell instruction missing')
     await instructions.nth(1).locator('.bible-btn').click()
