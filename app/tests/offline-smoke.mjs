@@ -177,6 +177,8 @@ try {
   if (size.width !== 44 || size.height !== 44 || size.text || !size.label) throw Error('completion check must be a labeled, icon-only 44px circle')
   await completion.click()
   if (!(await rows.nth(0).getAttribute('class')).includes('completed')) throw Error('completion not shown')
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.accordion-step.completed')).backgroundColor === 'rgb(220, 238, 225)')
+  if (await rows.nth(1).evaluate(row => getComputedStyle(row).backgroundColor) !== 'rgb(255, 255, 255)') throw Error('unfinished pill must remain white')
   if (await rows.nth(1).locator('.accordion-trigger').getAttribute('aria-expanded') !== 'true') throw Error('next step did not open')
   await rows.nth(1).locator('.bible-btn').click()
   if (await rows.nth(1).locator('.bible-verse').count() !== 15) throw Error('missing Bible verses')
@@ -192,6 +194,7 @@ try {
   page.once('dialog', dialog => dialog.accept())
   await page.locator('.reset-section button').click()
   if (await page.locator('.accordion-step.completed').count()) throw Error('reset did not clear progress')
+  await page.waitForFunction(() => [...document.querySelectorAll('.accordion-step')].every(row => getComputedStyle(row).backgroundColor === 'rgb(255, 255, 255)'))
   for (const width of [320, 375, 390, 768]) {
     await page.setViewportSize({ width, height: 844 })
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2)) throw Error('horizontal overflow at ' + width)
