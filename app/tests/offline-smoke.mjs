@@ -92,6 +92,9 @@ for (const file of pages) {
     bar: !!document.getElementById('oa-bar'),
     tabbar: !!document.querySelector('#oa-tabbar, [class*=tabbar]'),
     home: !!document.getElementById('oa-home'),
+    study: !!document.querySelector('.study-back-only'),
+    studyBack: !!document.querySelector('#oa-bar .oa-study-back'),
+    settings: !!document.getElementById('oa-settings'),
     isHome: document.documentElement.classList.contains('oa-home'),
     overflow: document.documentElement.scrollWidth > innerWidth + 2,
   })).catch((e) => ({ evalError: e.message }))
@@ -100,7 +103,7 @@ for (const file of pages) {
   if (!r.shell) problems.push('native shell not mounted')
   if (!r.bar) problems.push('top bar missing')
   if (r.tabbar) problems.push('a tab bar is present (there must be none)')
-  if (!r.isHome && !r.home) problems.push('no Home button in the top bar')
+  if (r.study ? (!r.studyBack || r.home || r.settings) : (!r.isHome && !r.home)) problems.push('incorrect navigation for screen')
   if (r.overflow) problems.push('horizontal overflow at 390px')
   const knownRe = KNOWN_SITE_ISSUES[file.replace(/\.html$/, '')]
   const realErrors = errors.filter((m) => !(knownRe && knownRe.test(m)))
@@ -213,7 +216,7 @@ for (const story of hopeStories) {
     await page.waitForFunction(() => [...document.querySelectorAll('.story-step-icon img')].every(image => image.complete && image.naturalWidth > 0))
     if (await page.locator('.accordion-summary, .accordion-section-label, .interaction-hint, [data-card="care"]').count()) throw Error('extra overview content')
     if (await page.locator('.story-phase').count() !== 3) throw Error('phase indicator missing')
-    if (await page.locator('.story-pill-page .top-nav').isVisible() || await page.locator('#oa-bar .story-back').count() !== 1) throw Error('duplicate or missing native navigation')
+    if (await page.locator('.story-pill-page .top-nav').isVisible() || await page.locator('#oa-bar .story-back').count() !== 1 || await page.locator('#oa-home, #oa-settings').count() !== 0) throw Error('incorrect native study navigation')
     await rows.nth(0).locator('.accordion-trigger').click()
     if (await page.locator('.accordion-overview a[href*="conversation-box"]').count()) throw Error('Conversation Box must not appear')
     const completion = rows.nth(0).locator('.complete-step-btn')

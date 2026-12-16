@@ -81,6 +81,9 @@ for (const size of SIZES) {
       out.barBottom = Math.round(bb.bottom)
       out.isHome = document.documentElement.classList.contains('oa-home')
       out.home = !!document.getElementById('oa-home')
+      out.study = !!document.querySelector('.study-back-only')
+      out.studyBack = !!bar.querySelector('.oa-study-back')
+      out.settings = !!document.getElementById('oa-settings')
       out.tabbar = !!document.querySelector('#oa-tabbar')
       out.overflow = document.documentElement.scrollWidth > innerWidth + 2
       // The bar must be reachable: nothing may cover the Home / Account buttons.
@@ -139,7 +142,7 @@ for (const size of SIZES) {
     const problems = [...(r.issues || [])]
     if (!r.bar) problems.unshift('no top bar')
     if (r.tabbar) problems.push('tab bar present')
-    if (r.bar && !r.isHome && !r.home) problems.push('no Home button')
+    if (r.bar && (r.study ? (!r.studyBack || r.home || r.settings) : (!r.isHome && !r.home))) problems.push('incorrect screen navigation')
     if (r.overflow) problems.push('horizontal overflow')
     await page.screenshot({ path: path.join(OUT, `${size.name}-${file.replace(/\W+/g, '_')}.png`) })
     if (problems.length) { failures.push(`${size.name} ${file}`); console.log(`FAIL ${size.name.padEnd(4)} ${file}\n       ${problems.join('\n       ')}`) }
@@ -199,7 +202,7 @@ for (const cls of ['btn-conversation', 'btn-stories', 'btn-questions', 'btn-comm
 await page.goto(`${BASE}/commands-of-christ.html`)
 await page.click('a[href*="be-baptized"]')
 await page.waitForURL(/be-baptized/)
-await page.click('.top-nav a:not(.oa-dup-home)')
+await page.click('#oa-bar .oa-study-back')
 await page.waitForURL(/commands-of-christ/)
 await page.click('#oa-home')
 await page.waitForURL(/\/(index(\.html)?)?$/)
@@ -240,6 +243,8 @@ await page.goto(`${BASE}/3-circles.html`)
 await page.click('#oa-account'); await page.waitForURL(/app-settings/)
 check(true, 'Account on a page without sign-in box → Settings account section')
 await page.goto(`${BASE}/be-baptized.html`)
+check(!(await page.$('#oa-home')) && !(await page.$('#oa-settings')) && !!(await page.$('#oa-account')), 'Study keeps contextual back and account only')
+await page.click('#oa-bar .oa-study-back'); await page.waitForURL(/commands-of-christ/)
 await page.click('#oa-settings'); await page.waitForURL(/app-settings/)
 check(!(await page.$('#oa-settings')) && !!(await page.$('#oa-home')), 'Settings opens from the bar; Settings screen has Home, no duplicate gear')
 
@@ -266,9 +271,9 @@ await page.screenshot({ path: path.join(OUT, 'flow-map-toolbar.png') })
 // RTL + translated labels.
 for (const lang of ['ur', 'es']) {
   await page.goto(`${BASE}/be-baptized.html?lang=${lang}`); await page.waitForTimeout(900)
-  const r = await page.evaluate(() => ({ label: document.querySelector('.oa-home-label').textContent, dir: document.documentElement.dir, homeX: document.getElementById('oa-home').getBoundingClientRect().x }))
-  const ok = r.label && r.label !== 'Home' && (lang !== 'ur' || (r.dir === 'rtl' && r.homeX > 200))
-  check(ok, `${lang}: Home label translated ("${r.label}"), ${r.dir.toUpperCase()} layout`)
+  const r = await page.evaluate(() => ({ label: document.querySelector('#oa-bar .oa-study-back').textContent.trim(), dir: document.documentElement.dir, backX: document.querySelector('#oa-bar .oa-study-back').getBoundingClientRect().right }))
+  const ok = r.label && r.label !== 'Commands of Christ' && (lang !== 'ur' || (r.dir === 'rtl' && r.backX > 200))
+  check(ok, `${lang}: contextual back label translated ("${r.label}"), ${r.dir.toUpperCase()} layout`)
   await page.screenshot({ path: path.join(OUT, `flow-${lang}-be-baptized.png`) })
   await page.goto(`${BASE}/index.html?lang=${lang}`); await page.waitForTimeout(700)
   await page.screenshot({ path: path.join(OUT, `flow-${lang}-home.png`) })

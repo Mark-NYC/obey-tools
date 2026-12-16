@@ -152,3 +152,9 @@ html.oa-has-bar #onboarding-overlay { top: var(--oa-top) !important; }
   .oa-toast { animation: none; }
   #oa-bar { transition: none; }
 }
+
+/* Study bar: contextual back and one account button, no Home/Settings. */
+#oa-bar.oa-study-bar .oa-bar-start { flex: 1 1 auto; }
+#oa-bar .oa-study-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; min-width: 44px; max-width: 100%; color: #08744c; font-size: 14px; font-weight: 600; text-decoration: none; }
+body.story-pill-page:not(.command-pill-page) #oa-bar .oa-study-back { color: #886300; }
+html.oa-has-bar body:has(.study-back-only) .account-btn { display: none !important; }
