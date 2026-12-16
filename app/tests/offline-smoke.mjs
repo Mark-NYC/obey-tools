@@ -311,6 +311,8 @@ try {
   if (await rows.nth(3).locator('ol > li').count() !== 3) throw Error('reading order')
   await rows.nth(3).locator('.command-reading summary').click()
   if (!(await rows.nth(3).locator('[data-bible-ref="MAT 28:19-19"]').isVisible())) throw Error('command passage hidden')
+  const commandReading = rows.nth(3).locator('[data-bible-ref="MAT 28:19-19"]')
+  if (await commandReading.locator('.bible-translation').textContent() !== 'Christian Standard Bible' || !(await commandReading.locator('.bible-verse').textContent()).includes('Go, therefore, and make disciples')) throw Error('Command reading must use CSB')
   await rows.nth(3).locator('.bible-btn').click()
   if (!(await rows.nth(3).locator('[data-bible-ref="ACT 8:26-39"]').isVisible())) throw Error('story passage hidden')
   await rows.nth(3).locator('.complete-step-btn').click()
