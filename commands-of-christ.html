@@ -88,14 +88,15 @@
     <script type="module" src="/i18n.js"></script>
     <script src="/pwa.js" defer></script>
     <link rel="stylesheet" href="/buttons.css">
+    <link rel="stylesheet" href="/study-menu.css">
 </head>
-<body>
+<body class="study-menu study-menu-commands">
 
     <div class="sync-indicator" id="sync-indicator"></div>
 
-    <div style="text-align:center; padding:20px 0 8px;">
-        <a href="/" style="display:inline-block; background:#000; color:#fff; font-weight:700; font-size:17px; padding:12px 28px; border-radius:50px; text-decoration:none;" data-i18n="nav.home">Home</a>
-    </div>
+    <nav class="menu-navigation" aria-label="Navigation">
+        <a class="menu-home" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg><span data-i18n="nav.home">Home</span></a>
+    </nav>
 
     <div class="container">
 
@@ -117,12 +118,9 @@
         </div>
 
         <div class="page-header">
-            <div class="page-title" data-i18n="commands_of_christ.title">Commands of Christ</div>
+            <h1 class="page-title" data-i18n="commands_of_christ.title">Commands of Christ</h1>
             <div class="page-subtitle" data-i18n="commands_of_christ.subtitle">Obey everything he commanded.</div>
-            <div class="accent-bar"></div>
         </div>
-
-        <p class="sibling-link"><span data-i18n="site_text.s_0fcfe5df64c1">See how these 12 practices show up in a whole church →</span> <a href="https://churchwaffle.com" data-i18n="site_text.s_2dc94a8b720d">Take the Church Waffle assessment</a></p>
 
         <div class="command-list">
             <a href="repent-and-believe" class="command-item">
@@ -234,6 +232,8 @@
                 <span class="command-arrow">›</span>
             </a>
         </div>
+
+        <p class="sibling-link"><span data-i18n="site_text.s_0fcfe5df64c1">See how these 12 practices show up in a whole church →</span> <a href="https://churchwaffle.com" data-i18n="site_text.s_2dc94a8b720d">Take the Church Waffle assessment</a></p>
 
     </div>
 

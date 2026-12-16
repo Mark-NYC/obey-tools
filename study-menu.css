@@ -1,0 +1,154 @@
+/* Collection menus match the individual study pills. Keep all localized copy
+   and links in the existing markup; the shared account overlay is untouched. */
+body.study-menu {
+    --menu-accent: #08744c;
+    --menu-accent-soft: #ddf1e6;
+    background: #f2f2f7;
+    color: #202024;
+}
+body.study-menu-hope {
+    --menu-accent: #886300;
+    --menu-accent-soft: #ffedb8;
+}
+.study-menu .container {
+    width: min(100%, 430px);
+    min-height: 0;
+    margin: 0 auto;
+    padding: 0 16px max(28px, env(safe-area-inset-bottom, 0px));
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
+}
+.study-menu .menu-navigation {
+    width: min(100%, 430px);
+    margin: 0 auto;
+    padding: max(12px, env(safe-area-inset-top, 0px)) 70px 10px 18px;
+    min-height: 66px;
+    display: flex;
+    align-items: center;
+}
+.study-menu .menu-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    color: var(--menu-accent);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+}
+.study-menu .menu-home svg { width: 20px; height: 20px; flex: 0 0 20px; }
+.study-menu .page-header {
+    padding: 8px 3px 20px;
+    background: transparent;
+    border: 0;
+    text-align: start;
+}
+.study-menu .page-title {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+    font-size: clamp(25px, 6.8vw, 30px);
+    font-weight: 750;
+    line-height: 1.2;
+    letter-spacing: -.65px;
+    color: #202024;
+    -webkit-text-stroke: 0;
+    overflow-wrap: anywhere;
+}
+.study-menu .page-subtitle { font-size: 14px; line-height: 1.45; color: #67676f; margin-top: 5px; }
+.study-menu :is(.command-list,.story-list) { display: grid; gap: 7px; }
+.study-menu :is(.command-item,.story-item) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 68px;
+    padding: 12px 13px;
+    border: 0;
+    border-radius: 21px;
+    background: #fff;
+    box-shadow: 0 2px 5px rgb(21 21 42 / 3%);
+    color: #202024;
+    text-align: start;
+    text-decoration: none;
+    transition: background .15s, transform .15s;
+}
+.study-menu :is(.command-item,.story-item):active { background: #f9f9fa; transform: scale(.985); }
+.study-menu :is(.command-num,.story-num) {
+    width: 17px;
+    flex: 0 0 17px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #74747c;
+}
+.study-menu .command-icon {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+    flex: 0 0 30px;
+    margin: 0;
+    filter: grayscale(1);
+    opacity: .78;
+    mix-blend-mode: multiply;
+}
+.study-menu :is(.command-info,.story-text) { min-width: 0; flex: 1; display: block; }
+.study-menu :is(.command-title,.story-title) {
+    display: block;
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -.15px;
+    overflow-wrap: anywhere;
+}
+.study-menu :is(.command-ref,.story-subtitle) {
+    display: block;
+    font-size: 12px;
+    line-height: 1.4;
+    margin-top: 3px;
+    color: #67676f;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+.study-menu :is(.command-arrow,.story-arrow) {
+    font-size: 22px;
+    color: #9a9aa2;
+    line-height: 1;
+    flex: 0 0 auto;
+}
+.study-menu .sibling-link {
+    margin-top: 20px;
+    background: var(--menu-accent-soft);
+    border: 0;
+    border-radius: 20px;
+    padding: 15px;
+    text-align: start;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #486455;
+}
+.study-menu .sibling-link a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 14px;
+    color: var(--menu-accent);
+    font-weight: 650;
+    text-decoration: none;
+}
+.study-menu :is(.menu-home,.command-item,.story-item,.sibling-link a):focus-visible {
+    outline: 2px solid var(--menu-accent);
+    outline-offset: 2px;
+}
+/* Keep the original floating account square; avoid a blank auth banner
+   while the overlay initializes or the network is unavailable. */
+.study-menu .auth-section:not(.account-overlay) { display: none; }
+[dir="rtl"] .study-menu .menu-home svg,
+[dir="rtl"] .study-menu :is(.command-arrow,.story-arrow) { transform: scaleX(-1); }
+[dir="rtl"] .study-menu .page-title { letter-spacing: normal; }
+@media (min-width: 768px) {
+    .study-menu .container,.study-menu .menu-navigation { width: min(100%, 540px); max-width: 540px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .study-menu :is(.command-item,.story-item) { transition: none; }
+}
