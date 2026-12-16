@@ -76,8 +76,8 @@ const stub=`export function createClient(){const query=new Proxy(function(){},{g
   console.log('PASS 4-1-1 tabs and all 12 Church Circle steps on mobile and desktop');
 
   await page.goto('http://127.0.0.1:8098/be-baptized.html?lang=ur');await page.waitForFunction(()=>window.i18n?.isReady);
-  assert.equal(await page.locator('.accordion-step').count(),9);
-  await page.locator('.accordion-step').nth(4).click();
+  assert.equal(await page.locator('.accordion-step').count(),8);
+  await page.locator('.accordion-step[data-primary="teaching"] .accordion-trigger').click();
   assert.ok(await page.locator('[data-bible-ref="ACT 8:26-39"]').textContent().then(x=>x.includes('Biblica®')));
   assert.ok(!(await page.locator('.guide-reference').allTextContents()).some(x=>/Matthew|Acts/.test(x)),'Study references are Urdu');
   await page.locator('.bible-btn').last().click();

@@ -13,13 +13,12 @@
         ['lookforward', 'common.look_forward', 'Look forward']
     ];
     const steps = [
-        { section: 'lookback', primary: 'care', ids: ['care'], icon: 'pray-icon.webp', title: 'Care & Prayer', titleKey: 'cmd_study.steps.1.title', legacy: 1 },
-        { section: 'lookback', primary: 'worship', ids: ['worship'], icon: 'worship-icon.webp', title: 'Worship', titleKey: 'cmd_study.steps.2.title', legacy: 2 },
-        { section: 'lookback', primary: 'accountability', ids: ['accountability'], icon: 'repent-icon.webp', title: 'Loving Accountability', titleKey: 'cmd_study.steps.3.title', legacy: 3 },
+        { section: 'lookback', primary: 'care', ids: ['care', 'worship'], icon: 'love-icon.webp', title: 'Care & Worship', legacy: 1 },
+        { section: 'lookback', primary: 'accountability', ids: ['accountability'], icon: 'repent-icon.webp', title: 'Follow & Fish', legacy: 3 },
         { section: 'lookback', primary: 'vision', ids: ['vision'], icon: 'gather-icon.webp', title: 'Vision', titleKey: 'cmd_study.steps.4.title', legacy: 4 },
         { section: 'lookup', primary: 'teaching', ids: ['teaching'], icon: 'word-icon.webp', title: 'Hear the Story', titleKey: 'story_study.steps.3.title', bible: true, legacy: 5 },
         { section: 'lookup', primary: 'discuss-god', ids: ['discuss-god', 'discuss-people', 'pray-listen', 'discuss-obey'], icon: 'word-icon.webp', title: 'Discover & Obey', titleKey: 'story_study.steps.4.title', legacy: 5 },
-        { section: 'lookforward', primary: 'practice', ids: ['practice'], icon: 'go-make-disciples-icon.webp', title: 'Practice: 3 Circles', titleKey: 'cmd_study.steps.6.title', legacy: 6 },
+        { section: 'lookforward', primary: 'practice', ids: ['practice'], icon: 'go-make-disciples-icon.webp', title: 'Practice', titleKey: 'common.practice_title', legacy: 6 },
         { section: 'lookforward', primary: 'goals', ids: ['goals'], icon: 'repent-icon.webp', title: 'Follow & Fish', legacy: 7 },
         { section: 'lookforward', primary: 'commission', ids: ['commission'], icon: 'pray-icon.webp', title: 'Commission with Prayer', titleKey: 'cmd_study.steps.8.title', legacy: 8 }
     ].map((step, index) => ({ ...step, number: index + 1 }));
@@ -36,9 +35,11 @@
     const lang = () => window.i18n?.getLang?.() || 'en';
     const titleFor = step => {
         if (lang() === 'en') return step.title;
+        if (step.primary === 'care') return T('common.care_story_title', 'Care') + ' & ' + T('common.worship_title', 'Worship');
         if (step.titleKey) return T(step.titleKey, step.title);
-        const follow = RAW('cmd_study.steps.7.flow')?.[0]?.[0];
-        const fish = RAW('cmd_study.steps.7.flow')?.[1]?.[0];
+        const flow = RAW('cmd_study.steps.' + step.legacy + '.flow');
+        const follow = flow?.[0]?.[0];
+        const fish = flow?.[1]?.[0];
         return lang() !== 'en' && follow && fish ? follow + ' & ' + fish : step.title;
     };
     function promptFor(id, selector, fallback) {
@@ -75,8 +76,8 @@
         const useFlow = (fallbacks) => (en ? fallbacks : flow.map(row => textOnly(row[1]))).forEach(text => addPrompt(before, text));
         if (step.primary === 'care') {
             useFlow(['How is everyone doing?', 'Care for one another and pray as needed.']);
-        } else if (step.primary === 'worship') {
-            useFlow(['Praise God together.', 'Give toward needs.', 'Share the Lord’s Supper.']);
+            const worship = RAW('cmd_study.steps.2.flow') || [];
+            (en ? ['Praise God together.', 'Give toward needs.', 'Share the Lord’s Supper.'] : worship.map(row => textOnly(row[1]))).forEach(text => addPrompt(before, text));
         } else if (step.primary === 'accountability') {
             useFlow(['How did you obey Jesus?', 'Who did you share with?']);
             const localized = document.createElement('template');
