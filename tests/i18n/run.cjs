@@ -38,6 +38,16 @@ const stub=`export function createClient(){const query=new Proxy(function(){},{g
         await page.goto('http://127.0.0.1:8098/'+file+'?lang='+lang);
         await page.waitForFunction(()=>window.i18n?.isReady && document.querySelector('.acct-icon-btn'));
         assert.equal(await page.locator(selector).count(),count,file+' menu items');
+        if (file==='stories-of-hope.html') {
+          const names=lang==='ur'?ur.stories_of_hope:en.stories_of_hope;
+          const rows=page.locator('.story-item');
+          for(let i=1;i<=7;i++){
+            const row=rows.nth(i-1);
+            assert.equal(await row.locator('.story-title').textContent(),names['story_'+i+'_name']);
+            assert.equal(await row.locator('.story-subtitle [data-i18n$="_title"]').textContent(),names['story_'+i+'_title']);
+            assert.equal((await row.locator('.story-reference').textContent()).replace(/[\u2066-\u2069]/g,''),names['story_'+i+'_ref']);
+          }
+        }
         assert.equal(await page.locator('.menu-home').getAttribute('href'),'/',file+' home');
         assert.equal(await page.locator('.acct-icon-btn').count(),1,file+' account');
         const layout=await page.evaluate(sel=>{
