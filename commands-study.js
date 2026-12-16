@@ -15,7 +15,7 @@
     const steps = [
         { section: 'lookback', primary: 'care', ids: ['care', 'worship'], icon: 'love-icon.webp', title: 'Care & Worship', legacy: 1 },
         { section: 'lookback', primary: 'accountability', ids: ['accountability'], icon: 'repent-icon.webp', title: 'Follow & Fish', legacy: 3 },
-        { section: 'lookback', primary: 'vision', ids: ['vision'], icon: 'gather-icon.webp', title: 'Vision', titleKey: 'cmd_study.steps.4.title', legacy: 4 },
+        { section: 'lookback', primary: 'vision', ids: ['vision'], icon: 'vision-icon.jpg', title: 'Vision', titleKey: 'cmd_study.steps.4.title', legacy: 4 },
         { section: 'lookup', primary: 'teaching', ids: ['teaching'], icon: 'word-icon.webp', title: 'Hear the Story', titleKey: 'story_study.steps.3.title', bible: true, legacy: 5 },
         { section: 'lookup', primary: 'discuss-god', ids: ['discuss-god', 'discuss-people', 'pray-listen', 'discuss-obey'], icon: 'word-icon.webp', title: 'Discover & Obey', titleKey: 'story_study.steps.4.title', legacy: 5 },
         { section: 'lookforward', primary: 'practice', ids: ['practice'], icon: 'go-make-disciples-icon.webp', title: 'Practice', titleKey: 'common.practice_title', legacy: 6 },
