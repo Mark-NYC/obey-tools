@@ -16,11 +16,15 @@
     :root{color-scheme:light;--paper:#f4efe3;--ink:#23211c;--muted:#665f52;--gold:#80652d;--line:#d8cfbd}
     body{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;line-height:1.5}
     main{width:min(100% - 40px,540px);margin:auto;padding:38px 0 48px}
-    .brand{font-weight:800;letter-spacing:.12em;font-size:11px;color:var(--gold)}
-    .date{margin-top:36px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;font-size:13px;color:var(--gold)}
+    .date{margin-top:4px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;font-size:13px;color:var(--gold)}
     h1{font-family:'Archivo Wide',system-ui,sans-serif;font-weight:800;letter-spacing:-.035em;font-size:clamp(40px,9vw,64px);line-height:.98;margin:12px 0 18px;text-transform:uppercase}
     .intro{font-size:18px;margin:0 0 10px}
-    .rhythm{color:var(--gold);font-size:15px;font-weight:700;margin:0 0 28px}
+    .rhythm{color:var(--gold);font-size:15px;font-weight:700;margin:0 0 22px}
+    .countdown{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 24px}
+    .countdown>div{border:1px solid var(--line);border-radius:10px;background:#fffdf8;padding:10px 4px;text-align:center}
+    .countdown strong{display:block;font-size:clamp(24px,6vw,35px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+    .countdown span{display:block;font-size:10px;text-transform:uppercase;font-weight:700;letter-spacing:.08em;color:var(--gold);margin-top:5px}
+    .started{font-weight:700;color:var(--gold);margin:0 0 24px}
     .card{background:#fffdf8;border:1px solid var(--line);border-radius:18px;padding:24px}
     h2{font-size:23px;line-height:1.2;margin:0 0 8px}
     p{margin:0 0 12px}
@@ -45,11 +49,17 @@
 </head>
 <body>
   <main>
-    <div class="brand">OBEY.TOOLS &nbsp;·&nbsp; FOLLOWING JESUS’ WAY</div>
     <div class="date">Beginning January 1, 2027</div>
     <h1>Follow &amp; Fish<br>2027</h1>
     <p class="intro">Spend a year following Jesus together. Discover how He made disciples as we journey through the Gospels and Acts, one passage at a time.</p>
     <p class="rhythm">Read. Discover. Respond through Say, Obey &amp; Share.</p>
+    <div class="countdown" id="countdown" role="timer" aria-label="Time until January 1, 2027 at midnight Eastern" hidden>
+      <div><strong id="cd-days">0</strong><span>Days</span></div>
+      <div><strong id="cd-hours">00</strong><span>Hours</span></div>
+      <div><strong id="cd-minutes">00</strong><span>Minutes</span></div>
+      <div><strong id="cd-seconds">00</strong><span>Seconds</span></div>
+    </div>
+    <p class="started" id="journey-started" hidden>The journey has begun!</p>
     <section class="card" aria-labelledby="join-title">
       <h2 id="join-title">Join our Circle</h2>
       <p id="join-copy" class="muted">Read with us, encourage one another, and share what you're learning. No password or existing account needed. We'll email you a private confirmation link.</p>
@@ -69,6 +79,29 @@
       <noscript><p class="fine">Enable JavaScript to join with email, or use the existing account link above.</p></noscript>
     </section>
   </main>
+  <script>
+    (function(){
+      const target=Date.parse('2027-01-01T00:00:00-05:00');
+      const get=id=>document.getElementById(id);
+      let timer;
+      function tick(){
+        const remaining=Math.max(0,Math.ceil((target-Date.now())/1000));
+        if(remaining===0){
+          get('countdown').hidden=true;
+          get('journey-started').hidden=false;
+          if(timer)clearInterval(timer);
+          return;
+        }
+        get('countdown').hidden=false;
+        get('cd-days').textContent=String(Math.floor(remaining/86400));
+        get('cd-hours').textContent=String(Math.floor(remaining/3600)%24).padStart(2,'0');
+        get('cd-minutes').textContent=String(Math.floor(remaining/60)%60).padStart(2,'0');
+        get('cd-seconds').textContent=String(remaining%60).padStart(2,'0');
+      }
+      tick();
+      if(Date.now()<target)timer=setInterval(tick,1000);
+    })();
+  </script>
   <script type="module">
     const TOKEN='307f0b29b9a84d5ebfa8ef49a3089fd6418bceff27794399bb3fde1663d3fa70';
     const KEY='obey-follow-fish-2027-pending';
