@@ -1,4 +1,15 @@
 <!DOCTYPE html><html lang="en" data-content-lang="en"><head>
+<script>
+  // Visitors with the already-public Follow & Fish invitation also receive the
+  // public, passwordless onboarding page if a cached /2027 redirect sent them here.
+  // Keep the explicit existing-account sign-in option separate to prevent loops.
+  (function(){
+    const query=new URLSearchParams(location.search);
+    if(query.get('invite')==='307f0b29b9a84d5ebfa8ef49a3089fd6418bceff27794399bb3fde1663d3fa70'&&query.get('signin')!=='1'){
+      location.replace('/2027?welcome=2');
+    }
+  })();
+</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff"><title>Circles | FOLLOW DAILY | OBEY.TOOLS</title>
 <link rel="icon" href="/assets/images/favicons/favicon.ico"><link rel="stylesheet" href="/fonts.css">
