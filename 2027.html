@@ -1,18 +1,141 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-content-lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4efe3">
   <title>Follow &amp; Fish 2027 | OBEY.TOOLS</title>
-  <meta name="description" content="Join Follow &amp; Fish 2027, a year-long journey through the Gospels and Acts, beginning January 1.">
+  <meta name="description" content="Follow Jesus together in 2027: a 365-day journey through the Gospels and Acts. Join by email, no password needed.">
   <meta property="og:title" content="Follow &amp; Fish 2027">
-  <meta property="og:description" content="Join us for a year-long journey through the Gospels and Acts. We start January 1.">
+  <meta property="og:description" content="A year of following Jesus together through the Gospels and Acts. We start January 1.">
   <meta property="og:url" content="https://obey.tools/2027">
-  <meta name="robots" content="noindex">
-  <meta http-equiv="refresh" content="0;url=/follow-circles.html?invite=307f0b29b9a84d5ebfa8ef49a3089fd6418bceff27794399bb3fde1663d3fa70">
-  <script>window.location.replace("/follow-circles.html?invite=307f0b29b9a84d5ebfa8ef49a3089fd6418bceff27794399bb3fde1663d3fa70");</script>
+  <link rel="icon" href="/assets/images/favicons/favicon.ico">
+  <link rel="stylesheet" href="/fonts.css">
+  <style>
+    *{box-sizing:border-box}
+    :root{color-scheme:light;--paper:#f4efe3;--ink:#23211c;--muted:#665f52;--gold:#80652d;--line:#d8cfbd}
+    body{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;line-height:1.5}
+    main{width:min(100% - 40px,540px);margin:auto;padding:38px 0 48px}
+    .brand{font-weight:800;letter-spacing:.12em;font-size:11px;color:var(--gold)}
+    .date{margin-top:36px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;font-size:13px;color:var(--gold)}
+    h1{font-family:'Archivo Wide',system-ui,sans-serif;font-weight:800;letter-spacing:-.035em;font-size:clamp(40px,9vw,64px);line-height:.98;margin:12px 0 18px;text-transform:uppercase}
+    .intro{font-size:18px;margin:0 0 10px}
+    .rhythm{color:var(--gold);font-size:15px;font-weight:700;margin:0 0 28px}
+    .card{background:#fffdf8;border:1px solid var(--line);border-radius:18px;padding:24px}
+    h2{font-size:23px;line-height:1.2;margin:0 0 8px}
+    p{margin:0 0 12px}
+    .muted{color:var(--muted);font-size:14px}
+    form{display:grid;gap:8px;margin:20px 0 0}
+    label{font-weight:650;font-size:14px}
+    input{width:100%;border:1px solid #bfb5a3;background:#fff;border-radius:9px;padding:13px 12px;font:inherit;color:var(--ink);margin-bottom:8px}
+    input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #bd973b;outline-offset:3px}
+    button,.read{display:block;width:100%;border:0;border-radius:9px;padding:15px 12px;font:700 16px system-ui,sans-serif;text-align:center;text-decoration:none}
+    button{background:var(--ink);color:#fff;cursor:pointer}
+    button:disabled{opacity:.65;cursor:wait}
+    .read{border:1px solid var(--line);color:var(--ink);background:transparent;margin-top:15px}
+    #status{margin:14px 0 0;font-size:14px;color:var(--muted)}
+    #status.error{color:#a12424}
+    #status:empty{display:none}
+    .fine{font-size:13px;color:var(--muted);margin:12px 0 0}
+    .fallback{font-size:13px;text-align:center;margin-top:18px}
+    .fallback a{color:var(--muted)}
+    [hidden]{display:none!important}
+    @media(max-width:380px){main{width:calc(100% - 28px);padding-top:26px}.card{padding:18px}}
+  </style>
 </head>
 <body>
-  <p><a href="/follow-circles.html?invite=307f0b29b9a84d5ebfa8ef49a3089fd6418bceff27794399bb3fde1663d3fa70">Join Follow &amp; Fish 2027</a></p>
+  <main>
+    <div class="brand">OBEY.TOOLS &nbsp;·&nbsp; FOLLOWING JESUS’ WAY</div>
+    <div class="date">Beginning January 1, 2027</div>
+    <h1>Follow &amp; Fish<br>2027</h1>
+    <p class="intro">Spend a year following Jesus together. Discover how He made disciples as we journey through the Gospels and Acts, one passage at a time.</p>
+    <p class="rhythm">Read. Discover. Respond through Say, Obey &amp; Share.</p>
+    <section class="card" aria-labelledby="join-title">
+      <h2 id="join-title">Join our Circle</h2>
+      <p id="join-copy" class="muted">Read with us, encourage one another, and share what you're learning. No password or existing account needed. We'll email you a private confirmation link.</p>
+      <form id="join-form">
+        <label for="name">First name</label>
+        <input id="name" autocomplete="given-name" maxlength="60" required placeholder="Your first name">
+        <div id="email-area">
+          <label for="email">Email address</label>
+          <input id="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com">
+        </div>
+        <button type="submit" id="join" disabled>Join by email</button>
+      </form>
+      <p id="status" role="status" aria-live="polite">Getting your invitation ready…</p>
+      <p class="fine">Your email stays private. Your SOS answers aren't shared unless you choose to write a reflection.</p>
+      <a class="read" href="/daily-sos">Explore the reading plan without an account</a>
+      <p class="fallback"><a href="/follow-circles.html?invite=307f0b29b9a84d5ebfa8ef49a3089fd6418bceff27794399bb3fde1663d3fa70">Already have an OBEY.TOOLS account? Sign in instead.</a></p>
+      <noscript><p class="fine">Enable JavaScript to join with email, or use the existing account link above.</p></noscript>
+    </section>
+  </main>
+  <script type="module">
+    const TOKEN='307f0b29b9a84d5ebfa8ef49a3089fd6418bceff27794399bb3fde1663d3fa70';
+    const KEY='obey-follow-fish-2027-pending';
+    const $=id=>document.getElementById(id);
+    const status=(message,error=false)=>{$('status').textContent=message;$('status').classList.toggle('error',error)};
+    const pending=()=>{try{const p=JSON.parse(localStorage.getItem(KEY)||'null');return p&&Date.now()-p.at<86400000?p:null}catch{return null}};
+    const clearPending=()=>{try{localStorage.removeItem(KEY)}catch{}};
+    let supabase,user=null,busy=false;
+    function state(isBusy){busy=isBusy;$('join').disabled=isBusy||!supabase}
+    async function joinCircle(name){
+      state(true);status('Joining Follow & Fish 2027…');
+      try{
+        const {data,error}=await supabase.rpc('follow_circle_join',{p_token:TOKEN,p_display_name:name});
+        if(error||!data)throw error||new Error('Unable to join this Circle.');
+        clearPending();
+        location.replace('/follow-circles.html?circle='+encodeURIComponent(data));
+      }catch(e){status(e.message||'Could not join. Please try again.',true);state(false)}
+    }
+    function showSignedIn(){
+      $('email-area').hidden=true;$('email').required=false;
+      $('join').textContent='Join Follow & Fish 2027';
+      $('join-copy').textContent="You're signed in. Choose your name and join our Circle.";
+      $('name').value=String(user.user_metadata?.full_name||user.user_metadata?.name||'').slice(0,60);
+    }
+    $('join-form').addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(busy||!supabase)return;
+      const name=$('name').value.trim(),email=$('email').value.trim().toLowerCase();
+      if(!name){status('Please enter your first name.',true);return}
+      if(user){await joinCircle(name);return}
+      state(true);status('Sending your private invitation…');
+      try{
+        try{localStorage.setItem(KEY,JSON.stringify({name,email,at:Date.now()}))}catch{}
+        // Supabase issues a normal one-time login link, and provisions a new account
+        // when necessary. Existing Circle permissions remain unchanged.
+        const {error}=await supabase.auth.signInWithOtp({email,options:{
+          shouldCreateUser:true,
+          emailRedirectTo:location.origin+'/2027?join=1',
+          data:{full_name:name}
+        }});
+        if(error)throw error;
+        status('Check your inbox. Tap the confirmation link to finish joining Follow & Fish 2027.');
+        $('join').textContent='Resend email';
+      }catch(e){clearPending();status(e.message||'We could not send your email. Try again.',true)}
+      finally{state(false)}
+    });
+    async function init(){
+      try{
+        ({supabase}=await import('/supabase.js'));
+        const result=await supabase.auth.getUser();
+        user=result.data?.user||null;
+        if(user){
+          showSignedIn();
+          const p=pending();
+          if(p&&p.email===String(user.email||'').toLowerCase()){
+            $('name').value=p.name;
+            await joinCircle(p.name);
+            return;
+          }
+          status(new URLSearchParams(location.search).get('join')==='1'?'Email confirmed. Enter your name to finish joining.':'');
+        }else{
+          status(new URLSearchParams(location.search).get('join')==='1'?'Your confirmation may have expired. Enter your email to request a fresh link.':'');
+        }
+        state(false);
+      }catch{status('We could not load the invitation. Use the sign-in link below or explore the reading plan.',true)}
+    }
+    init();
+  </script>
 </body>
 </html>
