@@ -33,6 +33,8 @@ const KEPT = {
     'obeytools:fast21:level:v1': '21 Days page: which way to join was picked, a UI preference set without an account',
     'obeytools:daily-sos:v1': 'legacy pre-v2 guest copy, read once for migration',
     'vp_ticker_minimized': 'map display preference', 'vp_theme': 'map display preference', 'vp_overlay_compact': 'map display preference', 'vp_layer_state': 'map display preference',
+    'obey.fast21.public-map.v1': 'only the publicly displayed signup total and approximate map dots',
+    'obey.fast21.public-map.retry.v1': 'public map retry timestamp, no account data',
     'obeyapp:storage-marker': 'iOS storage marker',
 }
 const KEPT_PATTERNS = [

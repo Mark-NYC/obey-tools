@@ -2,7 +2,7 @@
 // until the country is lit. Real lights (confirmed signups' ZIP regions) come first and glow brighter.
 // As it fills, the page sky (CSS --sky, --mute, --dim) fades from dusky gray to blue to near black.
 // Used by 21-day-fast.html and circle-email.html.
-window.RiseMap=function(canvas,{lightsUrl,onCount,actualOnly=false,cityLights=[]}={}){
+window.RiseMap=function(canvas,{lightsUrl,onCount,actualOnly=false,cityLights=[],initialLights=[],loadLights=null}={}){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const RUNS='020c0e030809030b0i04080a040c0m05080r053030060809060b0x062y31070815071o1o072y3108081o082y3109071s092y320a071t0a1v1w0a1z1z0a2y330b061v0b2y330c061u0c20200c2w320d061t0d1w1w0d1z1z0d21210d25260d2u310e05280e2q300f04240f2p2z0g04220g27290g2p2y0h04220h27290h2o2y0i04210i252a0i2o2y0j04220j25290j2o2y0k04220k25290k2b2b0k2k2z0l03210l252c0l2k2z0m02210m252c0m2j2y0n02210n262b0n2i2v0o03220o262b0o2h2u0o2w2w0p03220p252b0p2f2u0q03220q252c0q2e2u0r032u0s032u0t032t0u042p0u2r2s0v052p0v2r2t0w042t0x052q0y042s0z042s10052s11052s12062s13062t14062q142s2s15082r16092r170a2q180909180b2p190c2o1a0c2n1b0e2n1c0h2m1d0j2l1e0k2k1f0m2j1g0o2j1h0s0u1h0z2j1i102j1j090c1j112j1k080f1k122j1l070f1l12261l2a2d1l2f2k1m090f1m13201m2b2b1m2g2k1n060f1n13161n19211n2h2l1o070g1o14161o1b1p1o1x211o2i2m1p090g1p1c1o1p2i2m1q070g1q0r0r1q1c1n1q2i2n1r060g1r1c1l1r2i2n1s050b1s0d0d1s0f0h1s0v0v1s1d1k1s2j2o1t080c1t0j0l1t0y0y1t1e1j1t2k2o1u0a0b1u0l0m1u1e1i1u2l2o1v090b1v0m0n1v10101v1f1i1v2l2o1w08081w10111w1f1i1w2n2o1x06061x10121x1h1i1y03041y10101y2m2m';
  const COLS=114,ROWS=71,GRID=8.5,W=975,H=610;
@@ -75,11 +75,22 @@ window.RiseMap=function(canvas,{lightsUrl,onCount,actualOnly=false,cityLights=[]
  const io=new IntersectionObserver(e=>{visible=e[0].isIntersecting;cancelAnimationFrame(raf);if(visible&&!reduce)raf=requestAnimationFrame(draw)});io.observe(canvas);
  // Wait briefly for real lights so the story starts with them; never hold the map back long.
  let started=false;
- const begin=real=>{
+ const begin=(real,replace=false)=>{
   if(!started){started=true;plan(real||[])}
   else{ // Lights that arrive late switch on now, where the animation already is.
    const t=(performance.now()-t0)/1000;
-   for(const [i,n] of real||[]){const d=byIndex[i];if(d&&!d.real){d.real=true;d.on=Math.min(d.on,t+Math.random()*.8)}}
+   if(replace){
+    const next=new Set();
+    for(const [i,n] of real||[]){
+     const d0=byIndex[i];if(!d0)continue;
+     const near=!actualOnly&&n>1?byIndex.slice().sort((a,b)=>((a.x-d0.x)**2+(a.y-d0.y)**2)-((b.x-d0.x)**2+(b.y-d0.y)**2)).slice(0,Math.min(n,12)):[d0];
+     for(const d of near)next.add(d);
+    }
+    for(const d of byIndex){
+     if(next.has(d)&&!d.real){d.real=true;d.on=Math.min(d.on,t+Math.random()*.8)}
+     else if(!next.has(d))d.real=false;
+    }
+   }else for(const [i] of real||[]){const d=byIndex[i];if(d&&!d.real){d.real=true;d.on=Math.min(d.on,t+Math.random()*.8)}}
   }
   dots.sort((a,b)=>(a.real?1:0)-(b.real?1:0));cancelAnimationFrame(raf);if(!reduce&&visible)raf=requestAnimationFrame(draw);else draw(0);
  };
@@ -101,15 +112,16 @@ window.RiseMap=function(canvas,{lightsUrl,onCount,actualOnly=false,cityLights=[]
   if(!actualOnly&&n<dots.length)requestAnimationFrame(skyLoop);
  }
  if(reduce)paintSky(1);else{paintSky(0);requestAnimationFrame(skyLoop)}
- setTimeout(()=>begin(cityLights),900);
- fetch(lightsUrl).then(r=>r.ok?r.json():null).then(j=>{
+ setTimeout(()=>begin([...cityLights,...initialLights]),900);
+ const pending=loadLights?loadLights(lightsUrl):fetch(lightsUrl).then(r=>r.ok?r.json():null);
+ pending.then(j=>{
   if(!j)return;
   if(onCount)onCount(Number(j.count)||0,j);
   const lights=new Map(cityLights);
   if(Array.isArray(j.lights))for(const x of j.lights){
    if(Array.isArray(x)&&Number.isInteger(x[0])&&x[1]>0)lights.set(x[0],Math.max(lights.get(x[0])||0,x[1]));
   }
-  begin([...lights]);
+  begin([...lights],Boolean(loadLights&&!j.stale));
  }).catch(()=>{});
  draw(performance.now());
 };

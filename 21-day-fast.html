@@ -178,7 +178,8 @@ footer a{color:var(--mute)}
 <footer><div class="wrap">Isaiah 60:1 · Isaiah 58 · Matthew 6:16–18 · Joel 2:12<br><a href="/">OBEY.TOOLS</a></div></footer>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="/rise-map.js?v=20261214-candle"></script>
+<script src="/fast-map-snapshot.js?v=20261219"></script>
+<script src="/rise-map.js?v=20261219-fallback"></script>
 <script>
 {
  const FN='https://mjiswwujcsmayuytoaul.supabase.co/functions/v1/follow-circle-announcements';
@@ -200,12 +201,22 @@ footer a{color:var(--mute)}
  tick();setInterval(tick,1000);
 
  // ---- Map (rise-map.js) ----
- RiseMap($('map'),{lightsUrl:FN+'/lights?campaign=fast21&v=20261214-citylights',cityLights:[[2041,1],[3360,1]],onCount:(_n,stats)=>{
+ const showSignupCount=stats=>{
   const total=stats?.signupCount;
   if(!Number.isSafeInteger(total)||total<0)return;
   const p=$('said');p.replaceChildren();const b=document.createElement('b');
-  b.textContent=total.toLocaleString();p.append(b,total===1?' signup so far':' signups so far');p.hidden=false;
- }});
+  b.textContent=total.toLocaleString();p.append(b,total===1?' signup':' signups');
+  if(stats.stale){
+   const date=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'America/New_York'}).format(new Date(stats.asOf));
+   p.append(' · last checked '+date);
+  }else p.append(' so far');
+  p.hidden=false;
+ };
+ const snapshot=window.FastMapSnapshot?.read();
+ if(snapshot)showSignupCount(snapshot);
+ RiseMap($('map'),{lightsUrl:FN+'/lights?campaign=fast21&v=20261214-citylights',cityLights:[[2041,1],[3360,1]],
+  initialLights:snapshot?.lights, loadLights:window.FastMapSnapshot?.load, onCount:(_n,stats)=>showSignupCount(stats)
+ });
 
  // ---- Guided steps ----
  let way=0;
