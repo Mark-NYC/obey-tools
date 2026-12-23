@@ -123,11 +123,11 @@ function emailFor(day:number, job:Job, note:CircleNote=null, fast=false){
  (keepUrl?'<p style="font:16px/1.6 Arial,Helvetica,sans-serif;margin:0 0 28px">This is the last reading email for the fast. Want to keep going? <a href="'+keepUrl+'">Continue with Day 22</a>. If not, you don’t need to do anything.</p>':'')+
  '</td></tr>'+
  '<tr><td class="reading-pad" style="padding:21px 38px 30px;border-top:1px solid #e4eae6">'+
- '<p style="font:12px/1.7 Arial,Helvetica,sans-serif;text-align:center;color:#748078;margin:0">You chose to receive Follow Daily emails.<br>'+
- '<a href="'+manageUrl+'" style="color:#007b4e;text-decoration:underline">Manage reminders</a> &nbsp;·&nbsp; '+
+ '<p style="font:12px/1.7 Arial,Helvetica,sans-serif;text-align:center;color:#748078;margin:0">'+(fast?'You chose to receive the Rise &amp; Shine reading emails.':'You chose to receive Follow Daily emails.')+'<br>'+
+ '<a href="'+manageUrl+'" style="color:#007b4e;text-decoration:underline">'+(fast?'Manage reading emails':'Manage reminders')+'</a> &nbsp;·&nbsp; '+
  '<a href="'+unsubUrl+'" style="color:#007b4e;text-decoration:underline">Unsubscribe</a></p>'+
  '</td></tr></table></td></tr></table></body></html>';
- const plain='Follow Daily · Day '+day+' of 365 · '+phase+'\n'+title+'\n'+reference+' (WEB Updated)\n\n'+
+ const plain=(fast&&day<=21?'Rise & Shine · Day '+day+' of 21 · ':'Follow Daily · Day '+day+' of 365 · ')+phase+'\n'+title+'\n'+reference+' (WEB Updated)\n\n'+
  verses.map(([v,t])=>v+' '+t).join('\n')+'\n\nTODAY’S DISCOVERY\n'+question+
  (note?'\n\n'+circleSentence(note):'')+'\n\nOPEN TODAY’S SOS\n'+actionUrl+
  (keepUrl?'\n\nThis is the last reading email for the fast. Continue with Day 22 if you want to keep going: '+keepUrl:'')+
@@ -269,11 +269,14 @@ async function fastReadingAction(req:Request,url:URL,action:string){
  return error?json({error:"Could not continue. Try again."},503):updated?json({ok:true}):json({error:"These reading emails are stopped."},410);
 }
 type FastJob={guest_id:string;recipient:string;day_no:number;token:string};
+const FAST_PER_RUN=24;     // Every 10 minutes: 144 an hour, all day.
+const FAST_GAP_MS=550;     // Stays under Resend's 2 requests a second.
 async function dispatchFastReadings(resendToken:string){
- const {data:jobs,error:claimError}=await db.rpc("fast21_reading_claim",{p_limit:12});
+ const {data:jobs,error:claimError}=await db.rpc("fast21_reading_claim",{p_limit:FAST_PER_RUN});
  if(claimError){console.error("Fast reading claim failed",claimError.code);return {sent:0,failed:1};}
- let sent=0,failed=0;
- for(const row of (jobs||[]) as FastJob[]){
+ const rows=(jobs||[]) as FastJob[];
+ let sent=0,failed=0,requested=0;
+ for(const [i,row] of rows.entries()){
   try{
    const [{data:sub,error:subError},{data:guest,error:guestError},{data:day,error:dayError}]=await Promise.all([
     db.from("fast21_reading_subscriptions").select("stopped_at,continued_at").eq("guest_id",row.guest_id).maybeSingle(),
@@ -283,12 +286,20 @@ async function dispatchFastReadings(resendToken:string){
    if(subError||guestError||dayError)throw Error("Could not recheck fast reading eligibility");
    if(!sub||sub.stopped_at||guest?.status!=="confirmed"||guest.email!==row.recipient||day!==row.day_no||(row.day_no>21&&!sub.continued_at))continue;
    const message=emailFor(row.day_no,{delivery_id:"",sub_id:row.guest_id,recipient:row.recipient,day_no:row.day_no,tz:"America/New_York",unsubscribe_id:row.token},null,true);
+   if(requested++)await new Promise(done=>setTimeout(done,FAST_GAP_MS));
    const res=await fetch("https://api.resend.com/emails",{
     method:"POST",
     headers:{"Authorization":"Bearer "+resendToken,"Content-Type":"application/json","Idempotency-Key":"rise-shine-2027-reading-"+row.guest_id+"-"+row.day_no},
     body:JSON.stringify({from:"Follow Daily <daily@obey.tools>",to:[row.recipient],subject:message.subject,html:message.html,text:message.text,
      headers:{"List-Unsubscribe":"<"+message.unsubUrl+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})
    });
+   if(res.status===429){
+    // Rate or daily quota: stop now and give this and the unsent rest back.
+    const rest=rows.slice(i).map(r=>r.guest_id);
+    const {error}=await db.rpc("fast21_reading_release",{p_guests:rest,p_day:row.day_no});
+    console.error("Fast reading paused by Resend limit",rest.length,error?.code||"");
+    return {sent,failed,deferred:rest.length};
+   }
    if(!res.ok)throw Error("Resend HTTP "+res.status);
    const response=await res.json().catch(()=>({}));
    const {error}=await db.from("fast21_reading_deliveries").update({sent_at:new Date().toISOString(),provider_id:response.id||null}).eq("guest_id",row.guest_id).eq("day_no",row.day_no);
@@ -333,7 +344,8 @@ Deno.serve(async (req)=>{
   const resendToken=await resolvedResendToken();
   if(!resendToken)return json({error:"Sender credentials not configured"},503);
   const {data:due,error:claimError}=await db.rpc("sos_claim_due",{p_limit:runtime.max_per_run});
-  if(claimError){console.error("claim failed",claimError.code);return json({error:"Queue unavailable"},503)}
+  // The shared fast readings must still go out if the personal queue has a problem.
+  if(claimError)console.error("claim failed",claimError.code);
   let sent=0,failed=0;
   for(const job of (due||[]) as Job[]){
    try{
@@ -367,6 +379,7 @@ Deno.serve(async (req)=>{
    }
   }
   const fastReadings=await dispatchFastReadings(resendToken).catch(()=>({sent:0,failed:1}));
+  if(claimError)return json({error:"Queue unavailable",fastReadings},503);
   return json({ok:true,enabled:true,claimed:(due||[]).length,sent,failed,fastReadings});
  }catch(e){console.error("Daily SOS exception",e instanceof Error?e.message:"unknown");return json({error:"Internal error"},500)}
 });
