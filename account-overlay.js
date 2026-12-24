@@ -58,8 +58,11 @@ const CSS = `
     border: 2px solid #3a3a3c;
 }
 
-/* Pages with a [data-account-slot] in their top row get the button there, as
-   part of the page: "Sign in", or the person's initial once signed in. */
+/* Where a page has a top row, the button sits in it as part of the page:
+   "Sign in", or the person's initial once signed in. Home has no such row and
+   keeps the floating icon. */
+.menu-account { display: flex; flex: none; min-width: 44px; min-height: 44px; justify-content: flex-end; margin-inline-start: auto; }
+:is(.menu-navigation, .top-nav.study-back-only, .cb-top):has(> .menu-account) { padding-inline-end: 18px; }
 .acct-icon-btn.acct-inline {
     position: relative;
     inset: auto;
@@ -255,7 +258,15 @@ export function initAccountOverlay() {
     // display:none until access is granted.
     if (section.parentElement !== document.body) document.body.appendChild(section)
 
-    const slot = document.querySelector('[data-account-slot]')
+    // The top rows this page offers. The map has one per layout (phone, desktop).
+    const slots = [...document.querySelectorAll('[data-account-slot]')]
+    const row = !slots.length && document.querySelector('.menu-navigation, .top-nav.study-back-only, .cb-top')
+    if (row) {
+        const el = document.createElement('span')
+        el.className = 'menu-account'
+        row.append(el)
+        slots.push(el)
+    }
 
     // Build the overlay structure once: logo + form + status wrapped, plus a close button.
     section.classList.add('account-overlay')
@@ -275,7 +286,7 @@ export function initAccountOverlay() {
         const inner = document.createElement('div')
         inner.className = 'acct-overlay-inner'
         inner.appendChild(logo)
-        if (slot) {
+        if (slots.length) {
             const why = document.createElement('p')
             why.className = 'acct-overlay-why'
             inner.appendChild(why)
@@ -287,15 +298,22 @@ export function initAccountOverlay() {
         section.appendChild(inner)
     }
 
-    // One trigger per page: a fixed person icon, or in the top row if there is a slot.
+    // One trigger per page: in the top row, or a fixed person icon without one.
     const trigger = document.createElement('button')
     trigger.type = 'button'
     trigger.className = 'acct-icon-btn'
     trigger.setAttribute('aria-label', t('study_ui.open_sign_in'))
     trigger.innerHTML = PERSON_SVG
     trigger.addEventListener('click', openOverlay)
-    if (slot) trigger.classList.add('acct-inline')
-    ;(slot || document.body).appendChild(trigger)
+    const place = () => {
+        // A gated page can hide its row until access is granted; float until then.
+        const slot = slots.length > 1 ? slots.find(el => el.getClientRects().length) : slots[0]
+        const parent = slot || document.body
+        if (trigger.parentElement === parent) return
+        trigger.classList.toggle('acct-inline', !!slot)
+        parent.appendChild(trigger)
+        renderLabel()
+    }
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && section.classList.contains('open')) closeOverlay()
@@ -306,29 +324,36 @@ export function initAccountOverlay() {
     // same on plain, user-gated, and leader-gated pages.
     const statusText = document.getElementById('auth-status-text')
     let lastUser = null
+    const renderLabel = () => {
+        const inline = trigger.classList.contains('acct-inline')
+        const initial = inline && lastUser ? initialOf(lastUser) : ''
+        if (initial) {
+            const mark = document.createElement('span')
+            mark.className = 'acct-initial'
+            mark.textContent = initial
+            trigger.replaceChildren(mark)
+        } else if (inline && !lastUser) trigger.textContent = t('conversation_box.auth_sign_in_btn')
+        else trigger.innerHTML = PERSON_SVG
+    }
+    place()
+    if (slots.length > 1) {
+        const watch = new ResizeObserver(place)
+        slots.forEach(el => watch.observe(el.parentElement))
+    }
     const applyState = (session) => {
         const user = session?.user ?? null
         lastUser = user
         window._supabaseUser = user
         trigger.classList.toggle('signed-in', !!user)
         trigger.setAttribute('aria-label', t(user ? 'study_ui.open_account' : 'study_ui.open_sign_in'))
-        if (slot) {
-            const initial = user ? initialOf(user) : ''
-            if (initial) {
-                const mark = document.createElement('span')
-                mark.className = 'acct-initial'
-                mark.textContent = initial
-                trigger.replaceChildren(mark)
-            } else if (user) trigger.innerHTML = PERSON_SVG
-            else trigger.textContent = t('conversation_box.auth_sign_in_btn')
-            // Story progress stays on the device, so this names only what does sync.
-            const why = section.querySelector('.acct-overlay-why')
-            if (why) {
-                why.hidden = getLang() !== 'en'
-                why.textContent = 'Keep your conversations and daily readings on every device.'
-            }
-            trigger.dataset.ready = ''
+        // Story progress stays on the device, so this names only what does sync.
+        const why = section.querySelector('.acct-overlay-why')
+        if (why) {
+            why.hidden = getLang() !== 'en'
+            why.textContent = 'Keep your conversations and daily readings on every device.'
         }
+        trigger.dataset.ready = ''
+        renderLabel()
         // Form-vs-status is driven by this class + !important CSS above.
         section.classList.toggle('acct-authed', !!user)
         if (statusText) statusText.textContent = user

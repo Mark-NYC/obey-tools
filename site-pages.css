@@ -166,7 +166,8 @@ body.page-3-circles { padding: 0; }
 /* ── 4-1-1 ── */
 body.page-411 { padding-top: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; }
 .page-411 .menu-navigation { justify-content: space-between; gap: 12px; }
-.page-411 .present-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; font-family: inherit; font-size: 14px; letter-spacing: 0; text-transform: none; }
+.page-411 .menu-navigation > .menu-account { margin-inline-start: 0; }
+.page-411 .present-btn { margin-inline-start: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; font-family: inherit; font-size: 14px; letter-spacing: 0; text-transform: none; }
 .page-411 .present-btn:hover { background: #bfe6d3; color: #0f6b40; }
 .page-411 .page-header { width: min(100%, 430px); max-width: none; margin: 0 auto; padding: 8px 19px 14px; }
 .page-411 .page-title .ttl-paren { color: #67676f; -webkit-text-stroke: 0; }
@@ -186,7 +187,7 @@ body.page-411:not(.presenting) .panel-inner + .panel-inner { margin-top: 7px; }
 
 /* ── Conversation Box: look only, nothing moves ── */
 body.page-convo { --cb-bg: #f2f2f7; }
-.page-convo .cb-top { padding-inline-start: 18px; min-height: 66px; padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: 10px; }
+.page-convo .cb-top { --menu-accent: #08744c; padding-inline-start: 18px; min-height: 66px; padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: 10px; }
 .page-convo .cb-home { min-height: 44px; padding: 0; border-radius: 10px; background: none; color: #08744c; font-size: 14px; font-weight: 600; }
 .page-convo .cb-home svg.ic { width: 20px; height: 20px; }
 .page-convo .cb-head { padding: 8px 19px 4px; }
@@ -288,5 +289,4 @@ body.page-progress { background: var(--bg); color: var(--ink); }
 /* No account icon on these pages, so no room is kept for it. */
 :is(.page-church,.page-3-circles,.page-invite) .menu-navigation { padding-inline: 18px; }
 /* The account icon stays top right in every language. */
-[dir="rtl"] .page-convo .cb-top { padding-inline: 72px 18px; }
 .page-church #landing-circle .icon-cell :is(img) { width: 76%; height: 76%; }
