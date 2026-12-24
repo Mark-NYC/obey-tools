@@ -1,0 +1,121 @@
+/* Follow Daily: home screen and the one-screen-at-a-time flow.
+   Colours come from the page's own dark and light tokens. */
+body:not(.sos-flow) :is(.flow-only,#reading-panel,#insight-panel,#sos-panel,#done-panel){display:none}
+body.sos-flow :is(.top,.days,.fast21,.day-head,#following-together,.page-foot){display:none}
+body.sos-flow #reading-panel:not(body[data-step=read] *),
+body.sos-flow #insight-panel:not(body[data-step=insight] *),
+body.sos-flow #done-panel:not(body[data-step=done] *),
+body[data-step=read] #sos-panel,body[data-step=insight] #sos-panel,body[data-step=done] #sos-panel,
+body[data-step=done] .flow-foot{display:none}
+body[data-step] .field[data-part]{display:none}
+body[data-step=say] .field[data-part=say],body[data-step=obey] .field[data-part=obey],body[data-step=share] .field[data-part=share]{display:block}
+body:not([data-step=read]) #flow-text{visibility:hidden}
+/* Each step is its own screen, so sections need no dividers. */
+.step,.step+.step{border-top:0;margin-top:0;padding:8px 0 28px}
+#following-together{padding-top:28px}
+
+/* ── Home ── */
+.days{--day-card-width:46px;gap:4px;padding:4px var(--gutter) 10px}
+.day{height:66px;padding:0;background:none!important}
+.day b{display:grid;place-items:center;width:38px;height:38px;margin:0 auto;border-radius:50%;background:var(--soft);font-size:15px}
+.day small{margin-top:5px}
+.day .tick,.day.is-today::after{display:none}
+.day.done b,.day.done.future b{background:var(--btn);color:var(--on-btn)}
+.days .day[aria-current=step]{background:none}
+.days .day[aria-current=step] b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--green);color:var(--ink)}
+.days .day.done[aria-current=step] b{color:var(--on-btn)}
+.days .day[aria-current=step] small{color:var(--ink);font-weight:700}
+.day-head{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-top:6px}
+.day-head>*{margin:0}
+.hero-day{padding:20px;border-radius:26px;background:var(--btn);color:var(--on-btn)}
+.hero-meta{margin:0 0 24px;font-weight:650;font-size:15px}
+.hero-day .today-tag{color:inherit}
+.hero-day .daytitle{margin:0 0 6px;color:inherit;text-transform:none;font-size:clamp(20px,5.6vw,26px);overflow-wrap:anywhere}
+.hero-day .passage-ref{color:inherit}
+.hero-start{width:100%;min-height:54px;margin-top:22px;border:0;border-radius:999px;background:var(--on-btn);color:var(--btn);font-size:17px;font-weight:700}
+.hero-start:focus-visible{outline-color:var(--ink)}
+.day-head>.linkish{justify-self:start;min-height:44px}
+.day-head>.friends-line{justify-self:start;min-height:44px}
+#previous{margin:0;padding:16px 18px;border-left:0;border-radius:22px;background:var(--card)}
+.prev-label .ui-icon{display:none}
+.prev-label{display:block}
+.outline-row button{min-height:44px;border:0;background:var(--soft-2);font-size:15px}
+.outline-row [aria-pressed=true]{background:var(--btn);color:var(--on-btn)}
+.home-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 18px;border:0;border-radius:22px;background:var(--card);color:var(--ink);text-align:start}
+.home-row>span{flex:1;font-weight:650}
+.home-row small{display:block;font-weight:500;font-size:14px;color:var(--muted)}
+.home-row .ui-icon{color:var(--muted)}
+#progress{margin:0;text-align:start;font-size:14px}
+.day-head .rs-banner{flex-wrap:nowrap;margin:0;max-width:none;padding:10px 18px;border:0;border-radius:22px;background:var(--card);color:var(--ink)}
+.day-head .rs-banner b{font:650 16px/1.35 var(--sans);letter-spacing:0;text-transform:none;color:var(--ink)}
+.day-head .rs-banner p{color:var(--muted)}
+.day-head .rs-banner a{min-height:44px;padding:0 4px;background:none;color:var(--green-ink);font-size:14px;font-weight:700;letter-spacing:0;text-transform:none}
+.page-foot{margin-top:28px}
+
+/* ── All readings ── */
+.reading-list{display:grid}
+.reading-item{display:flex;align-items:center;gap:12px;min-height:58px;padding:9px 10px;border:0;border-radius:14px;background:none;text-align:start;font-size:15px;font-weight:600;color:var(--ink)}
+.reading-item>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.reading-item small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+.reading-item:hover{background:var(--soft)}
+.reading-item[aria-current]{background:var(--soft-2)}
+.dialog-card:has(.reading-list){padding-bottom:0}
+.dialog-card:has(.reading-list) .dialog-actions{position:sticky;bottom:0;margin:0 -24px;padding:12px 24px;background:var(--card)}
+.reading-tick{color:var(--green)}
+
+/* ── Flow ── */
+.flow-bar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:8px;max-width:var(--col);margin:0 auto;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:var(--bg)}
+#flow-text{font-weight:700;font-size:17px}
+.flow-segments{flex:1;display:flex;gap:5px}
+.flow-segments i{flex:1;height:4px;border-radius:4px;background:var(--soft-2)}
+.flow-segments i.on{background:var(--green)}
+.sos-flow .shell{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+.flow-foot{position:fixed;inset:auto 0 0;z-index:7;background:var(--bg);border-top:1px solid var(--line)}
+.flow-foot>div{display:flex;align-items:center;gap:10px;max-width:var(--col);margin:0 auto;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.flow-foot .round{border-radius:50%;background:var(--soft)}
+#flow-name{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:600;color:var(--muted)}
+.flow-next{min-width:104px;min-height:52px;padding:0 24px;border:0;border-radius:999px;background:var(--btn);color:var(--on-btn);font-size:17px;font-weight:700}
+.flow-next:hover{background:var(--btn-hover)}
+.flow-next:disabled{opacity:.6;cursor:wait}
+.flow-kicker,.field label b.flow-kicker{display:block;margin:6px 0 4px;font:700 16px/1.4 var(--sans);letter-spacing:0;text-transform:none;color:var(--green-ink)}
+.flow-title,.field label span.flow-title{display:block;margin:0 0 10px;font:750 clamp(24px,7vw,30px)/1.2 var(--sans);letter-spacing:-.5px;color:var(--ink);overflow-wrap:anywhere}
+.flow-hint{margin:10px 2px;font-size:14px;color:var(--muted)}
+.scripture-copy{font-size:var(--scripture-size,19px)}
+.scripture-verse{cursor:pointer;border-radius:4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.scripture-verse.picked{background:color-mix(in srgb,var(--btn) 32%,transparent)}
+.scripture-verse:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.field{margin:0}
+.field .discovery{margin:0 0 14px;font-style:normal;color:var(--ink-2)}
+.sos-flow :is(textarea,input):focus-visible{outline:2px solid var(--green);outline-offset:0}
+.picked-verse{margin:0 0 14px;padding:14px 16px;border-radius:18px;background:var(--card);font:17px/1.6 var(--serif);color:var(--scripture)}
+.picked-verse small{font:13px var(--sans);color:var(--muted)}
+.field textarea,.field input{border-radius:20px;padding:16px 18px;font-size:18px;background:var(--card);border-color:var(--line)}
+.field textarea{min-height:130px;resize:none}
+#share-circle label{display:block;margin:16px 2px 8px;font-size:15px;font-weight:650}
+#share-person{margin-top:14px}
+p.private{display:flex;margin:12px 2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{max-width:100%;min-height:44px;padding:8px 16px;border:0;border-radius:999px;background:var(--soft);font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.chips [aria-pressed=true]{background:var(--btn);color:var(--on-btn)}
+.share-error{margin:12px 2px 0;color:var(--error);font-size:15px}
+.save-state{margin-top:12px}
+body[data-step=share] #save-state{display:none!important}
+
+/* ── Done ── */
+#done-panel .status{margin:0;text-align:center}
+#done-panel .celebrate{flex-direction:column;align-items:center;gap:12px;margin:0;padding:8px 0 4px;background:none;text-align:center}
+#done-panel .celebrate>div{width:100%}
+#done-panel .celebrate svg.done-mark{width:84px;height:84px}
+#done-panel .celebrate strong{font-size:28px;letter-spacing:-.5px}
+#done-panel .celebrate-links{justify-content:center}
+.done-shared{margin:10px 0 0;text-align:center;font-weight:650;color:var(--green-ink)}
+.done-box{margin-top:12px;padding:16px 18px;border-radius:22px;background:var(--card);overflow-wrap:anywhere}
+.done-box small{display:block;margin-bottom:2px;font-size:14px;color:var(--muted)}
+#done-panel .primary{border-radius:999px;font-size:17px;letter-spacing:0;text-transform:none}
+#done-panel .textbtn{display:flex;justify-content:center;width:100%;min-height:48px;font-size:16px}
+#send-status{text-align:center}
+@media(prefers-reduced-motion:no-preference){
+ .sos-flow .step{animation:flow-in .2s ease-out}
+ @keyframes flow-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+ [dir=rtl] .sos-flow .step{animation:none}
+}
