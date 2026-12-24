@@ -41,6 +41,7 @@ The iOS app is the person's own phone, so it **keeps** device data on sign-out a
 | `user-name` | The person's own display name, set without an account |
 | `obeytools_lang`, `onboarding-*`, `*-hint-seen`, `loc-permission-seen`, install-banner flag, `obeyapp_reminder`, `vp_*` | Preferences |
 | `command-*-progress(-steps)`, `hope-*-progress(-steps)`, `john-*-progress` | Study progress, no names |
+| `obeytools:story-progress:synced:v1` | Which lesson steps were last synced, plus a one-way fingerprint of the account. No names, no account id |
 | `obeytools:daily-sos:bucket:v1:guest`, `obeytools:daily-sos:milestones:v1`, `…:preferences:v1`, `…:v1` | Guest readings, counts, preferences |
 | `obey-proverbs-v1:*` | Proverbs notes. These are **device only and never sent to an account**, so removing them would destroy them. See "Known limits". |
 
@@ -57,6 +58,6 @@ The website uses no IndexedDB, no sessionStorage data and no cookies for data.
 
 ## Known limits
 
-- **Study progress is kept and is not separated per account.** If a second person signs in on the same browser, the first person's checked steps merge into their account (union merge). No names are involved.
+- **Commands of Christ progress is kept and is not separated per account.** If a second person signs in on the same browser, the first person's checked steps merge into their account (union merge). No names are involved. Stories of Hope and Signs of John don't have this limit: `story-progress.js` knows whose progress was last synced, so the second person sees their own.
 - **Proverbs notes are not separated per account and are kept on sign-out.** Moving them into account-owned storage needs a design decision. It is listed in the Phase 1 report.
 - **A second open tab can re-save data after sign-out.** If another tab of Conversation Box stays open and the person edits there after signing out elsewhere, that tab can write its in-memory copy back.

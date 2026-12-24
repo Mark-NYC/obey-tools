@@ -30,6 +30,7 @@ const KEPT = {
     'obeytools:daily-sos:preferences:v1': 'menu preference',
     'obeytools:sos-countdown-seen:v1': 'date the pre-fast countdown was last shown, a UI flag',
     'obeytools:sos-text-size:v1': 'Scripture text size, a display preference',
+    'obeytools:story-progress:synced:v1': 'which lesson steps were last synced, plus a one-way fingerprint of the account; no names or account id',
     'obeytools:theme:v1': 'light or dark page theme, a display preference',
     'obeytools:fast21:level:v1': '21 Days page: which way to join was picked, a UI preference set without an account',
     'obeytools:daily-sos:v1': 'legacy pre-v2 guest copy, read once for migration',

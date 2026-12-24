@@ -4,6 +4,10 @@
         const storageKey = document.body.dataset.storyProgressKey;
         let completedCards = [], stepProgress = {};
 
+        // Signed in, progress also follows the account (story-progress.js).
+        const accountSync = import('/story-progress.js').catch(function() { return null; });
+        function syncToAccount() { accountSync.then(function(m) { if (m) m.changed(); }); }
+
         function initializeProgress() {
             try {
                 const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -15,6 +19,7 @@
         function saveProgress() {
             localStorage.setItem(storageKey, JSON.stringify(completedCards));
             localStorage.setItem(storageKey + '-steps', JSON.stringify(stepProgress));
+            syncToAccount();
             updateProgress();
         }
 
@@ -69,6 +74,7 @@
                 stepProgress = {};
                 localStorage.removeItem(storageKey);
                 localStorage.removeItem(storageKey + '-steps');
+                syncToAccount();
                 document.querySelectorAll('.card').forEach(function(c) { c.classList.remove('completed'); });
                 document.querySelectorAll('.step-dot').forEach(function(d) { d.classList.remove('completed'); });
                 updateProgress();
@@ -400,6 +406,13 @@
         setOpenStep(null);
         new MutationObserver(syncAccordion).observe(content, { subtree: true, attributes: true, attributeFilter: ['class'] });
     }
+    // Progress arrived from the account: show it, without a "complete" message.
+    window.addEventListener('story:progress-synced', () => {
+        initializeProgress();
+        document.querySelectorAll('.content .card').forEach(node => node.classList.toggle('completed', completedCards.includes(node.dataset.card)));
+        document.querySelectorAll('.content .step-dot').forEach(dot => dot.classList.toggle('completed', !!stepProgress[dot.closest('.card').dataset.card]?.includes(dot.dataset.step)));
+        syncAccordion();
+    });
     const originalResetAll = window.resetAll;
     window.resetAll = function () {
         if (originalResetAll() !== true) return;
