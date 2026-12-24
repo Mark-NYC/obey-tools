@@ -288,12 +288,14 @@
     <script type="module" src="/i18n.js"></script>
     <script src="/pwa.js" defer></script>
     <link rel="stylesheet" href="/buttons.css">
+    <link rel="stylesheet" href="/study-menu.css">
+    <link rel="stylesheet" href="/site-pages.css">
 </head>
-<body>
+<body class="study-menu page-leader">
 
-    <div style="text-align:center; padding:20px 0 8px;">
-        <a href="/" data-i18n="nav.home" style="display:inline-block; background:#000; color:#fff; font-family:-apple-system,BlinkMacSystemFont,sans-serif; font-weight:700; font-size:17px; padding:12px 28px; border-radius:50px; text-decoration:none;">Home</a>
-    </div>
+    <nav class="menu-navigation" aria-label="Navigation">
+    <a class="menu-home" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg><span data-i18n="nav.home">Home</span></a>
+</nav>
 
     <div id="access-denied" class="access-denied">
         <div class="access-denied-msg" data-i18n="access.restricted">Access restricted.</div>
@@ -326,9 +328,8 @@
         </div>
 
         <div class="page-header">
-            <div class="page-title" data-i18n="leader_tools.title">Leader Tools</div>
+            <h1 class="page-title" data-i18n="leader_tools.title">Leader Tools</h1>
             <div class="page-subtitle" data-i18n="leader_tools.subtitle">Resources for discipleship leaders.</div>
-            <div class="accent-bar"></div>
         </div>
 
         <div class="menu-list">

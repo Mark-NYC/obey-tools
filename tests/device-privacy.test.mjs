@@ -29,6 +29,7 @@ const KEPT = {
     'obeytools:sos-email:requested:v1': 'UI flag: daily-email signup already offered', 'obeytools:sos-email:nudge-dismissed:v1': 'UI flag: date the email prompt was dismissed', 'obeytools:rs-home-bar:v1': 'UI flag: home Rise & Shine bar dismissed',
     'obeytools:daily-sos:preferences:v1': 'menu preference',
     'obeytools:sos-countdown-seen:v1': 'date the pre-fast countdown was last shown, a UI flag',
+    'obeytools:sos-text-size:v1': 'Scripture text size, a display preference',
     'obeytools:theme:v1': 'light or dark page theme, a display preference',
     'obeytools:fast21:level:v1': '21 Days page: which way to join was picked, a UI preference set without an account',
     'obeytools:daily-sos:v1': 'legacy pre-v2 guest copy, read once for migration',
@@ -39,7 +40,7 @@ const KEPT = {
 }
 const KEPT_PATTERNS = [
     [/-accordion-hint-seen$/, 'UI flag'],
-    [/^john-[a-z-]+-progress$/, 'study progress, no names'],
+    [/^john-[a-z-]+-progress(-steps)?$/, 'study progress, no names'],
     [/^(command|hope)-[a-z-]+-progress(-steps)?$/, 'study progress, no names'],
     [/^obey-proverbs-v1:/, 'Proverbs reading notes: device only, never sent to an account, so removing them would lose them (documented risk)'],
 ]
@@ -62,7 +63,8 @@ function usedKeys() {
         // Literal keys: localStorage.getItem('x') / setItem("x", …) / removeItem(`x`)
         for (const m of src.matchAll(/localStorage\.(?:getItem|setItem|removeItem)\(\s*(['"`])([^'"`$]+)\1/g)) add(m[2], f)
         // Keys held in constants: FOO_KEY = 'x', KEY='x', stateKey='x', storageKey = 'x'
-        for (const m of src.matchAll(/\b((?:[A-Z_]*KEY|[a-z]*[kK]ey|LS_[A-Z_]+|BUCKET_PREFIX))\s*=\s*(['"])([^'"]+)\2/g))
+        // (data-story-key is a lesson's translation name and is never stored; data-story-progress-key is still checked.)
+        for (const m of src.matchAll(/(?<!\bdata-story-)\b((?:[A-Z_]*KEY|[a-z]*[kK]ey|LS_[A-Z_]+|BUCKET_PREFIX))\s*=\s*(['"])([^'"]+)\2/g))
             if (!/ANON_KEY|API_KEY/.test(m[1])) add(m[3], f)
     }
     return keys

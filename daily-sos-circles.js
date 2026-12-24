@@ -399,15 +399,23 @@ function openShareForm(){
 function resetShareForm(){
  $('following-body').value='';setPrefilled(false);selectDefaultTarget();
 }
-// Just finished today's SOS: bring the Circle share forward, ready to send.
-const prompted=new Set();
-function promptShareAfterFinish(e){
- if(!e?.detail?.fresh||!user||!circles.length||prompted.has(day()))return;
- prompted.add(day());
- openShareForm();
- const smooth=matchMedia('(prefers-reduced-motion: no-preference)').matches;
- setTimeout(()=>root.scrollIntoView({behavior:smooth?'smooth':'auto',block:'start'}),900);
-}
+// The day's Share step (daily-sos-flow.js). It offers your Circle first and
+// shows the exact note; only that note is ever posted.
+window.sosCircleShare={
+ list:()=>user?circles.map(c=>({id:c.circle_id,name:c.circle_name})):[],
+ defaultId:()=>user&&circles.length?(defaultTarget()||circles[0].circle_id):null,
+ async hasShared(circleId,readingDay){
+  const {data,error}=await supabase.from('follow_circle_posts').select('id')
+   .eq('circle_id',circleId).eq('author_id',user.id).eq('reading_day',readingDay).is('parent_id',null).limit(1);
+  if(error)throw error;
+  return !!data?.length;
+ },
+ async post(circleId,readingDay,body){
+  const {error}=await supabase.from('follow_circle_posts').insert([{circle_id:circleId,author_id:user.id,body,reading_day:readingDay}]);
+  if(error)throw error;
+  fetchPosts(true);
+ }
+};
 let circlesLoaded=false;
 function applyPrimarySchedule(){
  // Sync can finish before your Circles load; wait for them so the jump isn't lost.
@@ -432,7 +440,7 @@ async function reloadAccount(){
    if(isDailyView())viewing=null;
    if(!initialScheduleApplied)applyPrimarySchedule();else applyView(false);
   }
-  setContext();updateTargetOptions();updateFriends();await fetchPosts(true);
+  setContext();updateTargetOptions();window.dispatchEvent(new Event('sos:circles-ready'));updateFriends();await fetchPosts(true);
  }catch(e){
   message('Circle activity could not load. Daily SOS is still available. '+e.message,true);
  }
@@ -485,7 +493,7 @@ if(root){
   $('following-filter').value='';updateShareEmphasis();fetchPosts(true);updateFriends();
  });
  window.addEventListener('sos:progress-saved',updateShareEmphasis);
- window.addEventListener('sos:day-completed',e=>{updateShareEmphasis();promptShareAfterFinish(e)});
+ window.addEventListener('sos:day-completed',updateShareEmphasis);
  window.addEventListener('sos:sync-applied',()=>{
   // Sync may restore a personal cursor; the shared primary schedule wins only
   // when loading the daily view, never when someone manually explores history.

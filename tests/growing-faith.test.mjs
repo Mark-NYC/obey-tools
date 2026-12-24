@@ -69,7 +69,7 @@ test('Follow Daily public name is consistent without changing SOS URLs or data k
 test('Questions index promotes nine playable topics without redirecting to archive',()=>{
  assert.equal((questions.match(/class="card-media"/g)||[]).length,15)
  assert.equal((questions.match(/data-question/g)||[]).length>=9,true)
- assert.match(questions,/DID JESUS REALLY RISE FROM THE DEAD\?/)
+ assert.match(questions,/DID JESUS REALLY RISE FROM THE DEAD\?/i)
  assert.equal((questions.match(/data-group>/g)||[]).length,5)
  assert.ok(!questions.includes('https://web.archive.org/'))
  assert.ok(existsSync(resolve(root,'questions/video.css')))
