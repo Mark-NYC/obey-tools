@@ -346,11 +346,11 @@ export function initAccountOverlay() {
         window._supabaseUser = user
         trigger.classList.toggle('signed-in', !!user)
         trigger.setAttribute('aria-label', t(user ? 'study_ui.open_account' : 'study_ui.open_sign_in'))
-        // Story progress stays on the device, so this names only what does sync.
+        // Names only what does sync.
         const why = section.querySelector('.acct-overlay-why')
         if (why) {
             why.hidden = getLang() !== 'en'
-            why.textContent = 'Keep your conversations and daily readings on every device.'
+            why.textContent = 'Keep your progress, conversations and daily readings on every device.'
         }
         trigger.dataset.ready = ''
         renderLabel()
