@@ -39,7 +39,7 @@ const KEPT = {
 }
 const KEPT_PATTERNS = [
     [/-accordion-hint-seen$/, 'UI flag'],
-    [/^john-[a-z-]+-progress$/, 'study progress, no names'],
+    [/^john-[a-z-]+-progress(-steps)?$/, 'study progress, no names'],
     [/^(command|hope)-[a-z-]+-progress(-steps)?$/, 'study progress, no names'],
     [/^obey-proverbs-v1:/, 'Proverbs reading notes: device only, never sent to an account, so removing them would lose them (documented risk)'],
 ]

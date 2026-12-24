@@ -32,89 +32,25 @@
         window.authLogIn = authLogIn;
         window.authLogOut = authLogOut;
         window.authForgotPassword = authForgotPassword;
-        initAuthSection();
+        initAuthSection(function (session) {
+            const accountBtn = document.querySelector('.account-btn');
+            if (!accountBtn) return;
+            const signedIn = !!(session && session.user);
+            accountBtn.classList.toggle('signed-in', signedIn);
+            accountBtn.setAttribute('aria-label', signedIn ? 'Open signed-in account' : 'Open sign in');
+        });
     </script>
     <title data-i18n="site_text.s_757da441b936">Water Into Wine — John 2:1–12</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif; background: #f2f2f7; min-height: 100vh; color: #000; line-height: 1.5; padding-bottom: 100px; }
-        .container { max-width: 430px; margin: 0 auto; background: #ffffff; min-height: 100vh; }
-        .header { padding: 30px 20px 20px; background: #f2f2f7; border-bottom: 0.5px solid #c6c6c8; text-align: center; }
-        .header h1 { font-family: 'Bebas Neue', cursive; font-size: 42px; font-weight: 400; margin-bottom: 8px; letter-spacing: 2px; color: var(--ot-accent-gold); -webkit-text-stroke: 2px #000; }
-        .header .scripture { font-size: 15px; color: #8e8e93; font-weight: 500; }
-.scripture { text-wrap: balance; } /* P3: break between references, not inside one */
-        .progress-bar-container { padding: 16px 20px; background: #fff; border-bottom: 0.5px solid #c6c6c8; }
-        .progress-bar { height: 8px; background: #e5e5ea; border-radius: 4px; overflow: hidden; }
-        .progress-fill { height: 100%; background: var(--ot-accent-gold); width: 0%; transition: width 0.5s ease; }
-        .progress-text { margin-top: 8px; font-size: 13px; color: #8e8e93; text-align: center; font-weight: 500; }
-        .content { padding: 16px; }
-        .section-divider { display: flex; align-items: center; gap: 12px; margin: 24px 0 12px; padding: 0 4px; }
-        .section-divider-line { flex: 1; height: 1px; background: #c6c6c8; }
-        .section-divider-text { font-size: 13px; font-weight: 600; color: #8e8e93; text-transform: uppercase; letter-spacing: 0.5px; }
-        .card { background: #fff; margin-bottom: 12px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); user-select: none; }
-        .card-main { cursor: pointer; transition: all 0.3s ease; }
-        .card-main:active { transform: scale(0.98); }
-        .card.completed .card-main { background: var(--ot-accent-gold); }
-        .card-content { padding: 18px 20px; display: flex; align-items: center; gap: 16px; }
-        .card-icon { width: 48px; height: 48px; border-radius: 10px; background-size: cover; background-position: center; flex-shrink: 0; transition: all 0.3s ease; }
-        .card.completed .card-icon { box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
-        .card-icon.care-icon { background-image: url('assets/images/icons/care-icon.jpg'); }
-        .card-icon.accountability-icon { background-image: url('assets/images/icons/accountability-icon.jpg'); }
-        .card-icon.discover-icon { background-image: url('assets/images/icons/discover-icon.jpg'); }
-        .card-icon.practice-icon { background-image: url('assets/images/icons/practice-icon.jpg'); }
-        .card-icon.pray-icon { background-image: url('assets/images/icons/pray-icon.jpg'); }
-        .card-text { flex: 1; }
-        .card-title { font-size: 17px; font-weight: 700; color: #3a3a3c; margin-bottom: 4px; letter-spacing: -0.2px; transition: color 0.3s ease; }
-        .card.completed .card-main .card-title { color: #fff; }
-        .card-description { font-size: 14px; color: #6e6e73; line-height: 1.4; transition: color 0.3s ease; }
-        .card.completed .card-main .card-description { color: rgba(255,255,255,0.9); }
-        .card-checkbox { width: 28px; height: 28px; border: 2px solid #c6c6c8; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.3s ease; }
-        .card.completed .card-main .card-checkbox { background: #fff; border-color: #fff; }
-        .card-checkbox::after { content: '✓'; color: var(--ot-accent-gold); font-size: 18px; font-weight: 700; opacity: 0; transform: scale(0); transition: all 0.2s ease; }
-        .card.completed .card-main .card-checkbox::after { opacity: 1; transform: scale(1); }
-        .bible-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; background: var(--ot-secondary); border: none; border-radius: var(--ot-radius); cursor: pointer; font-size: 13px; font-weight: 700; color: var(--ot-secondary-ink); transition: background 0.2s ease; white-space: nowrap; flex-shrink: 0; }
-        .card.completed .card-main .bible-btn { background: rgba(255,255,255,0.25); color: #fff; }
-        .bible-btn:active { background: #e5e5ea; }
-        .bible-btn-desktop { display: none; }
-        .bible-btn-mobile-wrap { display: flex; justify-content: center; padding: 0 20px 14px; }
-        .bible-btn-mobile { width: 100%; }
-        @media (min-width: 768px) { .bible-btn-desktop { display: flex; } .bible-btn-mobile-wrap { display: none; } }
-        .bible-btn-icon { font-size: 11px; transition: transform 0.25s ease; }
-        .bible-btn.open .bible-btn-icon { transform: rotate(180deg); }
-        .bible-accordion { max-height: 0; overflow: hidden; transition: max-height 0.4s ease; }
-        .bible-accordion.open { max-height: 2000px; }
-        .bible-text { padding: 0 20px 18px; border-top: 0.5px solid #e5e5ea; }
-        .bible-translation { font-size: 11px; font-weight: 700; color: #8e8e93; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 14px; margin-bottom: 10px; }
-        .bible-verse { font-size: 14px; line-height: 1.65; color: #3a3a3c; margin-bottom: 6px; }
-        .verse-num { font-size: 11px; font-weight: 700; vertical-align: super; margin-right: 2px; opacity: 0.6; }
-        .reset-section { background: #fff; border-top: 0.5px solid #c6c6c8; padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
-        .btn { width: 100%; padding: 14px; border: none; border-radius: var(--ot-radius); font-weight: 700; font-size: 15px; cursor: pointer; background: var(--ot-secondary); color: var(--ot-secondary-ink); transition: all 0.2s ease; }
-        .btn:active { background: #e5e5ea; transform: scale(0.98); }
-        .notification { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.86); color: #fff; padding: 11px 15px; border-radius: 12px; font-size: 15px; font-weight: 650; z-index: 1000; opacity: 0; animation: notificationSlide 3s ease; }
-        @keyframes notificationSlide { 0% { opacity: 0; transform: translateX(-50%) translateY(-20px); } 10% { opacity: 1; transform: translateX(-50%) translateY(0); } 90% { opacity: 1; transform: translateX(-50%) translateY(0); } 100% { opacity: 0; transform: translateX(-50%) translateY(-20px); } }
-        @media (min-width: 768px) { .container { max-width: 768px; border-radius: 12px; margin: 20px auto; box-shadow: 0 4px 20px rgba(0,0,0,0.1); overflow: hidden; } .content { padding: 20px; } .reset-section { position: static; transform: none; width: auto; max-width: none; border-top: 0.5px solid #c6c6c8; border-radius: 0; } }
-        .auth-section { padding: 12px 16px; background: #f2f2f7; border-bottom: 0.5px solid #c6c6c8; visibility: hidden; }
-        .auth-section input { width: 100%; padding: 10px 14px; border: 1px solid #c6c6c8; border-radius: 8px; font-size: 15px; background: #fff; outline: none; margin-bottom: 8px; font-family: inherit; }
-        .auth-section input:focus { border-color: #3a3a3c; }
-        .auth-buttons { display: flex; gap: 8px; }
-        .auth-buttons button { flex: 1; padding: 10px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
-        .auth-btn-primary { background: #3a3a3c; color: #fff; }
-        .auth-btn-secondary { background: #e5e5ea; color: #3a3a3c; }
-        .auth-status { display: flex; align-items: center; justify-content: space-between; }
-        .auth-status-text { font-size: 13px; color: #8e8e93; }
-        .auth-logout-btn { padding: 6px 14px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; background: #e5e5ea; color: #3a3a3c; font-family: inherit; }
-    
-.bible-btn { min-height: 42px; } /* M2: comfortable tap target */
-</style>
     <script type="module" src="/i18n.js"></script>
     <script src="/pwa.js" defer></script>
     <link rel="stylesheet" href="/buttons.css">
+    <link rel="stylesheet" href="/study-navigation.css">
+    <link rel="stylesheet" href="/stories-of-hope-study.css">
 </head>
-<body>
-    <div style="display:flex; gap:10px; justify-content:center; padding:20px 16px 8px;">
-        <a href="/" data-i18n="nav.home" style="display:inline-block; background:#000; color:#fff; font-weight:700; font-size:15px; padding:11px 22px; border-radius:50px; text-decoration:none; white-space:nowrap;">Home</a>
-        <a href="signs-of-john" data-i18n="nav.back_john" style="display:inline-block; background:var(--ot-accent-gold); color:#000; font-weight:700; font-size:15px; padding:11px 22px; border-radius:50px; text-decoration:none; white-space:nowrap;">← Signs of John</a>
-    </div>
+<body class="story-pill-page" data-collection="john" data-story-key="john_water_wine" data-story-progress-key="john-water-to-wine-progress">
+    <nav class="top-nav study-back-only" aria-label="Study navigation">
+        <a class="story-back" href="signs-of-john"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg><span class="story-back-label" data-i18n="signs_of_john.title">Signs of John</span></a>
+    </nav>
     <div class="container">
         <div class="auth-section" id="auth-section">
             <div id="auth-form" style="display:none">
@@ -136,8 +72,8 @@
             <div class="scripture" data-i18n="john_water_wine.scripture">John 2:1–12</div>
         </div>
         <div class="progress-bar-container">
-            <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
-            <div class="progress-text" id="progress-text" data-i18n="site_text.s_364accbfcfdd">0 of 13 completed</div>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+            <div class="progress-text" id="progressText" data-i18n="site_text.s_364accbfcfdd">0 of 13 completed</div>
         </div>
         <div class="content">
             <div class="section-divider"><div class="section-divider-line"></div><div class="section-divider-text" data-i18n="common.look_back">Look Back</div><div class="section-divider-line"></div></div>
@@ -234,15 +170,6 @@
         </div>
         <div class="reset-section"><button class="btn" onclick="resetAll()" data-i18n="common.reset">RESET</button></div>
     </div>
-    <script>
-        let completedCards = JSON.parse(localStorage.getItem('john-water-to-wine-progress')) || [];
-        function saveProgress() { localStorage.setItem('john-water-to-wine-progress', JSON.stringify(completedCards)); updateProgress(); }
-        function toggleCard(card) { const cardId = card.dataset.card; if (card.classList.contains('completed')) { card.classList.remove('completed'); completedCards = completedCards.filter(id => id !== cardId); } else { card.classList.add('completed'); completedCards.push(cardId); } saveProgress(); }
-        function toggleBible(e) { e.stopPropagation(); const accordion = document.getElementById('bible-accordion'); const isOpen = accordion.classList.toggle('open'); document.querySelectorAll('.bible-btn').forEach(btn => btn.classList.toggle('open', isOpen)); }
-        function updateProgress() { const total = document.querySelectorAll('.card').length; const completed = completedCards.length; document.getElementById('progress-fill').style.width = (completed / total * 100) + '%'; document.getElementById('progress-text').textContent = window.t('common.completed_of', { done: completed, total: total }); if (completed === total) showNotification(window.t('common.study_complete')); }
-        function resetAll() { if (confirm(window.t('common.reset_confirm'))) { completedCards = []; localStorage.removeItem('john-water-to-wine-progress'); document.querySelectorAll('.card').forEach(card => card.classList.remove('completed')); updateProgress(); showNotification(window.t('common.progress_reset')); } }
-        function showNotification(message) { const n = document.createElement('div'); n.className = 'notification'; n.textContent = message; document.body.appendChild(n); setTimeout(() => n.remove(), 3000); }
-        window.addEventListener('DOMContentLoaded', () => { completedCards.forEach(cardId => { const card = document.querySelector(`[data-card="${cardId}"]`); if (card) card.classList.add('completed'); }); window.addEventListener('i18n:ready', updateProgress, { once: true }); });
-    </script>
+    <script src="/stories-of-hope-study.js"></script>
 </body>
 </html>

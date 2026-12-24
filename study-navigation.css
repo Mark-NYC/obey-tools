@@ -14,3 +14,6 @@ body .top-nav.study-back-only > a {
 body.story-pill-page:not(.command-pill-page) .top-nav.study-back-only > a { color: #886300; }
 .top-nav.study-back-only > a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 html.oa-has-bar .top-nav.study-back-only { display: none !important; }
+/* The account icon stays top right in every language, so in right-to-left
+   languages the back link starts beside it instead of underneath it. */
+html:not(.oa-has-bar)[dir="rtl"] .story-pill-page .top-nav { padding-right: 70px; }

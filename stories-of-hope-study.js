@@ -1,4 +1,5 @@
-/* Shared Stories of Hope controller with legacy progress compatibility. */
+/* Shared Stories of Hope and Signs of John controller with legacy progress
+   compatibility. Signs of John pages set data-collection="john" on <body>. */
 
         const storageKey = document.body.dataset.storyProgressKey;
         let completedCards = [], stepProgress = {};
@@ -143,7 +144,10 @@
         ['lookup', 'common.look_up', 'Look up'],
         ['lookforward', 'common.look_forward', 'Look forward']
     ];
+    const JOHN = document.body.dataset.collection === 'john';
     const steps = [
+        // Signs of John opens with Care; Stories of Hope does not have that step.
+        ...(JOHN ? [{ section: 'lookback', primary: 'care', ids: ['care'], icon: 'love-icon.webp', title: 'Care', titleKey: 'common.care_title' }] : []),
         { section: 'lookback', primary: 'accountability', ids: ['accountability'], icon: 'repent-icon.webp', title: 'Loving Accountability', titleKey: 'common.accountability_title' },
         { section: 'lookup', primary: 'read-story', ids: ['tell-story', 'read-story', 'retell-story'], icon: 'word-icon.webp', title: 'Hear the Story', titleKey: 'story_study.steps.3.title', bible: true },
         { section: 'lookup', primary: 'discuss-god', ids: ['discuss-god', 'discuss-people', 'discuss-identify', 'discuss-obey'], icon: 'word-icon.webp', title: 'Discover & Obey', titleKey: 'story_study.steps.4.title' },
@@ -180,7 +184,9 @@
     function addPrompts(step, before, after) {
         before.replaceChildren();
         after.replaceChildren();
-        if (step.primary === 'accountability') {
+        if (step.primary === 'care') {
+            addPrompt(before, promptFor('care', '.card-description', 'Share briefly how you are doing. Pray if appropriate.'));
+        } else if (step.primary === 'accountability') {
             const flow = RAW('story_study.steps.2.flow');
             const follow = lang() === 'en' ? 'How did you obey Jesus?' : flow?.[0]?.[1] || 'How did you obey Jesus?';
             // Localized flows may include a link: only retain the question, never the link.
@@ -266,7 +272,7 @@
     }
     function refreshCopy() {
         document.querySelectorAll('.story-back-label').forEach(label => {
-            label.textContent = T('nav.back_stories', 'Stories of Hope').replace(/^[\s←→‹›«»]+/u, '').trim();
+            label.textContent = (JOHN ? T('nav.back_john', 'Signs of John') : T('nav.back_stories', 'Stories of Hope')).replace(/^[\s←→‹›«»]+|[\s←→‹›«»]+$/gu, '').trim();
         });
         if (!accordionRoot) return;
         phases.forEach(([key, translation, fallback]) => {

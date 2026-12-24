@@ -407,13 +407,15 @@
     <script type="module" src="/i18n.js"></script>
     <script src="/pwa.js" defer></script>
     <link rel="stylesheet" href="/buttons.css">
+    <link rel="stylesheet" href="/study-menu.css">
+    <link rel="stylesheet" href="/site-pages.css">
 </head>
-<body>
+<body class="study-menu page-411">
 <!-- Home button (+ desktop Present) -->
-<div id="home-bar" style="width:100%; display:flex; justify-content:center; align-items:center; gap:12px; padding:20px 0 4px;">
-  <a href="/" style="display:inline-block; background:#000; color:#fff; font-family:-apple-system,BlinkMacSystemFont,sans-serif; font-weight:700; font-size:17px; padding:12px 28px; border-radius:50px; text-decoration:none;" data-i18n="nav.home">Home</a>
-  <button id="present-btn" class="present-btn" type="button" aria-label="Start presenter mode" data-i18n-aria-label="site_text.s_c85adf28e4f2"><svg class="present-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg><span data-i18n="four_questions.present">Present</span></button>
-</div>
+<nav class="menu-navigation" id="home-bar" aria-label="Navigation">
+    <a class="menu-home" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg><span data-i18n="nav.home">Home</span></a>
+    <button id="present-btn" class="present-btn" type="button" aria-label="Start presenter mode" data-i18n-aria-label="site_text.s_c85adf28e4f2"><svg class="present-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg><span data-i18n="four_questions.present">Present</span></button>
+</nav>
 <!-- Auth section -->
 <div class="auth-section" id="auth-section">
   <div id="auth-form" style="display:none">
@@ -432,8 +434,8 @@
 </div>
 <!-- Page header -->
 <div class="page-header">
-  <h1 aria-label="4-1-1 (4 Questions)" data-i18n-aria-label="index.four_questions">4-1-1 <span class="ttl-paren" data-i18n="four_questions.title_paren">(4 Questions)</span></h1>
-  <div class="subtitle" data-i18n-html="four_questions.subtitle">Start here with new believers <span class="green">(green lights)</span> or believers who need to be trained in getting started.</div>
+  <h1 class="page-title" aria-label="4-1-1 (4 Questions)" data-i18n-aria-label="index.four_questions">4-1-1 <span class="ttl-paren" data-i18n="four_questions.title_paren">(4 Questions)</span></h1>
+  <div class="page-subtitle" data-i18n-html="four_questions.subtitle">Start here with new believers <span class="green">(green lights)</span> or believers who need to be trained in getting started.</div>
 </div>
 <!-- Tab navigation (sticky) -->
 <div class="tabs-wrap">

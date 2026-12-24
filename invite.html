@@ -188,18 +188,19 @@
     <script type="module" src="/i18n.js"></script>
     <script src="/pwa.js" defer></script>
     <link rel="stylesheet" href="/buttons.css">
+    <link rel="stylesheet" href="/study-menu.css">
+    <link rel="stylesheet" href="/site-pages.css">
 </head>
-<body>
+<body class="study-menu page-invite">
 
-    <div class="top-nav">
-        <a href="/" data-i18n="nav.home">Home</a>
-    </div>
+    <nav class="menu-navigation" aria-label="Navigation">
+    <a class="menu-home" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg><span data-i18n="nav.home">Home</span></a>
+</nav>
 
     <div class="container">
 
         <div class="page-header">
-            <div class="page-title" data-i18n="invite.page_title">Leader Invite</div>
-            <div class="accent-bar"></div>
+            <h1 class="page-title" data-i18n="invite.page_title">Leader Invite</h1>
         </div>
 
         <!-- Checking: shown briefly while getSession() resolves -->

@@ -1228,13 +1228,14 @@
     </style>
     <script src="/pwa.js" defer></script>
     <link rel="stylesheet" href="/buttons.css">
+    <link rel="stylesheet" href="/study-menu.css">
+    <link rel="stylesheet" href="/site-pages.css">
 </head>
-<body>
+<body class="study-menu page-mawl">
 
-    <div style="display:flex; gap:10px; justify-content:center; padding:20px 16px 8px;">
-        <a href="/" data-i18n="nav.home" style="display:inline-block; background:#000; color:#fff; font-family:-apple-system,BlinkMacSystemFont,sans-serif; font-weight:700; font-size:15px; padding:11px 22px; border-radius:50px; text-decoration:none; white-space:nowrap;">Home</a>
-        <a href="leader-tools" data-i18n="nav.back_leader" style="display:inline-block; background:var(--ot-accent); color:#fff; font-family:-apple-system,BlinkMacSystemFont,sans-serif; font-weight:700; font-size:15px; padding:11px 22px; border-radius:50px; text-decoration:none; white-space:nowrap;">← Leader Tools</a>
-    </div>
+    <nav class="menu-navigation" aria-label="Navigation">
+    <a class="menu-home" href="leader-tools"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg><span data-i18n="leader_tools.title">Leader Tools</span></a>
+</nav>
 
     <div id="access-denied" class="access-denied">
         <div class="access-denied-msg" data-i18n="access.restricted">Access restricted.</div>
@@ -1264,6 +1265,10 @@
                 <span class="auth-status-text" id="auth-status-text" data-i18n="auth.not_signed_in">Not signed in</span>
                 <button class="auth-logout-btn" onclick="authLogOut()" data-i18n="auth.log_out">Log Out</button>
             </div>
+        </div>
+
+        <div class="page-header">
+            <h1 class="page-title" data-i18n="mawl.title">MAWL Checklist</h1>
         </div>
 
         <!-- Network header bar (above tabs, always visible) -->
