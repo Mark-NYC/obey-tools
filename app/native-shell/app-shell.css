@@ -32,6 +32,8 @@ html.oa-app #install-banner { display: none !important; }
 /* The bar's account button replaces the site's floating account icon. The icon
    stays in the DOM (hidden) because the bar triggers it to open the overlay. */
 html.oa-has-bar .acct-icon-btn { display: none !important; }
+/* That row held only Home and sign-in, and both live in the bar. */
+html.oa-has-bar .menu-navigation:has(> .menu-account) { display: none !important; }
 /* Study pages pad their header for the notch themselves; the bar already does. */
 html.oa-has-bar .top-nav { padding: 10px 12px 9px !important; }
 /* Duplicate Home pills / wordmark links at the top of pages (see app-shell.js). */

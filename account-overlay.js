@@ -7,7 +7,7 @@
 // — it injects its own CSS, syncs the icon's signed-in dot, and auto-closes the
 // overlay when the user signs in.
 import { supabase } from './supabase.js'
-import { t } from './i18n.js'
+import { t, getLang } from './i18n.js'
 
 const CSS = `
 /* The overlay logo uses Bebas Neue. The study pages otherwise use system fonts
@@ -57,6 +57,46 @@ const CSS = `
     background: #00D084;
     border: 2px solid #3a3a3c;
 }
+
+/* Pages with a [data-account-slot] in their top row get the button there, as
+   part of the page: "Sign in", or the person's initial once signed in. */
+.acct-icon-btn.acct-inline {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    width: auto;
+    min-width: 44px;
+    height: 44px;
+    background: none;
+    box-shadow: none;
+    color: var(--menu-accent, inherit);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.acct-icon-btn.acct-inline:not([data-ready]) { visibility: hidden; }
+.acct-icon-btn.acct-inline:not(.signed-in):hover { text-decoration: underline; text-underline-offset: 4px; }
+.acct-icon-btn.acct-inline.signed-in::after { content: none; }
+.acct-icon-btn.acct-inline:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.acct-initial {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    font-size: 15px;
+    font-weight: 700;
+}
+#auth-section.account-overlay .acct-overlay-why {
+    margin: -8px 0 20px;
+    color: #c7c7cc;
+    font-size: 16px;
+    line-height: 1.45;
+    text-align: center;
+}
+#auth-section.account-overlay.acct-authed .acct-overlay-why { display: none; }
 
 /* Full-screen charcoal overlay. Display-toggled via .open so nothing that sets
    visibility:visible can force it open. */
@@ -181,6 +221,11 @@ const PERSON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.
 
 let mounted = false
 
+const initialOf = (user) => {
+    const name = (user.user_metadata?.full_name || user.user_metadata?.name || user.email || '').trim()
+    return ([...name][0] || '').toLocaleUpperCase()
+}
+
 export function initAccountOverlay() {
     if (mounted) return
     const section = document.getElementById('auth-section')
@@ -210,6 +255,8 @@ export function initAccountOverlay() {
     // display:none until access is granted.
     if (section.parentElement !== document.body) document.body.appendChild(section)
 
+    const slot = document.querySelector('[data-account-slot]')
+
     // Build the overlay structure once: logo + form + status wrapped, plus a close button.
     section.classList.add('account-overlay')
     if (!section.querySelector('.acct-overlay-inner')) {
@@ -228,6 +275,11 @@ export function initAccountOverlay() {
         const inner = document.createElement('div')
         inner.className = 'acct-overlay-inner'
         inner.appendChild(logo)
+        if (slot) {
+            const why = document.createElement('p')
+            why.className = 'acct-overlay-why'
+            inner.appendChild(why)
+        }
         inner.appendChild(form)
         inner.appendChild(status)
 
@@ -235,14 +287,15 @@ export function initAccountOverlay() {
         section.appendChild(inner)
     }
 
-    // One fixed person-icon trigger for the whole site.
+    // One trigger per page: a fixed person icon, or in the top row if there is a slot.
     const trigger = document.createElement('button')
     trigger.type = 'button'
     trigger.className = 'acct-icon-btn'
     trigger.setAttribute('aria-label', t('study_ui.open_sign_in'))
     trigger.innerHTML = PERSON_SVG
     trigger.addEventListener('click', openOverlay)
-    document.body.appendChild(trigger)
+    if (slot) trigger.classList.add('acct-inline')
+    ;(slot || document.body).appendChild(trigger)
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && section.classList.contains('open')) closeOverlay()
@@ -259,6 +312,23 @@ export function initAccountOverlay() {
         window._supabaseUser = user
         trigger.classList.toggle('signed-in', !!user)
         trigger.setAttribute('aria-label', t(user ? 'study_ui.open_account' : 'study_ui.open_sign_in'))
+        if (slot) {
+            const initial = user ? initialOf(user) : ''
+            if (initial) {
+                const mark = document.createElement('span')
+                mark.className = 'acct-initial'
+                mark.textContent = initial
+                trigger.replaceChildren(mark)
+            } else if (user) trigger.innerHTML = PERSON_SVG
+            else trigger.textContent = t('conversation_box.auth_sign_in_btn')
+            // Story progress stays on the device, so this names only what does sync.
+            const why = section.querySelector('.acct-overlay-why')
+            if (why) {
+                why.hidden = getLang() !== 'en'
+                why.textContent = 'Keep your conversations and daily readings on every device.'
+            }
+            trigger.dataset.ready = ''
+        }
         // Form-vs-status is driven by this class + !important CSS above.
         section.classList.toggle('acct-authed', !!user)
         if (statusText) statusText.textContent = user
@@ -266,7 +336,7 @@ export function initAccountOverlay() {
             : t('auth.not_signed_in')
         if (user && section.classList.contains('open')) closeOverlay()
     }
-    supabase.auth.getSession().then(({ data: { session } }) => applyState(session))
+    supabase.auth.getSession().then(({ data: { session } }) => applyState(session), () => applyState(null))
     supabase.auth.onAuthStateChange((_event, session) => applyState(session))
     // Re-apply once translations load (status text is set imperatively).
     window.addEventListener('i18n:ready', () => applyState({ user: lastUser }))

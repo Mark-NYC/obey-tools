@@ -39,6 +39,9 @@ body.study-menu-hope {
     font-weight: 600;
 }
 .study-menu .menu-home svg { width: 20px; height: 20px; flex: 0 0 20px; }
+/* Pages whose sign-in button sits in this row, lined up with the cards. */
+.study-menu .menu-navigation:has(.menu-account) { justify-content: space-between; padding-inline: 18px; }
+.study-menu .menu-account { display: flex; min-height: 44px; }
 .study-menu .page-header {
     padding: 8px 3px 20px;
     background: transparent;
