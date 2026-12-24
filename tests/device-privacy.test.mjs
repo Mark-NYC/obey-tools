@@ -63,7 +63,8 @@ function usedKeys() {
         // Literal keys: localStorage.getItem('x') / setItem("x", …) / removeItem(`x`)
         for (const m of src.matchAll(/localStorage\.(?:getItem|setItem|removeItem)\(\s*(['"`])([^'"`$]+)\1/g)) add(m[2], f)
         // Keys held in constants: FOO_KEY = 'x', KEY='x', stateKey='x', storageKey = 'x'
-        for (const m of src.matchAll(/\b((?:[A-Z_]*KEY|[a-z]*[kK]ey|LS_[A-Z_]+|BUCKET_PREFIX))\s*=\s*(['"])([^'"]+)\2/g))
+        // (data-story-key is a lesson's translation name and is never stored; data-story-progress-key is still checked.)
+        for (const m of src.matchAll(/(?<!\bdata-story-)\b((?:[A-Z_]*KEY|[a-z]*[kK]ey|LS_[A-Z_]+|BUCKET_PREFIX))\s*=\s*(['"])([^'"]+)\2/g))
             if (!/ANON_KEY|API_KEY/.test(m[1])) add(m[3], f)
     }
     return keys
