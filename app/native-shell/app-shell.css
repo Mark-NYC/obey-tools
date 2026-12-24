@@ -110,7 +110,7 @@ body.presenting #oa-bar { display: none; }
 html.oa-has-bar:has(body.presenting) { padding-top: 0; }
 /* The day's reading steps have their own close button and progress. */
 body.sos-flow #oa-bar { display: none; }
-html.oa-has-bar:has(body.sos-flow) { padding-top: var(--oa-sat); }
+html.oa-has-bar:has(body.sos-flow) { padding-top: 0; } /* the step bar clears the notch itself */
 /* Progress map: its floating toolbar sits under the app bar; the map stays full-bleed. */
 @media (max-width: 767px) {
   html.oa-has-bar #mobile-topbar { top: var(--oa-top) !important; padding-top: 8px !important; }

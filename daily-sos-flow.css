@@ -15,6 +15,8 @@ body:not([data-step=read]) #flow-text{visibility:hidden}
 #following-together{padding-top:28px}
 
 /* ── Home ── */
+/* Named columns: the app hides the Home link, and the title must stay centred. */
+.top>*{grid-row:1}.top>.wordmark{grid-column:2}.top>.top-r{grid-column:3}
 .days{--day-card-width:46px;gap:4px;padding:4px var(--gutter) 10px}
 .day{height:66px;padding:0;background:none!important}
 .day b{display:grid;place-items:center;width:38px;height:38px;margin:0 auto;border-radius:50%;background:var(--soft);font-size:15px}
