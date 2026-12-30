@@ -1,4 +1,5 @@
-# Manually triggered App Store distribution build. Upload only; never submits for review.
+# Manually triggered App Store release: upload, prepare, then submit. Each step is
+# its own manual run; nothing is submitted unless "submit" is chosen.
 #
 # Credentials: ONE App Store Connect API key, stored as encrypted GitHub
 # secrets (Settings → Secrets and variables → Actions):
@@ -13,13 +14,23 @@
 # signs, uploads, then revokes the certificate and deletes the profile. No
 # signing key or certificate is ever stored in GitHub or anywhere else.
 #
-# Safety: manual dispatch only. Uploads a selectable App Store build; does not submit or release.
-# Versioning: version from app/package.json ("1.0.0"); build number = this
+# Safety: manual dispatch only. Review release type (manual / automatic) is kept as set in App Store Connect.
+# Versioning: version from app/package.json; build number = this
 # workflow's run number (always increases).
 name: App Store Release Build
 
 on:
   workflow_dispatch:
+    inputs:
+      action:
+        description: "inspect: read-only report. upload: test, sign, upload. prepare: fill in the version page. submit: send to App Review."
+        type: choice
+        options: [upload, inspect, prepare, submit]
+        default: upload
+      build:
+        description: "Build number (prepare and submit only), e.g. 10003"
+        type: string
+        default: ""
 
 concurrency:
   group: obey-appstore-release
@@ -29,7 +40,36 @@ permissions:
   contents: read
 
 jobs:
+  store:
+    name: App Store Connect (${{ inputs.action }})
+    if: inputs.action != 'upload'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Run
+        env:
+          ACTION: ${{ inputs.action }}
+          BUILD: ${{ inputs.build }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          (umask 077; printf '%s\n' "$ASC_KEY_P8" > "$ASC_KEY_PATH")
+          VERSION=$(node -p "require('./app/package.json').version")
+          if [ "$ACTION" != inspect ] && ! [[ "$BUILD" =~ ^[0-9]+$ ]]; then echo "::error::Enter the build number."; exit 1; fi
+          case "$ACTION" in
+            inspect) node app/scripts/asc.mjs inspect tools.obey.app ;;
+            prepare) node app/scripts/asc.mjs prepare tools.obey.app "$VERSION" "$BUILD" app/store ;;
+            submit)  node app/scripts/asc.mjs submit tools.obey.app "$VERSION" "$BUILD" ;;
+          esac
+
   verify:
+    if: inputs.action == 'upload'
     name: Offline + sync tests (gate)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -194,7 +234,7 @@ jobs:
           {
             echo "### Uploaded App Store distribution build"
             echo "OBEY.TOOLS **$APP_VERSION ($APP_BUILD)**, eligible for App Store selection after Apple processing."
-            echo "Apple processes it in ~5–30 minutes; then select it under Distribution → iOS App Version 1.0.0. No review submission is automated."
+            echo "Apple processes it in ~5–30 minutes; then run this workflow again with action prepare and build $APP_BUILD."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Revoke temporary certificate, delete profile and keychain

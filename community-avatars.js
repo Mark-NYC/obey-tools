@@ -32,6 +32,16 @@ export function communityAvatar(name, cls, photo, options) {
   const node = document.createElement('span'); node.className = cls;
   return paintAvatar(node,name,photo,options);
 }
+// True only when this project can store profile photos. Links to My profile stay
+// hidden until then, so nobody is sent to a page that cannot save anything.
+let readyPromise;
+export function communityProfilesReady(client) {
+  if(!readyPromise) readyPromise=(async()=>{
+    try { const {error}=await client.from('community_avatars').select('user_id').limit(1); if(!error)return true; } catch {}
+    readyPromise=null; return false;
+  })();
+  return readyPromise;
+}
 export async function loadAvatarMap(client, ids) {
   const keys = [...new Set(ids.filter(Boolean))], found = new Map();
   // Photo lookup is optional. Existing Circle feeds work if an older database,

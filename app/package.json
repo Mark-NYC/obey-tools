@@ -1,7 +1,7 @@
 {
   "name": "obey-tools-ios",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Capacitor iOS shell for OBEY.TOOLS. The website at the repo root stays the single source of truth; this folder packages it as an offline-capable iOS app.",
   "type": "module",
   "engines": { "node": ">=22" },

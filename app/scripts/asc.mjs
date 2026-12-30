@@ -16,6 +16,9 @@
 //   node asc.mjs create-profile <name> <bundleResId> <certId> <out.mobileprovision>   prints profile id
 //   node asc.mjs prune-profiles <namePrefix>         delete leftover CI profiles
 //   node asc.mjs cleanup <certId|-> <profileId|->    revoke cert, delete profile
+//   node asc.mjs inspect <bundleId>                  read-only: versions, builds, listing text, screenshots
+//   node asc.mjs prepare <bundleId> <version> <build> <storeDir>   create/update the version page; does not submit
+//   node asc.mjs submit <bundleId> <version> <build>               send that prepared version to App Review
 //   node asc.mjs pbx-manual <project.pbxproj> <configId> <teamId> <profileName>
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -55,6 +58,25 @@ async function api(method, path, body) {
 
 function die(msg) { console.error(`::error::${msg}`); process.exit(1) }
 
+const RELEASED = new Set(['READY_FOR_SALE', 'REPLACED_WITH_NEW_VERSION', 'REMOVED_FROM_SALE', 'DEVELOPER_REMOVED_FROM_SALE'])
+const EDITABLE = new Set(['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'])
+
+async function loadVersions(bundleId) {
+  const app = (await api('GET', `/apps?filter[bundleId]=${encodeURIComponent(bundleId)}`)).data[0]
+  if (!app) die(`No app with bundle ID ${bundleId}`)
+  const versions = (await api('GET', `/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`)).data
+  const busy = versions.find((v) => !RELEASED.has(v.attributes.appStoreState) && !EDITABLE.has(v.attributes.appStoreState))
+  if (busy) die(`Version ${busy.attributes.versionString} is ${busy.attributes.appStoreState}. Finish or cancel that first.`)
+  return { app, versions, editable: versions.find((v) => EDITABLE.has(v.attributes.appStoreState)) }
+}
+
+async function findBuild(appId, version, buildNumber) {
+  const b = (await api('GET', `/builds?filter[app]=${appId}&filter[version]=${encodeURIComponent(buildNumber)}&filter[preReleaseVersion.version]=${encodeURIComponent(version)}`)).data[0]
+  if (!b) die(`Build ${version} (${buildNumber}) is not in App Store Connect yet.`)
+  if (b.attributes.processingState !== 'VALID') die(`Build ${buildNumber} is ${b.attributes.processingState}. Try again in a few minutes.`)
+  return b
+}
+
 const [cmd, ...args] = process.argv.slice(2)
 const commands = {
   async check(bundleId) {
@@ -67,6 +89,80 @@ const commands = {
     }
     if (!apps.data.length) die(`No app with bundle ID ${bundleId} in App Store Connect yet. Create it: App Store Connect → Apps → + → New App.`)
     console.log(`App Store Connect OK: "${apps.data[0].attributes.name}" (${bundleId})`)
+  },
+
+  // Read-only. The repository's Actions logs may be public, so contact details
+  // and demo-account credentials are reported only as set / not set.
+  async inspect(bundleId) {
+    const out = (label, v) => console.log(`${label}: ${typeof v === 'string' ? v : JSON.stringify(v, null, 1)}`)
+    const app = (await api('GET', `/apps?filter[bundleId]=${encodeURIComponent(bundleId)}`)).data[0]
+    if (!app) die(`No app with bundle ID ${bundleId}`)
+    out('APP', app.attributes)
+    const versions = (await api('GET', `/apps/${app.id}/appStoreVersions?limit=20`)).data
+    for (const v of versions) {
+      out('VERSION', v.attributes)
+      const build = await api('GET', `/appStoreVersions/${v.id}/build`).catch(() => null)
+      out('  BUILD', build?.data ? build.data.attributes.version : 'none')
+      for (const l of (await api('GET', `/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data) {
+        out('  LISTING', l.attributes)
+        for (const set of (await api('GET', `/appStoreVersionLocalizations/${l.id}/appScreenshotSets`)).data) {
+          const shots = (await api('GET', `/appScreenshotSets/${set.id}/appScreenshots`)).data
+          out('  SCREENSHOTS', `${set.attributes.screenshotDisplayType} × ${shots.length}: ${shots.map((x) => x.attributes.fileName).join(', ')}`)
+        }
+      }
+      const r = (await api('GET', `/appStoreVersions/${v.id}/appStoreReviewDetail`).catch(() => null))?.data?.attributes
+      out('  REVIEW DETAIL', r ? { contact: !!(r.contactEmail && r.contactPhone && r.contactFirstName), demoRequired: r.demoAccountRequired, demoName: !!r.demoAccountName, demoPassword: !!r.demoAccountPassword, notes: !!r.notes } : 'none')
+    }
+    for (const i of (await api('GET', `/apps/${app.id}/appInfos`)).data) {
+      out('APP INFO', i.attributes)
+      for (const l of (await api('GET', `/appInfos/${i.id}/appInfoLocalizations`)).data) out('  INFO TEXT', l.attributes)
+    }
+    for (const b of (await api('GET', `/builds?filter[app]=${app.id}&limit=20&sort=-uploadedDate&fields[builds]=version,uploadedDate,processingState,expired,buildAudienceType`)).data) out('UPLOADED', b.attributes)
+    for (const r of (await api('GET', `/reviewSubmissions?filter[app]=${app.id}&limit=20`)).data) out('SUBMISSION', r.attributes)
+  },
+
+  // Fills in the version page: text from app/store/ and the chosen build. Keeps
+  // the release setting, screenshots, contact and demo details already there.
+  async prepare(bundleId, version, buildNumber, storeDir) {
+    const { app, versions, editable } = await loadVersions(bundleId)
+    const build = await findBuild(app.id, version, buildNumber)
+    const released = versions.some((v) => RELEASED.has(v.attributes.appStoreState))
+    let target = editable
+    if (target && target.attributes.versionString !== version) {
+      console.log(`Renaming unreleased version ${target.attributes.versionString} → ${version}`)
+      await api('PATCH', `/appStoreVersions/${target.id}`, { data: { type: 'appStoreVersions', id: target.id, attributes: { versionString: version } } })
+    } else if (!target) {
+      const last = versions.find((v) => RELEASED.has(v.attributes.appStoreState)) || versions[0]
+      const attributes = { platform: 'IOS', versionString: version, releaseType: last?.attributes.releaseType === 'AFTER_APPROVAL' ? 'AFTER_APPROVAL' : 'MANUAL' }
+      target = (await api('POST', '/appStoreVersions', { data: { type: 'appStoreVersions', attributes, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data
+      console.log(`Created version ${version} (release: ${attributes.releaseType})`)
+    }
+    const text = (f) => fs.readFileSync(`${storeDir}/${f}.txt`, 'utf8').trim()
+    const attributes = { description: text('description'), promotionalText: text('promotional-text') }
+    // Apple refuses What's New on an app's first release.
+    if (released) attributes.whatsNew = text('whats-new')
+    const loc = (await api('GET', `/appStoreVersions/${target.id}/appStoreVersionLocalizations`)).data.find((l) => l.attributes.locale === 'en-US')
+    if (!loc) die('No English (U.S.) listing on this version.')
+    await api('PATCH', `/appStoreVersionLocalizations/${loc.id}`, { data: { type: 'appStoreVersionLocalizations', id: loc.id, attributes } })
+    await api('PATCH', `/appStoreVersions/${target.id}/relationships/build`, { data: { type: 'builds', id: build.id } })
+    console.log(`Prepared ${version} (${buildNumber}). What's New: ${released ? 'set' : 'not used on a first release'}. NOT submitted.`)
+  },
+
+  async submit(bundleId, version, buildNumber) {
+    const { app, editable } = await loadVersions(bundleId)
+    if (editable?.attributes.versionString !== version) die(`Version ${version} is not ready to submit. Run "prepare" first.`)
+    const attached = (await api('GET', `/appStoreVersions/${editable.id}/build`)).data
+    if (attached?.attributes.version !== String(buildNumber)) die(`Version ${version} has build ${attached?.attributes.version || 'none'}, not ${buildNumber}.`)
+    const open = (await api('GET', `/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW`)).data[0]
+    const sub = open || (await api('POST', '/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data
+    const items = (await api('GET', `/reviewSubmissions/${sub.id}/items?include=appStoreVersion`)).data
+    const ids = items.map((i) => i.relationships?.appStoreVersion?.data?.id)
+    if (ids.some((id) => id !== editable.id)) die('The open review submission holds something else. Check it in App Store Connect.')
+    if (!ids.length) {
+      await api('POST', '/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: editable.id } } } } })
+    }
+    const res = await api('PATCH', `/reviewSubmissions/${sub.id}`, { data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } } })
+    console.log(`Submitted ${version} (${buildNumber}): ${res.data.attributes.state}`)
   },
 
   async 'bundle-id'(identifier) {

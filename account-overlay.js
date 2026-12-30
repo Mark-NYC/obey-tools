@@ -8,7 +8,7 @@
 // overlay when the user signs in.
 import { supabase } from './supabase.js'
 import { t, getLang } from './i18n.js'
-import {communityAvatar,loadAvatarMap} from './community-avatars.js'
+import {communityAvatar,loadAvatarMap,communityProfilesReady} from './community-avatars.js'
 import {mountGoogleSignIn} from './google-profile-auth.js'
 
 const CSS = `
@@ -368,7 +368,10 @@ export function initAccountOverlay() {
                 },0)
             }
         }
-        profileLink.hidden = !user
+        profileLink.hidden = true
+        if (user) setTimeout(async () => {
+            if (await communityProfilesReady(supabase) && lastUser?.id === user.id) profileLink.hidden = false
+        }, 0)
         window._supabaseUser = user
         trigger.classList.toggle('signed-in', !!user)
         trigger.setAttribute('aria-label', t(user ? 'study_ui.open_account' : 'study_ui.open_sign_in'))

@@ -47,7 +47,7 @@
 .following-time::before{content:"· ";margin-left:4px}
 .following-post-body{grid-column:2}
 .following-post-body>p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.6;margin:4px 0 0}
-.following-actions{display:flex;gap:4px;margin:6px 0 0 -10px}
+.following-actions{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0 -10px}
 .following-act{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 10px;border:0;border-radius:999px;background:none;color:var(--muted,#6b6b72);font-size:14px;font-weight:600;cursor:pointer}
 .following-act:hover{background:var(--soft,#f4f4f5);color:var(--ink,#1c1c1e)}
 .following-encourage[aria-pressed=true]{color:var(--green-ink,#00744a)}

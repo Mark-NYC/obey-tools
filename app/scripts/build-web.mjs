@@ -110,6 +110,8 @@ for (const file of walk(WWW)) {
   for (const [from, to] of CDN_MAP) src = src.split(from).join(to)
   // Public origin for redirects / shared links (see header comment).
   src = src.replace(/\b(?:window\.)?location\.origin\b/g, JSON.stringify(PUBLIC_ORIGIN))
+  // Email links must open the public page, never capacitor://localhost.
+  src = src.replace(/\bemailRedirectTo:\s*(?:window\.)?location\.href\b/g, 'emailRedirectTo: window.ObeyApp.toPublicUrl(location.href)')
   src = src.replace(/\bwindow\.location\.host\b/g, JSON.stringify(new URL(PUBLIC_ORIGIN).host))
 
   if (isHtml(file, src)) {
