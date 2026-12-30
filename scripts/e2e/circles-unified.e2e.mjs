@@ -64,7 +64,7 @@ async function as(who, {width = 390, height = 844, local = {}} = {}) {
 }
 const shot = async (page, name, full = true) => { if (SHOTS) await page.screenshot({path: path.join(SHOTS, name + '.png'), fullPage: full}); };
 const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-const openCircles = async (page, q = '') => { await page.goto(BASE + '/follow-circles.html' + q); await page.waitForSelector('#overview:not([hidden]), #circle-view:not([hidden])'); await page.waitForTimeout(300); };
+const openCircles = async (page, q = '') => { await page.goto(BASE + '/follow-circles.html' + q); await page.waitForSelector('#overview:not([hidden]), #circle-view:not([hidden])'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(300); };
 const openReading = async (page, q = '') => { await page.goto(BASE + '/daily-sos.html' + q); await page.waitForTimeout(1500); };
 async function createCircle(page, name, {reading = true, conversations = true} = {}) {
   await openCircles(page);
