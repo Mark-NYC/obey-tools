@@ -16,6 +16,7 @@
 //   node asc.mjs create-profile <name> <bundleResId> <certId> <out.mobileprovision>   prints profile id
 //   node asc.mjs prune-profiles <namePrefix>         delete leftover CI profiles
 //   node asc.mjs cleanup <certId|-> <profileId|->    revoke cert, delete profile
+//   node asc.mjs inspect <bundleId>                  read-only: versions, builds, listing text, screenshots
 //   node asc.mjs pbx-manual <project.pbxproj> <configId> <teamId> <profileName>
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -67,6 +68,36 @@ const commands = {
     }
     if (!apps.data.length) die(`No app with bundle ID ${bundleId} in App Store Connect yet. Create it: App Store Connect → Apps → + → New App.`)
     console.log(`App Store Connect OK: "${apps.data[0].attributes.name}" (${bundleId})`)
+  },
+
+  // Read-only. The repository's Actions logs may be public, so contact details
+  // and demo-account credentials are reported only as set / not set.
+  async inspect(bundleId) {
+    const out = (label, v) => console.log(`${label}: ${typeof v === 'string' ? v : JSON.stringify(v, null, 1)}`)
+    const app = (await api('GET', `/apps?filter[bundleId]=${encodeURIComponent(bundleId)}`)).data[0]
+    if (!app) die(`No app with bundle ID ${bundleId}`)
+    out('APP', app.attributes)
+    const versions = (await api('GET', `/apps/${app.id}/appStoreVersions?limit=20`)).data
+    for (const v of versions) {
+      out('VERSION', v.attributes)
+      const build = await api('GET', `/appStoreVersions/${v.id}/build`).catch(() => null)
+      out('  BUILD', build?.data ? build.data.attributes.version : 'none')
+      for (const l of (await api('GET', `/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data) {
+        out('  LISTING', l.attributes)
+        for (const set of (await api('GET', `/appStoreVersionLocalizations/${l.id}/appScreenshotSets`)).data) {
+          const shots = (await api('GET', `/appScreenshotSets/${set.id}/appScreenshots`)).data
+          out('  SCREENSHOTS', `${set.attributes.screenshotDisplayType} × ${shots.length}: ${shots.map((x) => x.attributes.fileName).join(', ')}`)
+        }
+      }
+      const r = (await api('GET', `/appStoreVersions/${v.id}/appStoreReviewDetail`).catch(() => null))?.data?.attributes
+      out('  REVIEW DETAIL', r ? { contact: !!(r.contactEmail && r.contactPhone && r.contactFirstName), demoRequired: r.demoAccountRequired, demoName: !!r.demoAccountName, demoPassword: !!r.demoAccountPassword, notes: !!r.notes } : 'none')
+    }
+    for (const i of (await api('GET', `/apps/${app.id}/appInfos`)).data) {
+      out('APP INFO', i.attributes)
+      for (const l of (await api('GET', `/appInfos/${i.id}/appInfoLocalizations`)).data) out('  INFO TEXT', l.attributes)
+    }
+    for (const b of (await api('GET', `/builds?filter[app]=${app.id}&limit=20&sort=-uploadedDate&fields[builds]=version,uploadedDate,processingState,expired,buildAudienceType`)).data) out('UPLOADED', b.attributes)
+    for (const r of (await api('GET', `/reviewSubmissions?filter[app]=${app.id}&limit=20`)).data) out('SUBMISSION', r.attributes)
   },
 
   async 'bundle-id'(identifier) {
