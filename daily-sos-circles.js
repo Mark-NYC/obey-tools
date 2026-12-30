@@ -1,4 +1,6 @@
 import {supabase} from './supabase.js';
+import {communityAvatar,paintAvatar,loadAvatarMap} from './community-avatars.js';
+import {mountGoogleSignIn} from './google-profile-auth.js';
 
 // Community is optional: Daily SOS must remain fully usable if this module fails.
 const root=document.getElementById('following-together');
@@ -6,7 +8,7 @@ const $=id=>document.getElementById(id);
 const bridge=()=>window.sosCircleBridge;
 const PAGE=20;
 let user=null,circles=[],expanded=false,filter='',offset=0,requestId=0,loading=false;
-let initialScheduleApplied=false;
+let initialScheduleApplied=false,myPhoto=null;
 // Which reading is on screen. null: your daily reading (primary Circle or own
 // pace). A Circle id or 'own': viewing that instead, without changing the daily
 // reading. Carried in the URL (?circle= or ?pace=own) so links and reloads keep it.
@@ -32,7 +34,7 @@ const ICON={
  send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>'
 };
 const icon=name=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('class','following-ico');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','2');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');s.innerHTML=ICON[name];return s};
-const avatar=(name,cls='following-avatar')=>{const a=element('span',(String(name||'?').trim()[0]||'?').toUpperCase(),cls);a.setAttribute('aria-hidden','true');return a};
+const avatar=(name,cls='following-avatar',photo)=>communityAvatar(name,cls,photo);
 function when(iso){
  const t=new Date(iso);if(Number.isNaN(t.getTime()))return '';
  const mins=Math.round((Date.now()-t.getTime())/60000);
@@ -131,7 +133,7 @@ function setContext(){
  // Top of the page answers "which reading is this, and with whom?"
  renderSwitcher();
  $('following-manage').hidden=!user;
- const me=root.querySelector('.following-avatar-me');if(me)me.textContent=(String(myName()).trim()[0]||'').toUpperCase();
+ const me=root.querySelector('.following-avatar-me');if(me)paintAvatar(me,myName(),myPhoto);
  $('following-finished-actions').hidden=!primary?.finished;
  $('following-share-toggle').hidden=!user||!circles.length||!$('following-share-form').hidden;
  if(!user||!circles.length)$('following-share-form').hidden=true;
@@ -145,7 +147,7 @@ async function getNames(posts){
   .select('circle_id,user_id,display_name').in('circle_id',ids).in('user_id',authorIds).limit(200);
  if(error)throw error;
  for(const m of data||[])keys.set(m.circle_id+':'+m.user_id,m.display_name);
- return keys;
+ keys.avatars=await loadAvatarMap(supabase,[...new Set((data||[]).map(m=>m.user_id))]);return keys;
 }
 function labelOf(names,post){return names.get(post.circle_id+':'+post.author_id)||'Member'}
 async function loadReplies(post,container){
@@ -158,12 +160,13 @@ async function loadReplies(post,container){
  if(error){container.textContent='Could not load replies.';return}
  container.replaceChildren();
  const items=data||[],names=await getNames(items);
+ if(!container.isConnected||!user)return;
  for(const reply of items){
   const item=element('div',undefined,'following-reply'),text=element('div');
   const who=element('div',undefined,'following-reply-meta');
   who.append(element('strong',labelOf(names,reply)),element('span',when(reply.created_at),'following-time'));
   text.append(who,element('p',reply.body));
-  item.append(avatar(labelOf(names,reply),'following-avatar following-avatar-sm'),text);
+  item.append(avatar(labelOf(names,reply),'following-avatar following-avatar-sm',names.avatars?.get(reply.author_id)),text);
   container.append(item);
  }
  if(items.length===200)container.append(element('p','More replies are in the Circle.','following-muted'));
@@ -179,7 +182,7 @@ function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
  const time=when(post.created_at);
  who.append(sub);if(time)who.append(element('span',time,'following-time'));
  if(!firstVisit&&!seen.has(post.id)&&post.author_id!==user?.id){const n=element('span','New','following-new');who.append(n)}
- head.append(avatar(name),who);
+ head.append(avatar(name,'following-avatar',names.avatars?.get(post.author_id)),who);
  const body=element('div',undefined,'following-post-body');
  body.append(element('p',post.body));
  const controls=element('div',undefined,'following-actions');
@@ -341,7 +344,7 @@ async function updateFriends(){
   const sentence=J()?.friendsSentence?.(list)||'';
   line.hidden=!sentence;if(!sentence)return;
   const stack=element('span',undefined,'stack');stack.setAttribute('aria-hidden','true');
-  for(const n of list.slice(0,3))stack.append(element('span',n.trim()[0].toUpperCase()));
+  for(const [id,n] of [...byAuthor.entries()].filter(([,name])=>name).slice(0,3))stack.append(avatar(n,'',names.avatars?.get(id)));
   const chev=document.createElementNS('http://www.w3.org/2000/svg','svg');chev.setAttribute('viewBox','0 0 24 24');chev.setAttribute('class','ui-icon');chev.setAttribute('aria-hidden','true');chev.setAttribute('fill','none');chev.setAttribute('stroke','currentColor');chev.setAttribute('stroke-width','2');chev.innerHTML='<path d="m6 9 6 6 6-6"/>';
   line.replaceChildren(stack,element('span',sentence),chev);
  }catch{if(serial===friendsSerial)line.hidden=true}
@@ -429,10 +432,13 @@ async function reloadAccount(){
   const {data:{user:next},error:authError}=await supabase.auth.getUser();
   // Signed out is not an error: supabase-js reports it as AuthSessionMissingError.
   if(authError&&authError.name!=='AuthSessionMissingError')throw authError;
-  user=next||null;circles=[];
+  user=next||null;circles=[];myPhoto=null;
   window.sosAccountEmail=user?.email||''; // prefills the daily-email prompt
   if(!user)bridge()?.setSchedule?.(null);
   if(user){
+   const id=user.id;loadAvatarMap(supabase,[id]).then(photos=>{
+    if(user?.id===id){myPhoto=photos.get(id)||null;const me=root.querySelector('.following-avatar-me');if(me)paintAvatar(me,myName(),myPhoto)}
+   });
    const {data,error}=await supabase.rpc('follow_circle_schedule');
    if(error)throw error;
    circles=data||[];circlesLoaded=true;
@@ -446,6 +452,9 @@ async function reloadAccount(){
  }
 }
 if(root){
+ const login=$('sos-sync-login'),loggedIn=$('sos-sync-logged-in');
+ if(login){const note=element('p','','following-muted');note.setAttribute('role','status');login.append(note);mountGoogleSignIn(login,error=>{note.textContent=error})}
+ if(loggedIn){const profile=element('a','My profile','secondary');profile.href='/my-profile.html';loggedIn.append(profile)}
  $('following-independent').addEventListener('click',async()=>{
   if(!user)return;
   const b=$('following-independent');b.disabled=true;

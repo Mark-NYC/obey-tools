@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0d0c"><title>My profile | OBEY.TOOLS</title>
+<link rel="stylesheet" href="/fonts.css"><link rel="icon" href="/assets/images/favicons/favicon.ico">
+<style>
+:root{color-scheme:dark;--bg:#0e0d0c;--panel:#191815;--ink:#eeece6;--muted:#b3ada0;--line:#35322b;--sand:#cbb894}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:520px;margin:auto;padding:24px 20px 56px}
+a{color:var(--sand)}header{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:32px}header a{font-size:14px;text-decoration:none;font-weight:650}
+h1{font-size:32px;line-height:1.16;margin:0 0 8px}p{margin:0 0 14px}.sub{color:var(--muted)}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin:24px 0}
+.person{display:flex;align-items:center;gap:18px;margin-bottom:20px}.portrait{display:grid;place-items:center;flex:none;width:88px;height:88px;border-radius:50%;font-size:28px;font-weight:750;overflow:hidden}.person strong{display:block;font-size:18px;overflow-wrap:anywhere}
+button,.file-button{display:block;width:100%;padding:13px 16px;margin:9px 0;font:600 15px system-ui;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);text-align:center;cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}
+.primary{background:var(--sand);color:#16140f;border-color:var(--sand)}.danger{color:#ef9a8a}.file-button:focus-within,button:focus-visible,a:focus-visible{outline:2px solid var(--sand);outline-offset:2px}
+.file-button input{position:absolute;width:1px;height:1px;opacity:0}.option{display:flex;align-items:flex-start;gap:11px;border-top:1px solid var(--line);padding-top:18px;margin:18px 0}.option input{width:20px;height:20px;accent-color:var(--sand);flex:none}
+small{display:block;color:var(--muted);font-size:13px;line-height:1.5}.status{min-height:1.5em;color:var(--sand)}[hidden]{display:none!important}
+</style></head><body><main>
+<header><a href="/">OBEY.TOOLS</a><a href="/daily-sos.html">Follow Daily</a><a href="/follow-circles.html">Circles</a></header>
+<h1>My profile</h1><p class="sub">Help friends in your Circles recognize you. A photo is always optional.</p>
+<p id="notice" class="status" role="status" aria-live="polite"></p>
+<section id="signed-out" hidden><p>Sign in to personalize your profile.</p><a href="/">Sign in with email</a><div id="google-login"></div></section>
+<section id="editor" class="card" hidden>
+ <div class="person"><span class="portrait" id="preview" aria-hidden="true"></span><div><strong id="who"></strong><small id="photo-status">Your photo is private until you choose to share it.</small></div></div>
+ <label class="file-button">Upload a photo<input id="upload" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+ <button id="import-google" type="button" hidden>Use my Google photo</button>
+ <button id="connect-google" type="button" hidden>Connect my Google account</button>
+ <button id="import-gravatar" type="button">Find my Gravatar photo</button>
+ <small>Gravatar lookup sends a hash of your verified email only when you choose this option. No automatic lookups.</small>
+ <label class="option"><input id="share" type="checkbox"><span>Show my photo to members of my Circles<small>Not public. Outside your Circles, and if someone is blocked, only initials are shown. You can turn this off anytime.</small></span></label>
+ <button id="save" class="primary" type="button" disabled>Save profile photo</button>
+ <button id="remove" class="danger" type="button" hidden>Remove photo</button>
+ <p class="sub"><small>Your selected image is resized and stored in your Obey.Tools account. It does not change your Google or Gravatar profile.</small></p>
+</section>
+</main><script type="module" src="./my-profile.js"></script></body></html>
