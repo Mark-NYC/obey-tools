@@ -24,6 +24,7 @@ on:
       - 'scripts/cb-transactional-sync-*'
   push:
     paths:
+      - '.github/workflows/follow-circles.yml'
       - 'follow-circles.*'
       - 'daily-sos.html'
       - 'daily-sos-circles.*'
