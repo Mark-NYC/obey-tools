@@ -3,6 +3,11 @@
 Store text lives in `app/store/` and screenshots in `app/store/screenshots-6.9/`.
 This replaces the November draft in `app-store-release-packet.md`.
 
+Live today: 1.0.0, released December 6, 2026, built from `d9d13b4`. People on
+1.0.0 can't save Conversation Box changes to their account (their phone keeps
+them); 1.1.0 fixes that. The description is the published one plus Follow Daily
+and Circles, without the `**` marks that the App Store shows as plain text.
+
 ## Before submitting
 
 1. Apply `supabase/proposed/07_circle_owner_account_deletion.sql`. Until then, a
