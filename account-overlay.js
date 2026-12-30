@@ -8,6 +8,8 @@
 // overlay when the user signs in.
 import { supabase } from './supabase.js'
 import { t, getLang } from './i18n.js'
+import {communityAvatar,loadAvatarMap} from './community-avatars.js'
+import {mountGoogleSignIn} from './google-profile-auth.js'
 
 const CSS = `
 /* The overlay logo uses Bebas Neue. The study pages otherwise use system fonts
@@ -43,6 +45,7 @@ const CSS = `
     box-shadow: 0 2px 10px rgba(0,0,0,0.18);
     transition: background 0.15s ease, transform 0.1s ease;
 }
+.acct-profile-link[hidden] { display:none !important; }
 .acct-icon-btn:hover { background: #4a4a4d; }
 .acct-icon-btn:active { transform: scale(0.94); }
 .acct-icon-btn svg { width: 22px; height: 22px; display: block; }
@@ -298,6 +301,18 @@ export function initAccountOverlay() {
         section.appendChild(inner)
     }
 
+    const profileLink = document.createElement('a')
+    profileLink.href = '/my-profile.html'
+    profileLink.className = 'acct-profile-link'
+    profileLink.textContent = 'My profile'
+    profileLink.hidden = true
+    profileLink.style.cssText = 'display:block;text-align:center;color:#00D084;font-weight:600;margin-top:18px'
+    section.querySelector('.acct-overlay-inner').append(profileLink)
+    const googleNotice = document.createElement('p')
+    googleNotice.setAttribute('role','status')
+    googleNotice.style.cssText='color:#f3aca7;font-size:14px'
+    form.append(googleNotice)
+    mountGoogleSignIn(form, message => { googleNotice.textContent = message })
     // One trigger per page: in the top row, or a fixed person icon without one.
     const trigger = document.createElement('button')
     trigger.type = 'button'
@@ -323,14 +338,12 @@ export function initAccountOverlay() {
     // status text, and auto-close on sign-in. Self-contained so it works the
     // same on plain, user-gated, and leader-gated pages.
     const statusText = document.getElementById('auth-status-text')
-    let lastUser = null
+    let lastUser = null, lastPhoto = null
     const renderLabel = () => {
         const inline = trigger.classList.contains('acct-inline')
-        const initial = inline && lastUser ? initialOf(lastUser) : ''
+        const initial = lastUser ? initialOf(lastUser) : ''
         if (initial) {
-            const mark = document.createElement('span')
-            mark.className = 'acct-initial'
-            mark.textContent = initial
+            const mark = communityAvatar(lastUser.user_metadata?.full_name || lastUser.user_metadata?.name || initial, 'acct-initial',lastPhoto)
             trigger.replaceChildren(mark)
         } else if (inline && !lastUser) trigger.textContent = t('conversation_box.auth_sign_in_btn')
         else trigger.innerHTML = PERSON_SVG
@@ -342,7 +355,20 @@ export function initAccountOverlay() {
     }
     const applyState = (session) => {
         const user = session?.user ?? null
+        const changed = user?.id !== lastUser?.id
         lastUser = user
+        if (changed) {
+            lastPhoto = null
+            if (user) {
+                const id = user.id
+                // Run after the auth callback has released its session lock.
+                setTimeout(async () => {
+                    const photos = await loadAvatarMap(supabase,[id])
+                    if(lastUser?.id===id){lastPhoto=photos.get(id)||null;renderLabel()}
+                },0)
+            }
+        }
+        profileLink.hidden = !user
         window._supabaseUser = user
         trigger.classList.toggle('signed-in', !!user)
         trigger.setAttribute('aria-label', t(user ? 'study_ui.open_account' : 'study_ui.open_sign_in'))

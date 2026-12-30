@@ -3,8 +3,8 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.6/+esm'
 import { clearAccountDeviceData } from './device-privacy.js'
 
-const SUPABASE_URL = 'https://mjiswwujcsmayuytoaul.supabase.co'
-const SUPABASE_ANON_KEY = 'sb_publishable_aeoSNC04TluHCUKD34W3rg_xJ5QcmKW'
+export const SUPABASE_URL = 'https://mjiswwujcsmayuytoaul.supabase.co'
+export const SUPABASE_ANON_KEY = 'sb_publishable_aeoSNC04TluHCUKD34W3rg_xJ5QcmKW'
 
 // A recovery link that lands anywhere but the reset page (e.g. Supabase fell
 // back to the Site URL because redirectTo wasn't allow-listed) would just sign
