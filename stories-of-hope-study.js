@@ -162,6 +162,7 @@
         { section: 'lookforward', primary: 'pray', ids: ['pray'], icon: 'pray-icon.webp', title: 'Pray', titleKey: 'common.pray_title' }
     ].map((step, index) => ({ ...step, number: index + 1 }));
     let accordionRoot, phaseRoot, openStepNumber = null;
+    let justCompleted = false; // only finishing a step announces "complete", not opening a finished story
 
     const personIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.6-4 3.7-6.5 7.5-6.5s6.9 2.5 7.5 6.5"/></svg>';
     const checkIcon = '<svg class="story-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -347,7 +348,9 @@
             completedCards = completedCards.filter(value => value !== id);
             if (complete) completedCards.push(id);
         });
+        justCompleted = complete;
         saveProgress();
+        justCompleted = false;
         if (complete) {
             const next = steps.find(candidate => candidate.number > step.number && !isStepComplete(candidate));
             setOpenStep(next?.number ?? null);
@@ -421,7 +424,7 @@
     };
     window.updateProgress = function () {
         syncAccordion();
-        if (steps.every(isStepComplete)) showNotification(T('common.study_complete', 'Study complete'));
+        if (justCompleted && steps.every(isStepComplete)) showNotification(T('common.study_complete', 'Study complete'));
     };
     window.openAuthPanel = toggleAccountPanel;
     window.closeAuthPanel = closeAccountPanel;
