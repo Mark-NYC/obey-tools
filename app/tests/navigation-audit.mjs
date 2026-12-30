@@ -59,18 +59,15 @@ const pages = fs.readdirSync(WWW).filter((f) => f.endsWith('.html') && f !== '40
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
 const failures = []
-for (const size of SIZES) {
+// Real env(safe-area-inset-*) values, so pages that pad for the notch themselves
+// are caught when they collide with, or double up on, the app bar.
+const setInsets = async (page, top, bottom) => (await page.context().newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom, left: 0, right: 0 } })
+await Promise.all(SIZES.map(async (size) => {
   const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })
   await ctx.route('**/*', (r) => (r.request().url().startsWith(BASE) ? r.continue() : r.abort()))
-  await ctx.addInitScript(([sat, sab]) => {
-    document.addEventListener('DOMContentLoaded', () => {
-      const st = document.createElement('style')
-      st.textContent = `:root{--oa-sat:${sat}px!important;--oa-sab:${sab}px!important}`
-      document.head.appendChild(st)
-    })
-  }, [size.sat, size.sab])
   for (const file of pages) {
     const page = await ctx.newPage()
+    await setInsets(page, size.sat, size.sab)
     try { await page.goto(`${BASE}/${file}`, { waitUntil: 'load', timeout: 20000 }) } catch {}
     await page.waitForTimeout(1500) // let auth checks settle (signed-out panels appear late)
     const r = await page.evaluate(() => {
@@ -93,11 +90,11 @@ for (const size of SIZES) {
         const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
         if (!hit || !hit.closest('#oa-bar')) out.issues.push(`#${id} covered by ${hit ? (hit.id ? '#' + hit.id : hit.className || hit.tagName) : 'nothing'}`)
       }
-      // Home must show exactly the five tools, in the website's order, and
+      // Home must show exactly the six tools (Follow Daily shares the Conversation Box style), in the website's order, and
       // never reveal role-gated buttons (Leader Tools) to a signed-out user.
       if (out.isHome) {
         const visible = [...document.querySelectorAll('.buttons > a')].filter((a) => a.getClientRects().length).map((a) => a.className.split(' ')[1])
-        const want = ['btn-conversation', 'btn-stories', 'btn-questions', 'btn-commands', 'btn-church']
+        const want = ['btn-conversation', 'btn-conversation', 'btn-stories', 'btn-questions', 'btn-commands', 'btn-church']
         if (visible.join() !== want.join()) out.issues.push('home tools/order: ' + visible.join(', '))
         if (!document.querySelector('.btn-questions').textContent.includes('4-1-1 ')) out.issues.push('4-1-1 label lost its space')
       }
@@ -122,6 +119,9 @@ for (const size of SIZES) {
         if (rect.top < minTop) { minTop = rect.top; culprit = n.textContent.trim().slice(0, 30) }
       }
       out.firstText = Math.round(minTop)
+      if (bb.height < 60) out.issues.push('safe-area inset not applied to the bar')
+      const rs = document.getElementById('rs-bar')
+      if (rs && !rs.hidden && rs.getBoundingClientRect().top < bb.bottom - 1) out.issues.push('Rise & Shine bar covers the app bar')
       if (minTop < bb.bottom - 1) out.issues.push(`content under bar: "${culprit}" at y=${Math.round(minTop)} (bar ends ${Math.round(bb.bottom)})`)
       // Other visible fixed UI colliding with the bar (full-screen layers excluded).
       for (const el of document.querySelectorAll('body *')) {
@@ -150,7 +150,7 @@ for (const size of SIZES) {
     await page.close()
   }
   await ctx.close()
-}
+}))
 
 // ── Home parity with the website: same tools, order, labels, colours ─────
 {
@@ -186,8 +186,8 @@ const page = await ctx.newPage()
 const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures.push(msg) }
 const atHome = () => /\/(index(\.html)?)?$/.test(new URL(page.url()).pathname)
 
-// Each of the five tools: open from Home, return with the bar's Home button.
-for (const cls of ['btn-conversation', 'btn-stories', 'btn-questions', 'btn-commands', 'btn-church']) {
+// Each of the six tools: open from Home, return with the bar's Home button.
+for (const cls of ['btn#btn-follow-daily', 'btn-conversation:not(#btn-follow-daily)', 'btn-stories', 'btn-questions', 'btn-commands', 'btn-church']) {
   await page.goto(`${BASE}/index.html`)
   await page.click(`a.${cls}`)
   await page.waitForLoadState('load')
@@ -218,7 +218,7 @@ await page.evaluate(() => {
 await page.goto(`${BASE}/conversation-box.html`)
 await page.waitForTimeout(800)
 await page.click('#oa-home'); await page.waitForURL(/\/(index(\.html)?)?$/)
-await page.click('a.btn-conversation'); await page.waitForTimeout(800)
+await page.click('a[href="conversation-box"]'); await page.waitForTimeout(800)
 const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('conversations')).casual.some((p) => p.name === 'Maria') && document.body.textContent.includes('Maria'))
 check(kept, 'Conversation Box data intact after Home and back')
 

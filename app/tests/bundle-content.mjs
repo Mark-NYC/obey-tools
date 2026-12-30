@@ -35,6 +35,18 @@ check(report.length === 0, 'no page in the app links to the ministry report', re
 const repoOnly = files.map(rel).filter((f) => /^(supabase|scripts|docs|tests|\.github)\//.test(f) || f.endsWith('.md') || f.endsWith('.sql'))
 check(repoOnly.length === 0, 'no repo-only files (SQL, docs, tests, markdown) in the app', repoOnly.slice(0, 10))
 
+// Emailed links must open obey.tools, never capacitor://localhost.
+const badRedirect = textFiles.filter((f) => /emailRedirectTo:\s*(window\.)?location\./.test(fs.readFileSync(f, 'utf8'))).map(rel)
+check(badRedirect.length === 0, 'sign-in and invite emails link to the public website', badRedirect)
+
+// iOS ends the app if a photo picker or Save Image is used without these texts.
+const plist = fs.readFileSync(path.join(APP, 'ios/App/App/Info.plist'), 'utf8')
+const manifest = fs.readFileSync(path.join(APP, 'ios/App/App/PrivacyInfo.xcprivacy'), 'utf8')
+const project = fs.readFileSync(path.join(APP, 'ios/App/App.xcodeproj/project.pbxproj'), 'utf8')
+check(manifest.includes('FileTimestamp') && project.includes('PrivacyInfo.xcprivacy in Resources */,'), 'privacy manifest is bundled and covers file dates')
+for (const key of ['NSCameraUsageDescription', 'NSPhotoLibraryAddUsageDescription', 'NSLocationWhenInUseUsageDescription'])
+  check(new RegExp(`<key>${key}</key>\\s*<string>[^<]{20,}</string>`).test(plist), `Info.plist explains ${key}`)
+
 // The website still has the report (only the app excludes it).
 check(fs.existsSync(path.join(SITE, '2026-report/index.html')), 'website keeps the ministry report')
 

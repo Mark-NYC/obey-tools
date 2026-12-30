@@ -26,6 +26,10 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Obey Tools uses the camera only when you choose to take a profile photo.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Obey Tools saves an image to your photos only when you choose Save Image while sharing.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Obey Tools uses your location only when you choose to add your progress to the map. It is rounded to your city before it is saved.</string>
 	<key>UIApplicationSceneManifest</key>

@@ -1,5 +1,7 @@
 # OBEY.TOOLS — App Store 1.0 release packet (draft, 2026-11-18)
 
+> **Superseded.** Use `release-1.1.0.md`. Kept for history.
+
 **Status:** Build 1.0.0 (3) uploaded and Ready to Test in App Store Connect, but **not ready for App Review**. Keep release manual. No production database or website changes have been authorized by this document.
 
 ## App Store copy

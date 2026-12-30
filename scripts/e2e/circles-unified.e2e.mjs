@@ -211,6 +211,7 @@ try {
   await alice.click('#link-form button[type=submit]');
   await alice.waitForFunction(() => document.getElementById('notice').textContent.startsWith('Linked'), null, {timeout: 5000}).catch(() => {});
   await openCircles(alice);
+  await alice.waitForSelector('#circle-list .church-tag', {timeout: 5000}).catch(() => {});
   const rows2 = await alice.$$eval('#circle-list .circle-card', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ')));
   check(rows2.some((r) => r.includes('Campus Outreach') && r.includes('Grace Fellowship')) && rows2.filter((r) => r.includes('Grace Fellowship')).length === 1, 'Only the connected Circle shows its church', rows2);
   await shot(alice, 'mobile-390-your-circles-church');

@@ -28,6 +28,7 @@ The iOS app is the person's own phone, so it **keeps** device data on sign-out a
 | `conversations-synced`, `cbMarks-synced`, `churchAssessment-synced`, `obey-local-owner` | Sync bookkeeping | Copies of the above, account ID |
 | `obey-sync-recovery` | Sync bookkeeping | **Full people records and notes** from sync conflicts |
 | `obeytools:following:seen:v1` | Follow Daily Circles | Post IDs seen |
+| `obey-follow-fish-2027-pending` | Follow & Fish 2027 invitation | Name and email, until the emailed link is used (24 hours) |
 | `mawl_last_network`, `mawl_last_checklist` | MAWL | Network and checklist IDs |
 | `live-host-*` | Live sessions | Host tokens |
 | `obeytools:daily-sos:v2`, `…:revisions:v1`, `…:sync-owner:v1`, `…:bucket:v1:<user id>` | Daily SOS | Private Say / Obey / Share reflections. Account buckets are removed, and the working copy goes back to the guest's own bucket. |

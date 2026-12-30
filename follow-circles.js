@@ -1,5 +1,5 @@
 import {supabase} from './supabase.js';
-import {communityAvatar,paintAvatar,loadAvatarMap} from './community-avatars.js';
+import {communityAvatar,paintAvatar,loadAvatarMap,communityProfilesReady} from './community-avatars.js';
 import {mountGoogleSignIn} from './google-profile-auth.js';
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -13,11 +13,14 @@ function button(txt,fn,cls='mini'){const b=el('button',txt,cls);b.type='button';
 function avatar(name,cls='avatar',photo){if(cls.includes('circle-mark')){const a=el('span',(String(name||'?').trim()[0]||'?').toUpperCase(),cls);a.setAttribute('aria-hidden','true');return a}return communityAvatar(name,cls,photo)}
 function when(iso){const t=new Date(iso);if(Number.isNaN(t.getTime()))return '';const m=Math.round((Date.now()-t)/60000);if(m<1)return 'Just now';if(m<60)return m+'m';const h=Math.round(m/60);if(h<24)return h+'h';if(h<48)return 'Yesterday';return t.toLocaleDateString('en-US',{month:'short',day:'numeric'})}
 async function invoke(name,args){const {data,error}=await supabase.rpc(name,args);if(error)throw error;return data}
+// Shown once profile photos are available on the server.
+const profileLink=el('a','My profile','textbtn');profileLink.href='/my-profile.html';profileLink.hidden=true;$('overview').prepend(profileLink);
 async function loadAuth(){
  $('loading').hidden=false;
  try{const result=await supabase.auth.getUser();user=result.data?.user||null;
  $('loading').hidden=true;$('auth-needed').hidden=!!user;$('app').hidden=!user;
- if(!user){if(params.get('invite')){const preview=await invoke('follow_circle_invite_preview',{p_token:params.get('invite')});if(preview){$('auth-needed').querySelector('h2').textContent='Join '+preview.circle_name;$('auth-needed').querySelector('p').textContent='Sign in with OBEY.TOOLS to join this Circle. Return to your invitation link afterward.'}}return;}
+ if(!user){if(params.get('invite')){const preview=await invoke('follow_circle_invite_preview',{p_token:params.get('invite')});if(preview){$('auth-needed').querySelector('h1').textContent='Join '+preview.circle_name;$('auth-needed').querySelector('p').textContent='Sign in with OBEY.TOOLS to join this Circle. Return to your invitation link afterward.'}}return;}
+ communityProfilesReady(supabase).then(ok=>{profileLink.hidden=!ok});
  await detectConversations();
  await loadCircles();
  if(params.get('invite'))await previewInvitation(params.get('invite'));
@@ -504,7 +507,6 @@ $('make-primary').addEventListener('click',async()=>{
   status('Follow Daily now opens on this Circle’s day.');
  }catch(e){status(e.message,true)}
 });
-const profileLink=el('a','My profile','textbtn');profileLink.href='/my-profile.html';$('overview').prepend(profileLink);
  const googleNotice=el('p','','muted');googleNotice.setAttribute('role','status');$('auth-needed').append(googleNotice);
  mountGoogleSignIn($('sign-in-form'),message=>{googleNotice.textContent=message});
  $('retry-auth').addEventListener('click',loadAuth);
