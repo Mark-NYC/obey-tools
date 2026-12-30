@@ -32,5 +32,5 @@ assert(migration.includes('if exists(select 1 from public.follow_circle_removed_
 assert(migration.includes('order by joined_at,user_id limit'),'progress and membership pagination must match');
 assert(css.includes('@media(max-width:500px)'),'mobile CSS missing');
 // Browser module is syntax checked via Node's --check separately in CI.
-new Script(js.replace(/^import[^\n]*\n/,''),{filename:'follow-circles.js'});
+new Script(js.replace(/^import[^\n]*\n/gm,''),{filename:'follow-circles.js'});
 console.log('Follow Circles static contracts: PASS');

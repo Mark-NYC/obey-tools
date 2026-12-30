@@ -328,6 +328,7 @@ body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opa
 .step-title{font-family:var(--wide);font-weight:800;text-transform:uppercase;letter-spacing:.02em;font-size:18px}
 .primary,.sync-row button{border-radius:4px;text-transform:uppercase;letter-spacing:.14em;font-size:13px}
 .top-r{display:flex;justify-content:flex-end;gap:4px}
+@media (max-width:719px){.top:has(.cn-bell:not([hidden])){grid-template-columns:44px 1fr 132px}.top:has(.cn-bell:not([hidden])) .top-r{gap:0}.top:has(.cn-bell:not([hidden])) .wordmark{font-size:19px}}
 #theme-btn .moon{display:none}
 html[data-theme=light] #theme-btn .sun{display:none}
 html[data-theme=light] #theme-btn .moon{display:block}
@@ -1196,4 +1197,4 @@ window.sosSyncAdapter={
  },
  flush(){if(!$('sos-panel').hidden)save(true)}
 };
-</script><script src="/daily-sos-flow.js"></script><script type="module" src="/daily-sos-sync.js"></script><script type="module" src="/daily-sos-email.js"></script><script type="module" src="/daily-sos-circles.js"></script></body></html>
+</script><script src="/daily-sos-flow.js"></script><script type="module" src="/daily-sos-sync.js"></script><script type="module" src="/daily-sos-email.js"></script><script type="module" src="/daily-sos-circles.js"></script><script type="module" src="/circle-notifications-page.js"></script></body></html>

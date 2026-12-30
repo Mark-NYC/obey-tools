@@ -15,7 +15,7 @@
 <link rel="icon" href="/assets/images/favicons/favicon.ico"><link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/follow-circles.css"><script type="module" src="/i18n.js"></script>
 </head>
-<body><header class="sitehead"><a href="/daily-sos.html" class="back" aria-label="Back to today's reading"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg><span>Today’s reading</span></a><strong class="sitename">MULTIPLYING CIRCLES</strong><span class="spacer" aria-hidden="true"></span></header>
+<body><header class="sitehead"><a href="/daily-sos.html" class="back" aria-label="Back to today's reading"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg><span>Today’s reading</span></a><strong class="sitename">MULTIPLYING CIRCLES</strong><span class="spacer" id="bell-slot"></span></header>
 <main class="layout">
 <div id="loading" role="status">Checking your account…</div>
 <section id="auth-needed" hidden>
@@ -54,6 +54,7 @@
   <div class="row actions-row"><a class="primary linkbtn" id="circle-today-link" href="/daily-sos.html">Open this Circle’s reading</a><a class="primary linkbtn" id="circle-box-link" href="/conversation-box.html" hidden>Open your Conversation Box</a><button id="invite-top" class="secondary" type="button"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>Invite friends</button></div>
   <nav class="tabs" aria-label="Circle sections"><button type="button" data-tab="feed" aria-current="page">Prayer &amp; plans</button><button type="button" data-tab="conversations" id="tabs-conversations">Conversations</button><button type="button" data-tab="members">Members</button><button type="button" data-tab="about">Settings</button></nav>
   <div id="tab-feed">
+   <div id="focus-bar" class="focus-bar" hidden><button id="focus-clear" class="textbtn" type="button">See all messages</button></div>
    <p class="muted tab-intro">Passage reflections appear under each day’s reading. Use this space for prayer requests and plans.</p>
    <details class="composer" id="composer"><summary><span class="avatar me" aria-hidden="true"></span><span>Write to your Circle</span></summary>
    <form id="post-form" class="stack">
@@ -61,9 +62,8 @@
     <fieldset id="post-targets"><legend>Share with</legend><div id="post-target-list" class="chips"></div></fieldset>
     <details class="more-options"><summary>More options</summary>
      <label for="post-day">About a reading</label><select id="post-day"><option value="">No specific reading</option></select>
-     <label for="mention-search">Mention someone</label><input id="mention-search" maxlength="60" autocomplete="off" placeholder="Search members"><div id="mention-options" class="chips" aria-live="polite"></div><div id="mention-selected" class="chips" aria-label="Selected members to mention"></div><p class="hint">Mentions work when sharing with one Circle.</p>
     </details>
-    <p class="hint">Your SOS answers are never copied here.</p>
+    <p class="hint">Type @ to mention someone. Your SOS answers are never copied here.</p>
     <button class="primary" type="submit">Share</button></form></details>
    <div class="row filter-row"><label for="feed-filter" class="sr-only">Show</label><select id="feed-filter" aria-label="Filter posts"><option value="general">Prayer &amp; plans</option><option value="passage">Reflections by day</option><option value="recent">Everything recent</option></select>
    <span id="passage-filter" class="row" hidden><label for="passage-day" class="sr-only">Day</label><input type="number" id="passage-day" min="1" max="365" value="1" aria-label="Reading day"><button id="passage-go" class="secondary" type="button">Show</button></span></div>

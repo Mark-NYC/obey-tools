@@ -1,6 +1,7 @@
 import {supabase} from './supabase.js';
 import {communityAvatar,paintAvatar,loadAvatarMap} from './community-avatars.js';
 import {mountGoogleSignIn} from './google-profile-auth.js';
+import {attachMentions,mentionNodes} from './circle-mentions.js';
 
 // Community is optional: Daily SOS must remain fully usable if this module fails.
 const root=document.getElementById('following-together');
@@ -149,23 +150,29 @@ async function getNames(posts){
  for(const m of data||[])keys.set(m.circle_id+':'+m.user_id,m.display_name);
  keys.avatars=await loadAvatarMap(supabase,[...new Set((data||[]).map(m=>m.user_id))]);return keys;
 }
+const withTags=posts=>posts.flatMap(p=>[p,...(p.mentioned_user_ids||[]).map(id=>({circle_id:p.circle_id,author_id:id}))]);
+function messageText(post,names){
+ const p=element('p');
+ p.append(...mentionNodes(post.body,(post.mentioned_user_ids||[]).map(id=>({id,name:names.get(post.circle_id+':'+id)})).filter(x=>x.name)));
+ return p;
+}
 function labelOf(names,post){return names.get(post.circle_id+':'+post.author_id)||'Member'}
 async function loadReplies(post,container){
  container.replaceChildren(element('p','Loading replies…','following-muted following-loading'));
  const {data,error}=await supabase.from('follow_circle_posts')
-  .select('id,author_id,circle_id,body,created_at')
+  .select('id,author_id,circle_id,body,created_at,mentioned_user_ids')
   .eq('circle_id',post.circle_id).eq('parent_id',post.id)
   .order('created_at',{ascending:true}).limit(200);
  if(!container.isConnected)return;
  if(error){container.textContent='Could not load replies.';return}
  container.replaceChildren();
- const items=data||[],names=await getNames(items);
+ const items=data||[],names=await getNames(withTags(items));
  if(!container.isConnected||!user)return;
  for(const reply of items){
   const item=element('div',undefined,'following-reply'),text=element('div');
   const who=element('div',undefined,'following-reply-meta');
   who.append(element('strong',labelOf(names,reply)),element('span',when(reply.created_at),'following-time'));
-  text.append(who,element('p',reply.body));
+  text.append(who,messageText(reply,names));
   item.append(avatar(labelOf(names,reply),'following-avatar following-avatar-sm',names.avatars?.get(reply.author_id)),text);
   container.append(item);
  }
@@ -184,7 +191,7 @@ function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
  if(!firstVisit&&!seen.has(post.id)&&post.author_id!==user?.id){const n=element('span','New','following-new');who.append(n)}
  head.append(avatar(name,'following-avatar',names.avatars?.get(post.author_id)),who);
  const body=element('div',undefined,'following-post-body');
- body.append(element('p',post.body));
+ body.append(messageText(post,names));
  const controls=element('div',undefined,'following-actions');
  const replies=element('div',undefined,'following-replies');replies.hidden=true;
  const form=element('form',undefined,'following-reply-form');form.hidden=true;
@@ -192,6 +199,7 @@ function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
  input.setAttribute('aria-label','Reply to '+name);
  const submit=element('button',undefined,'following-send');submit.type='submit';submit.setAttribute('aria-label','Send reply');submit.append(icon('send'));
  form.append(input,submit);
+ const tags=attachMentions(input,{circles:()=>[post.circle_id],me:()=>user?.id});
  input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight+2,200)+'px'});
  let opened=false,count=replyCount;
  const replyLabel=()=>opened?'Hide replies':count?count+' repl'+(count===1?'y':'ies'):'Reply';
@@ -243,9 +251,9 @@ function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
   if(!text)return;submit.disabled=true;
   try{
    const {error}=await supabase.from('follow_circle_posts')
-    .insert({circle_id:post.circle_id,author_id:user.id,parent_id:post.id,body:text});
+    .insert({circle_id:post.circle_id,author_id:user.id,parent_id:post.id,body:text,mentioned_user_ids:await tags.ids(post.circle_id)});
    if(error)throw error;
-   input.value='';input.style.height='';
+   input.value='';input.style.height='';tags.reset();
    const n=await loadReplies(post,replies);if(typeof n==='number'){count=n;replyText.textContent=replyLabel()}
    // Confirm right where the reply was written.
    const mineNow=replies.querySelectorAll('.following-reply');const last=mineNow[mineNow.length-1];
@@ -293,7 +301,7 @@ async function fetchPosts(reset=true){
  loading=true;
  try{
   let query=supabase.from('follow_circle_posts')
-   .select('id,circle_id,author_id,body,created_at,parent_id,reading_day',{count:'exact'})
+   .select('id,circle_id,author_id,body,created_at,parent_id,reading_day,mentioned_user_ids',{count:'exact'})
    .eq('reading_day',requestedDay).is('parent_id',null)
    .order('created_at',{ascending:false}).order('id',{ascending:false});
   if(filter)query=query.eq('circle_id',filter);
@@ -302,7 +310,7 @@ async function fetchPosts(reset=true){
   const {data,error,count}=await query.range(offset,offset+size-1);
   if(error)throw error;
   if(serial!==requestId||requestedDay!==day())return;
-  const posts=data||[],names=await getNames(posts);
+  const posts=data||[],names=await getNames(withTags(posts));
   if(serial!==requestId||requestedDay!==day())return;
   const replyCounts=new Map();
   if(posts.length){
@@ -400,8 +408,9 @@ function openShareForm(){
  updateSubmitLabel();
 }
 function resetShareForm(){
- $('following-body').value='';setPrefilled(false);selectDefaultTarget();
+ $('following-body').value='';setPrefilled(false);selectDefaultTarget();shareTags?.reset();
 }
+let shareTags=null;
 // The day's Share step (daily-sos-flow.js). It offers your Circle first and
 // shows the exact note; only that note is ever posted.
 window.sosCircleShare={
@@ -452,6 +461,7 @@ async function reloadAccount(){
  }
 }
 if(root){
+ shareTags=attachMentions($('following-body'),{me:()=>user?.id,circles:()=>[...$('following-targets').querySelectorAll('input:checked')].map(x=>x.value)});
  const login=$('sos-sync-login'),loggedIn=$('sos-sync-logged-in');
  if(login){const note=element('p','','following-muted');note.setAttribute('role','status');login.append(note);mountGoogleSignIn(login,error=>{note.textContent=error})}
  if(loggedIn){const profile=element('a','My profile','secondary');profile.href='/my-profile.html';loggedIn.append(profile)}
@@ -488,7 +498,7 @@ if(root){
   if(!body)return;
   const submit=$('following-submit');submit.disabled=true;
   try{
-   const rows=targets.map(circle_id=>({circle_id,author_id:user.id,body,reading_day:day()}));
+   const rows=await Promise.all(targets.map(async circle_id=>({circle_id,author_id:user.id,body,reading_day:day(),mentioned_user_ids:await shareTags.ids(circle_id)})));
    const {error}=await supabase.from('follow_circle_posts').insert(rows);
    if(error)throw error;
    resetShareForm();

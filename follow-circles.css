@@ -260,3 +260,13 @@ legend{font-weight:650;font-size:14px;padding:0;margin-bottom:8px}
 .activity-option small{display:block;font-size:13px;color:var(--muted);margin-top:1px}
 .activities .hint{margin-top:4px}
 .activities .secondary{align-self:flex-start;margin-top:4px}
+
+/* Bell and a conversation opened from a notification */
+#bell-slot{justify-self:end}
+.focus-bar{margin:0 0 4px}
+.post.is-focus{border-bottom:0}
+@media(max-width:500px){
+ .sitehead:has(.cn-bell:not([hidden])){grid-template-columns:auto 1fr 44px;gap:4px}
+ .sitehead .spacer:has(.cn-bell:not([hidden])){display:block}
+ .sitehead:has(.cn-bell:not([hidden])) .sitename{font-size:18px}
+}

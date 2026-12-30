@@ -65,7 +65,8 @@ async function handle(body) {
     const args = Object.entries(body.args || {}).map(([k, v]) => {
       const i = (info.names || []).indexOf(k);
       if (i < 0) throw new Error('unknown argument ' + k);
-      return `${q(k)} => ${lit(v)}::${info.types[i]}`;
+      const arg = Array.isArray(v) && info.types[i].endsWith('[]') ? lit('{' + v.join(',') + '}') : lit(v); // ids only
+      return `${q(k)} => ${arg}::${info.types[i]}`;
     }).join(',');
     const call = `public.${q(body.rpc)}(${args})`;
     const sql = info.set ? `select coalesce(json_agg(r),'[]') from ${call} r`

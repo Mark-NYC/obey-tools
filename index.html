@@ -211,7 +211,7 @@
         @media (prefers-reduced-motion:reduce){.rs-bar.in .rs-sparks i{animation:none;opacity:.52;transform:none}}
         body,.acct-icon-btn{transition:padding-top .3s ease,top .3s ease}
         body.has-rs-bar{padding-top:100px}
-        body.has-rs-bar .acct-icon-btn{top:calc(max(16px, env(safe-area-inset-top, 0px)) + 40px)!important}
+        body.has-rs-bar .cn-home,body.has-rs-bar .acct-icon-btn{top:calc(max(16px, env(safe-area-inset-top, 0px)) + 40px)!important}
         @media (prefers-reduced-motion:reduce){.rs-bar,body,.acct-icon-btn{transition:none}}
 
         /* Conversation Box — live */
@@ -377,6 +377,7 @@
         }
     </style>
     <script type="module" src="/i18n.js"></script>
+    <script type="module" src="/circle-notifications-page.js"></script>
     <script src="/pwa.js" defer></script>
 </head>
 <body>
