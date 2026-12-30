@@ -33,7 +33,7 @@ for (const f of ['scripts/circles-test-bootstrap.sql', 'supabase/migrations/2026
   'supabase/migrations/20261124090000_follow_circle_activities.sql',
   'supabase/migrations/20261211120000_follow_circle_announcements.sql', 'supabase/migrations/20261211180000_follow_circle_guests.sql',
   'supabase/migrations/20261211200000_follow_circle_guest_lights.sql', 'supabase/migrations/20261211220000_follow_circle_column_guards.sql',
-  'supabase/migrations/20261230160000_community_avatars.sql', 'supabase/migrations/20261231090000_circle_notifications.sql',
+  'supabase/migrations/20261230160000_community_avatars.sql', 'supabase/migrations/20261231090000_circle_notifications.sql', 'supabase/migrations/20261231120000_circle_social.sql',
   // Proposed, not yet applied to production: Conversation Box transactional sync.
   'scripts/e2e/fixtures.sql', 'supabase/proposed/04_conversation_box_transactional_sync.sql']) await sql(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 
@@ -83,7 +83,7 @@ async function createCircle(page, name, {reading = true, conversations = true} =
 try {
   // ── No Circles ─────────────────────────────────────────────────────────
   const evan = await as('evan');
-  await openCircles(evan);
+  await openCircles(evan); await evan.waitForSelector('#empty-circles', {timeout: 5000}).catch(() => {});
   check(await evan.isVisible('#empty-circles') && !(await evan.isVisible('#daily-reading')), 'No Circles: empty state, no daily-reading line');
   await openReading(evan);
   check(!(await evan.isVisible('#reading-switch')), 'No Circles: Follow Daily shows no switcher');

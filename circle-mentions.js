@@ -126,10 +126,12 @@ export function attachMentions(box,{circles,me,onPick}){
  });
  return {
   // Ids to save with the message in one Circle. A failed lookup never blocks posting.
-  async ids(circle){
+  // strict: null when the lookup failed, so an edit never drops tags by accident.
+  async ids(circle,strict=false){
    if(!box.value.includes('@'))return [];
-   try{return mentionIds(box.value,(await circlePeople(circle)).filter(p=>p.id!==me()),picked).slice(0,MAX_MENTIONS)}catch{return []}
+   try{return mentionIds(box.value,(await circlePeople(circle)).filter(p=>p.id!==me()),picked).slice(0,MAX_MENTIONS)}catch{return strict?null:[]}
   },
+  keep(id){picked.add(id)},
   reset(){picked.clear();close()}
  };
 }

@@ -13,7 +13,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff"><title>Circles | FOLLOW DAILY | OBEY.TOOLS</title>
 <link rel="icon" href="/assets/images/favicons/favicon.ico"><link rel="stylesheet" href="/fonts.css">
-<link rel="stylesheet" href="/follow-circles.css"><script type="module" src="/i18n.js"></script>
+<link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="/follow-circles.css"><script type="module" src="/i18n.js"></script>
 </head>
 <body><header class="sitehead"><a href="/daily-sos.html" class="back" aria-label="Back to today's reading"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg><span>Today’s reading</span></a><strong class="sitename">MULTIPLYING CIRCLES</strong><span class="spacer" id="bell-slot"></span></header>
 <main class="layout">
@@ -124,12 +124,9 @@
     <label for="display-name">Your name</label><input id="display-name" maxlength="60" required>
     <label class="toggle"><input type="checkbox" id="show-progress"> Show my reading progress to members</label>
     <label class="toggle"><input type="checkbox" id="share-conversations"> Include my Conversation Box numbers (counts only, never names)</label>
-    <p class="subhead">Email me about</p>
-    <label class="toggle"><input type="checkbox" id="email-replies"> Replies to my posts</label>
-    <label class="toggle"><input type="checkbox" id="email-mentions"> Mentions</label>
-    <label class="toggle"><input type="checkbox" id="email-digest"> A weekly digest</label>
-    <label class="toggle" id="email-announcements-row" hidden><input type="checkbox" id="email-announcements"> Reminders from this Circle’s steward</label>
-    <p class="hint">Email delivery isn’t on yet. Your choices are saved for when it launches.</p>
+    <label class="toggle" id="mute-row" hidden><input type="checkbox" id="notify-muted"> Mute this Circle: only notify me when someone mentions me</label>
+    <label class="toggle" id="email-announcements-row" hidden><input type="checkbox" id="email-announcements"> Email me reminders from this Circle’s steward</label>
+    <p class="hint">Mentions, replies and encouragement show under the bell, not by email.</p>
     <button class="secondary" type="submit">Save</button></form></section>
    <section id="church-setting" class="setting" hidden><h3>Church</h3><p id="church-status" class="muted"></p><button id="church-unlink" class="secondary" type="button" hidden>Unlink from this church</button><p id="church-hint" class="hint">To link this Circle, open the Circle link from your church’s leader.</p></section>
    <section id="steward-controls" class="setting" hidden><h3>Steward</h3><label for="steward-transfer">Hand stewardship to</label><select id="steward-transfer"><option value="">Choose a member</option></select><button id="transfer-circle" type="button" class="secondary">Transfer stewardship</button></section>

@@ -2,6 +2,7 @@ import {supabase} from './supabase.js';
 import {communityAvatar,paintAvatar,loadAvatarMap} from './community-avatars.js';
 import {mountGoogleSignIn} from './google-profile-auth.js';
 import {attachMentions,mentionNodes} from './circle-mentions.js';
+import {messageMenu,editedTag} from './circle-actions.js';
 
 // Community is optional: Daily SOS must remain fully usable if this module fails.
 const root=document.getElementById('following-together');
@@ -151,6 +152,7 @@ async function getNames(posts){
  keys.avatars=await loadAvatarMap(supabase,[...new Set((data||[]).map(m=>m.user_id))]);return keys;
 }
 const withTags=posts=>posts.flatMap(p=>[p,...(p.mentioned_user_ids||[]).map(id=>({circle_id:p.circle_id,author_id:id}))]);
+const menuFor=(post,text,done)=>messageMenu({post,me:user.id,text,done,say:message});
 function messageText(post,names){
  const p=element('p');
  p.append(...mentionNodes(post.body,(post.mentioned_user_ids||[]).map(id=>({id,name:names.get(post.circle_id+':'+id)})).filter(x=>x.name)));
@@ -160,7 +162,7 @@ function labelOf(names,post){return names.get(post.circle_id+':'+post.author_id)
 async function loadReplies(post,container){
  container.replaceChildren(element('p','Loading replies…','following-muted following-loading'));
  const {data,error}=await supabase.from('follow_circle_posts')
-  .select('id,author_id,circle_id,body,created_at,mentioned_user_ids')
+  .select('id,author_id,circle_id,parent_id,body,created_at,updated_at,mentioned_user_ids')
   .eq('circle_id',post.circle_id).eq('parent_id',post.id)
   .order('created_at',{ascending:true}).limit(200);
  if(!container.isConnected)return;
@@ -171,8 +173,9 @@ async function loadReplies(post,container){
  for(const reply of items){
   const item=element('div',undefined,'following-reply'),text=element('div');
   const who=element('div',undefined,'following-reply-meta');
-  who.append(element('strong',labelOf(names,reply)),element('span',when(reply.created_at),'following-time'));
-  text.append(who,messageText(reply,names));
+  who.append(element('strong',labelOf(names,reply)),element('span',when(reply.created_at),'following-time'),editedTag(reply));
+  const words=messageText(reply,names);
+  text.append(who,words,menuFor(reply,words,change=>change==='hide'?fetchPosts(true):loadReplies(post,container)));
   item.append(avatar(labelOf(names,reply),'following-avatar following-avatar-sm',names.avatars?.get(reply.author_id)),text);
   container.append(item);
  }
@@ -188,10 +191,11 @@ function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
  const sub=element('span',circleLabel(post.circle_id),'following-circle');
  const time=when(post.created_at);
  who.append(sub);if(time)who.append(element('span',time,'following-time'));
+ who.append(editedTag(post));
  if(!firstVisit&&!seen.has(post.id)&&post.author_id!==user?.id){const n=element('span','New','following-new');who.append(n)}
  head.append(avatar(name,'following-avatar',names.avatars?.get(post.author_id)),who);
  const body=element('div',undefined,'following-post-body');
- body.append(messageText(post,names));
+ const words=messageText(post,names);body.append(words);
  const controls=element('div',undefined,'following-actions');
  const replies=element('div',undefined,'following-replies');replies.hidden=true;
  const form=element('form',undefined,'following-reply-form');form.hidden=true;
@@ -242,7 +246,7 @@ function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
   }catch(err){mine=was;paint();message(err.message,true)}
   finally{busy=false}
  });
- controls.append(replyToggle,encourage);
+ controls.append(replyToggle,encourage,menuFor(post,words,()=>fetchPosts(true)));
  const sent=element('p','','following-sent');sent.setAttribute('role','status');
  body.append(controls,encouraged,replies,form,sent);
  card.append(head,body);
@@ -301,7 +305,7 @@ async function fetchPosts(reset=true){
  loading=true;
  try{
   let query=supabase.from('follow_circle_posts')
-   .select('id,circle_id,author_id,body,created_at,parent_id,reading_day,mentioned_user_ids',{count:'exact'})
+   .select('id,circle_id,author_id,body,created_at,updated_at,parent_id,reading_day,mentioned_user_ids',{count:'exact'})
    .eq('reading_day',requestedDay).is('parent_id',null)
    .order('created_at',{ascending:false}).order('id',{ascending:false});
   if(filter)query=query.eq('circle_id',filter);

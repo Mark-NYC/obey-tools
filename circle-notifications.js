@@ -2,10 +2,23 @@
 // when something new arrives. Hidden when signed out, not in a Circle, or offline.
 import {supabase} from './supabase.js';
 import {communityAvatar,loadAvatarMap} from './community-avatars.js';
+import {pushState,turnOn,turnOff} from './circle-push.js';
 const EVERY=30000;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
-export const linkFor=n=>'/follow-circles.html?circle='+encodeURIComponent(n.circle_id)+'&post='+encodeURIComponent(n.root);
-export const sentence=n=>n.kind==='mention'?' mentioned you':n.kind==='reply'?' replied to you':' also replied';
+export const linkFor=n=>'/follow-circles.html?circle='+encodeURIComponent(n.circle_id)+(n.kind==='report'?'&tab=members':'&post='+encodeURIComponent(n.root));
+const WORDS={mention:' mentioned you',reply:' replied to you',thread:' also replied',encourage:' encouraged you',pray:' prayed with you',report:' was reported'};
+export const sentence=n=>WORDS[n.kind]||' wrote to you';
+// Several people encouraging one message is one line, not five.
+export function group(list){
+ const out=[],by=new Map();
+ for(const n of list){
+  const key=n.kind==='encourage'||n.kind==='pray'?n.kind+n.post:n.id,g=by.get(key);
+  if(g){g.ids.push(n.id);if(!g.names.includes(n.actor))g.names.push(n.actor);g.read&&=n.read;g.seen&&=n.seen}
+  else{const x={...n,ids:[n.id],names:[n.actor]};by.set(key,x);out.push(x)}
+ }
+ return out;
+}
+const people=names=>names.length<3?names.join(' and '):names[0]+' and '+(names.length-1)+' others';
 export function ago(iso,now=Date.now()){
  const m=Math.max(0,Math.round((now-Date.parse(iso))/60000));
  return m<1?'Just now':m<60?m+'m':m<1440?Math.round(m/60)+'h':m<10080?Math.round(m/1440)+'d':new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric'});
@@ -22,6 +35,8 @@ const CSS=`.cn-bell{position:relative;display:grid;place-items:center;width:44px
 .cn-panel p{margin:4px 10px 14px;color:#6b6b72}
 .cn-item{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;padding:10px;border-radius:12px;color:inherit;text-decoration:none}
 .cn-item:hover{background:#f4f4f5}.cn-item.cn-new{background:#e6f5ee}
+.cn-push{padding:10px;margin-top:4px;border-top:1px solid #e7e7ea;font-size:14px;color:#5c5c63}
+.cn-push button{min-height:44px;padding:8px 16px;border:1px solid #d1d1d6;border-radius:999px;background:#fff;color:#1c1c1e;font:inherit;font-weight:700;cursor:pointer}
 .cn-face{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:#ececef}
 .cn-item small,.cn-item span.cn-snip{display:block;color:#5c5c63;font-size:13px;overflow-wrap:anywhere}
 .cn-toasts{position:fixed;z-index:1700;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom,0px));width:min(420px,calc(100vw - 24px))}
@@ -46,28 +61,36 @@ export function mountNotifications(place,{currentPost=null}={}){
  }
  function row(n,fresh){
   const a=el('a',undefined,'cn-item'+(fresh?' cn-new':''));a.href=linkFor(n);
-  const t=el('span'),line=el('span');line.append(el('strong',n.actor),sentence(n));
+  const t=el('span'),line=el('span');line.append(el('strong',people(n.names)),sentence(n));
   t.append(line,el('span',n.snippet,'cn-snip'),el('small',n.circle+' · '+ago(n.at)));
   a.append(communityAvatar(n.actor,'cn-face',faces.get(n.actor_id)),t);
-  a.addEventListener('click',()=>{mark([n.id],true)});return a;
+  a.addEventListener('click',()=>{mark(n.ids,true)});return a;
  }
  function close(focus){if(!panel)return;panel.remove();panel=null;bell.setAttribute('aria-expanded','false');if(focus)bell.focus()}
  function open(){
   toasts.replaceChildren();
   panel=el('section',undefined,'cn-panel');panel.setAttribute('aria-label','Notifications');panel.append(el('h2','Notifications'));
-  if(items.length)panel.append(...items.map(n=>row(n,!n.read)));
+  if(items.length)panel.append(...group(items).map(n=>row(n,!n.read)));
   else panel.append(el('p','Nothing yet. When someone mentions you or replies to you in a Circle, it shows here.'));
-  document.body.append(panel);
+  document.body.append(panel);phone(panel);
   const r=bell.getBoundingClientRect();panel.style.top=r.bottom+6+'px';panel.style.right=Math.max(8,document.documentElement.clientWidth-r.right)+'px';
   if(panel.getBoundingClientRect().left<8){panel.style.right='8px'}
   bell.setAttribute('aria-expanded','true');
   if(unread){mark(null,true);items=items.map(n=>({...n,read:true,seen:true}));unread=0;paint()}
   (panel.querySelector('a')||bell).focus();
  }
- function toast(fresh){
+ async function phone(root){
+  const box=el('div',undefined,'cn-push');let state;try{state=await pushState()}catch{return}
+  const say={off:'Get these on this device, even when the site is closed.',on:'On for this device.',blocked:'Notifications are blocked for this site in your browser settings.',install:'On iPhone, first add OBEY.TOOLS to your Home Screen: tap Share, then Add to Home Screen. Open it from there and tap the bell.'};
+  const draw=(s,note)=>{box.replaceChildren(el('div',note||say[s]));if(s==='off'||s==='on'){const b=el('button',s==='on'?'Turn off':'Turn on notifications');b.type='button';
+   b.addEventListener('click',async()=>{b.disabled=true;try{draw(await (s==='on'?turnOff():turnOn()))}catch{draw(s,'That didn’t work. Please try again.')}});box.append(b)}};
+  if(!say[state]||!root.isConnected)return;draw(state);root.append(box);
+ }
+ function toast(list){
+  const fresh=group(list);
   const box=el('div',undefined,'cn-toast');
   if(fresh.length===1)box.append(row(fresh[0]));
-  else{const a=el('a',undefined,'cn-item');a.href='#';const t=el('span');t.append(el('strong',fresh.length+' new notifications'),el('span','From '+[...new Set(fresh.map(n=>n.actor))].slice(0,3).join(', '),'cn-snip'));
+  else{const a=el('a',undefined,'cn-item');a.href='#';const t=el('span');t.append(el('strong',fresh.length+' new notifications'),el('span','From '+[...new Set(fresh.flatMap(n=>n.names))].slice(0,3).join(', '),'cn-snip'));
    const face=el('span',undefined,'cn-face');face.innerHTML=BELL;face.firstChild.setAttribute('width','18');a.append(face,t);a.addEventListener('click',e=>{e.preventDefault();open()});box.append(a)}
   const x=el('button','×');x.type='button';x.setAttribute('aria-label','Dismiss');x.addEventListener('click',()=>box.remove());box.append(x);
   toasts.replaceChildren(box);clearTimeout(hide);
@@ -89,17 +112,18 @@ export function mountNotifications(place,{currentPost=null}={}){
    if(here.length){mark(here.map(n=>n.id),true);unread=Math.max(0,unread-here.length);for(const n of here)n.read=n.seen=true}
    paint();
    const fresh=items.filter(n=>!n.seen&&!n.read);
-   const need=[...new Set(items.map(n=>n.actor_id))].filter(i=>!faces.has(i));
+   const need=[...new Set(items.map(n=>n.actor_id).filter(Boolean))].filter(i=>!faces.has(i));
    if(need.length){const found=await loadAvatarMap(supabase,need);for(const i of need)faces.set(i,found.get(i));if(who!==uid)return}
    if(fresh.length&&!panel){toast(fresh);mark(fresh.map(n=>n.id),false)}
   }catch{/* offline: keep what is on screen */}finally{busy=false}
  }
  function account(next){if(next===uid)return;uid=next;stamp=null;items=[];unread=0;faces=new Map();close();toasts.replaceChildren();paint();if(uid)check();else bell.hidden=true}
  bell.addEventListener('click',()=>panel?close():open());
- document.addEventListener('click',e=>{if(panel&&!panel.contains(e.target)&&!bell.contains(e.target)&&!toasts.contains(e.target))close()});
+ document.addEventListener('click',e=>{if(panel&&e.target.isConnected&&!panel.contains(e.target)&&!bell.contains(e.target)&&!toasts.contains(e.target))close()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel)close(true)});
  document.addEventListener('visibilitychange',check);
  setInterval(check,EVERY);
+ navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='circle-notification')check()});
  supabase.auth.onAuthStateChange((_e,s)=>queueMicrotask(()=>account(s?.user?.id||null)));
  supabase.auth.getUser().then(r=>account(r.data?.user?.id||null)).catch(()=>{});
  return {check};

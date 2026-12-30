@@ -124,11 +124,6 @@ legend{font-weight:650;font-size:14px;padding:0;margin-bottom:8px}
 .post .actions{margin:6px 0 0 -10px}
 .act{border:0;background:none;border-radius:999px;padding:8px 10px;min-height:40px;font-size:14px;font-weight:600;color:var(--muted)}
 .act:hover{background:var(--soft);color:var(--ink)}
-.more{position:relative}
-.more>summary{list-style:none;cursor:pointer;min-width:40px;min-height:40px;display:grid;place-items:center;border-radius:999px;color:var(--muted);font-size:12px;letter-spacing:.1em}
-.more>summary::-webkit-details-marker{display:none}
-.more>summary:hover{background:var(--soft)}
-.more-menu{position:absolute;z-index:5;left:0;top:42px;min-width:180px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.12)}
 .menu-item{display:block;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:10px 12px;font-size:14px;min-height:40px}
 .menu-item:hover{background:var(--soft)}
 .replies .reply{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:8px 0;font-size:14px}
@@ -205,7 +200,6 @@ legend{font-weight:650;font-size:14px;padding:0;margin-bottom:8px}
 .prayer-body{margin:2px 0;font-size:15px;color:var(--ink-2);overflow-wrap:anywhere}
 .prayer small,.activity small{color:var(--muted);font-size:12px}
 .prayer-actions{display:flex;align-items:center;gap:2px;flex:none}
-.prayer-actions .more-menu{left:auto;right:0}
 .pray-btn{min-height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--soft-2);font-weight:700;font-size:13px;white-space:nowrap}
 .pray-btn.on{background:var(--green-soft);color:var(--green-ink)}
 .activity{display:flex;gap:12px;align-items:flex-start;padding:10px 0}
@@ -260,6 +254,13 @@ legend{font-weight:650;font-size:14px;padding:0;margin-bottom:8px}
 .activity-option small{display:block;font-size:13px;color:var(--muted);margin-top:1px}
 .activities .hint{margin-top:4px}
 .activities .secondary{align-self:flex-start;margin-top:4px}
+
+/* Reports to review */
+.report{padding:14px 0;border-top:1px solid var(--line)}
+.report p{margin:4px 0}
+.report-body{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px;border-radius:12px;background:#fff}
+.reply .cm-more{margin-left:-14px}
+.reply .cm-more>summary{min-height:32px}
 
 /* Bell and a conversation opened from a notification */
 #bell-slot{justify-self:end}
