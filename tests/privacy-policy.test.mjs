@@ -29,3 +29,10 @@ test('deletion text matches the deployed flow (explicit confirmation, not a requ
     assert.ok(settings.includes("delete_my_account_with_owned_content") && settings.includes('account_deletion_impact'))
     assert.ok(/confirm/i.test(policy) && /permanently deleted/.test(policy))
 })
+
+test('retention wording covers the Conversation Box archive and maintenance copies (migration 04 is live)', () => {
+    assert.ok(/archive/.test(policy) && /deleted with your account/.test(policy), 'removed-people archive and its deletion')
+    assert.ok(/database maintenance/.test(policy) && /then deleted/.test(policy), 'maintenance copies and their limited retention')
+    // The 30-day period is promised only once migration 06 is applied.
+    assert.ok(!/30 days/.test(policy), 'do not promise 30 days before 06 is applied')
+})

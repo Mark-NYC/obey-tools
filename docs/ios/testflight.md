@@ -14,9 +14,9 @@ can't be sent to App Review or released. The workflow doesn't touch the
 website, Supabase or anyone's data.
 
 **Versioning.** The version comes from `app/package.json` (1.0.0). The build
-number is the workflow's run number, so it goes up on every upload. After setup,
-every push to the iOS branch that changes the app uploads a new build
-automatically. You can also run it by hand: Actions → TestFlight → Run workflow.
+number is the workflow's run number, so it goes up on every upload. Uploads
+are deliberate: run it by hand from `main` (Actions → TestFlight → Run
+workflow). Next release: `docs/ios/next-testflight-release.md`.
 
 ---
 
@@ -63,7 +63,7 @@ App Store Connect → Integrations → Revoke.
 ### 4. Build
 
 GitHub → **Actions** → **TestFlight** → **Run workflow** → branch
-`claude/keen-heisenberg-czraan` → **Run workflow**. It takes about 20 minutes. The run
+**main** → **Run workflow**. The workflow refuses any other branch. It takes about 20 minutes. The run
 summary says "Uploaded to TestFlight". Apple then processes the build (5–30
 minutes) and emails you.
 
