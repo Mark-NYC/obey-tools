@@ -1,4 +1,5 @@
 import {supabase} from './supabase.js';
+import {safetyMenu,hiddenPeople} from './circle-safety.js';
 const $=id=>document.getElementById(id);
 let user=null,circles=[],request=0;
 const chapter=()=>window.proverbsBridge?.chapter?.()||new Date().getDate();
@@ -21,6 +22,7 @@ async function refresh(){
   renderOptions();await loadPosts();
  }catch(error){$('proverbs-circle-status').textContent='Circles are temporarily unavailable. Your reading and SOS are unaffected.';say(error.message,true)}
 }
+const safety=post=>safetyMenu({client:supabase,userId:user.id,post,context:'Proverbs '+chapter(),say,onHidden:loadPosts});
 async function loadPosts(){
  const current=++request,container=$('proverbs-circle-posts');container.replaceChildren();
  if(!user||!circles.length)return;
@@ -28,8 +30,9 @@ async function loadPosts(){
  try{
   const ids=circles.map(c=>c.circle_id);
   const {data,error}=await supabase.from('follow_proverbs_posts').select('id,circle_id,author_id,body,chapter,created_at,parent_id').in('circle_id',ids).eq('chapter',chapter()).order('created_at',{ascending:false}).limit(40);
-  if(error)throw error;if(current!==request)return;
-  const posts=(data||[]).filter(p=>!p.parent_id),authors=[...new Set(posts.map(p=>p.author_id))],names=new Map();
+  if(error)throw error;
+  const hidden=await hiddenPeople(supabase,user.id);if(current!==request)return;
+  const posts=(data||[]).filter(p=>!p.parent_id&&!hidden.has(p.author_id)),authors=[...new Set(posts.map(p=>p.author_id))],names=new Map();
   if(authors.length){const {data:members,error:memberError}=await supabase.from('follow_circle_members').select('circle_id,user_id,display_name').in('circle_id',ids).in('user_id',authors).limit(200);if(!memberError)(members||[]).forEach(m=>names.set(m.circle_id+':'+m.user_id,m.display_name))}
   container.replaceChildren();
   if(!posts.length){const p=document.createElement('p');p.className='circle-message';p.textContent='No one has shared on Proverbs '+chapter()+' yet.';container.append(p)}
@@ -47,7 +50,7 @@ async function loadPosts(){
    const actions=document.createElement('div');actions.className='circle-actions';
    const like=document.createElement('button');like.type='button';like.textContent=(liked.has(post.id)?'♥':'♡')+' '+(counts.get(post.id)||0);like.setAttribute('aria-label',liked.has(post.id)?'Remove your reaction':'React to this post');
    like.addEventListener('click',async()=>{like.disabled=true;try{const query=supabase.from('follow_proverbs_reactions');const {error}=liked.has(post.id)?await query.delete().eq('post_id',post.id).eq('user_id',user.id):await query.insert({post_id:post.id,user_id:user.id});if(error)throw error;await loadPosts()}catch(error){say('Could not update reaction. '+error.message,true)}finally{like.disabled=false}});
-   const replyButton=document.createElement('button');replyButton.type='button';replyButton.textContent='Reply';actions.append(like,replyButton);article.append(actions);
+   const replyButton=document.createElement('button');replyButton.type='button';replyButton.textContent='Reply';actions.append(like,replyButton);if(post.author_id!==user.id)actions.append(safety(post));article.append(actions);
    const replies=document.createElement('div');replies.className='circle-replies';replies.hidden=true;article.append(replies);
    replyButton.addEventListener('click',async()=>{
     replies.hidden=!replies.hidden;if(replies.hidden)return;
@@ -57,7 +60,7 @@ async function loadPosts(){
     if(error){replies.textContent='Could not load replies.';return}
     const authorIds=[...new Set((items||[]).map(item=>item.author_id))],replyNames=new Map();
     if(authorIds.length){const {data:members}=await supabase.from('follow_circle_members').select('user_id,display_name').eq('circle_id',post.circle_id).in('user_id',authorIds);for(const member of members||[])replyNames.set(member.user_id,member.display_name)}
-    for(const item of items||[]){const row=document.createElement('div');row.className='circle-reply';const name=document.createElement('strong');name.textContent=replyNames.get(item.author_id)||'Circle member';const text=document.createElement('p');text.textContent=item.body;row.append(name,text);replies.append(row)}
+    for(const item of (items||[]).filter(item=>!hidden.has(item.author_id))){const row=document.createElement('div');row.className='circle-reply';const name=document.createElement('strong');name.textContent=replyNames.get(item.author_id)||'Circle member';const text=document.createElement('p');text.textContent=item.body;row.append(name,text);if(item.author_id!==user.id)row.append(safety({...item,circle_id:post.circle_id}));replies.append(row)}
     const form=document.createElement('form'),input=document.createElement('textarea'),send=document.createElement('button');input.required=true;input.maxLength=3000;input.rows=2;input.placeholder='Write a reply…';input.setAttribute('aria-label','Write a reply');send.type='submit';send.textContent='Send reply';form.append(input,send);
     form.addEventListener('submit',async event=>{event.preventDefault();send.disabled=true;const {error}=await supabase.from('follow_proverbs_posts').insert({parent_id:post.id,circle_id:post.circle_id,author_id:user.id,chapter:post.chapter,body:input.value.trim()});if(error){say('Could not reply. '+error.message,true);send.disabled=false;return}say('Reply shared.');replyButton.click();replyButton.click();send.disabled=false});
     replies.append(form)

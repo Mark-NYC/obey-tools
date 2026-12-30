@@ -33,6 +33,8 @@ export const PRIVATE_DEVICE_KEYS = [
     'conversations-synced', 'cbMarks-synced', 'churchAssessment-synced', 'obey-local-owner', 'obey-sync-recovery',
     // Follow Daily Circles: which friends' reflections were seen
     'obeytools:following:seen:v1',
+    // Follow & Fish 2027 invitation waiting for its email link: name and email
+    'obey-follow-fish-2027-pending',
     // Leader tools: last network and checklist opened
     'mawl_last_network', 'mawl_last_checklist',
 ]

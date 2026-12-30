@@ -60,7 +60,7 @@ command"), and native Conversation Box storage.
    "OBEY.TOOLS"), bundle ID `tools.obey.app` (register it under Certificates,
    IDs & Profiles first), SKU `obey-tools-ios`.
 3. In Xcode: Signing → choose your **paid team** (not Personal Team). Set
-   `MARKETING_VERSION` (1.0.0) and bump `CURRENT_PROJECT_VERSION` for every upload.
+   `MARKETING_VERSION` and bump `CURRENT_PROJECT_VERSION` for every upload.
 4. Archive: **Product → Archive** (destination "Any iOS Device") → Organizer →
    **Distribute App → App Store Connect → Upload**. Or automate it in CI with the
    API key: `xcodebuild archive` + `xcodebuild -exportArchive` with

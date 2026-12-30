@@ -27,6 +27,7 @@ The test pins this exact list. A page that opts out without review fails CI.
 | `navigators-bible-plan.html` | ~426 | Reading plan: large content set |
 | `proverbs-daily.html` | ~60 | Proverbs UI |
 | `privacy.html` | ~29 | Legal text: needs a reviewed translation, not machine text |
+| `2027.html`, `my-profile.html`, `rise-and-shine-prayer.html`, `fast-reading.html` | not counted | English only since December 2026 |
 | `follow-circles.html` | ~10 shell (more after sign-in) | Circles UI |
 | `support.html` | ~8 | |
 | `follow-daily-manage.html` | ~7 | Email preferences |

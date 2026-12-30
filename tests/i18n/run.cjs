@@ -69,7 +69,7 @@ const stub=`export function createClient(){const query=new Proxy(function(){},{g
   // must still initialise i18n and keep the chosen language, but lay out their
   // English content left-to-right. Adding a page here is a reviewed decision:
   // any other page that opts out fails this test.
-  const ENGLISH_ONLY=['daily-sos.html','follow-circles.html','follow-daily-confirm.html','follow-daily-manage.html','navigators-bible-plan.html','proverbs-daily.html','privacy.html','support.html','21-day-fast.html','circle-email.html'];
+  const ENGLISH_ONLY=['daily-sos.html','follow-circles.html','follow-daily-confirm.html','follow-daily-manage.html','navigators-bible-plan.html','proverbs-daily.html','privacy.html','support.html','21-day-fast.html','circle-email.html','2027.html','fast-reading.html','my-profile.html','rise-and-shine-prayer.html'];
   const optedOut=pages.filter(file=>/<html[^>]*data-content-lang="en"/.test(fs.readFileSync(path.join(ROOT,file),'utf8')));
   assert.deepEqual(optedOut.sort(),[...ENGLISH_ONLY].sort(),'Only the reviewed English-only pages may opt out of Urdu layout');
   for(const file of pages){errors=[];await page.goto('http://127.0.0.1:8098/'+file+'?lang=ur',{waitUntil:'domcontentloaded'});try{await page.waitForFunction(()=>window.i18n?.isReady,{timeout:8000});}catch{failures.push({file,error:'i18n not ready',errors});continue;}
@@ -123,7 +123,7 @@ const stub=`export function createClient(){const query=new Proxy(function(){},{g
     assert.ok((await hearing.locator('.inline-bible-wrap [data-bible-ref="' + storyRef + '"]').textContent()).includes('Biblica®'), name+' Urdu story');
     if (commandRef) {
       assert.ok((await hearing.locator('.command-reading [data-bible-ref="' + commandRef + '"]').textContent()).includes('Biblica®'), name+' Urdu command');
-      assert.ok((await hearing.locator('.command-reading summary').textContent()).includes('OUCV'), name+' Urdu command label');
+      assert.ok((await hearing.locator('.command-reading summary.command-inline-link').textContent()).includes('OUCV'), name+' Urdu command label');
     } else assert.equal(await hearing.locator('.command-reading').count(),0);
   }
   console.log('PASS all twelve command pages retain published Urdu Scripture');

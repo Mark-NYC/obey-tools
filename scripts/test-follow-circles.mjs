@@ -30,7 +30,9 @@ assert(migration.includes('created_at>now()'),'spam throttle missing');
 assert(migration.includes('follow_circle_removed_members'),'removed users must not rejoin with old links');
 assert(migration.includes('if exists(select 1 from public.follow_circle_removed_members'),'join must reject removed users');
 assert(migration.includes('order by joined_at,user_id limit'),'progress and membership pagination must match');
+const authNeeded=html.slice(html.indexOf('id="auth-needed"'),html.indexOf('</section>',html.indexOf('id="auth-needed"')));
+for(const [,tag] of js.matchAll(/\$\('auth-needed'\)\.querySelector\('(\w+)'\)/g))assert(authNeeded.includes('<'+tag),'signed-out invitation needs <'+tag+'>');
 assert(css.includes('@media(max-width:500px)'),'mobile CSS missing');
 // Browser module is syntax checked via Node's --check separately in CI.
-new Script(js.replace(/^import[^\n]*\n/,''),{filename:'follow-circles.js'});
+new Script(js.replace(/^import[^\n]*\n/gm,''),{filename:'follow-circles.js'});
 console.log('Follow Circles static contracts: PASS');

@@ -1,6 +1,7 @@
 import {supabase} from './supabase.js';
-import {communityAvatar,paintAvatar,loadAvatarMap} from './community-avatars.js';
+import {communityAvatar,paintAvatar,loadAvatarMap,communityProfilesReady} from './community-avatars.js';
 import {mountGoogleSignIn} from './google-profile-auth.js';
+import {safetyMenu} from './circle-safety.js';
 
 // Community is optional: Daily SOS must remain fully usable if this module fails.
 const root=document.getElementById('following-together');
@@ -166,12 +167,14 @@ async function loadReplies(post,container){
   const who=element('div',undefined,'following-reply-meta');
   who.append(element('strong',labelOf(names,reply)),element('span',when(reply.created_at),'following-time'));
   text.append(who,element('p',reply.body));
+  if(reply.author_id!==user.id)text.append(safety(reply));
   item.append(avatar(labelOf(names,reply),'following-avatar following-avatar-sm',names.avatars?.get(reply.author_id)),text);
   container.append(item);
  }
  if(items.length===200)container.append(element('p','More replies are in the Circle.','following-muted'));
  return items.length;
 }
+const safety=post=>safetyMenu({client:supabase,userId:user.id,post,linkable:true,say:message,onHidden:()=>fetchPosts(true)});
 function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
  const card=element('article',undefined,'following-post');
  const name=labelOf(names,post);
@@ -235,6 +238,7 @@ function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
   finally{busy=false}
  });
  controls.append(replyToggle,encourage);
+ if(user&&!own)controls.append(safety(post));
  const sent=element('p','','following-sent');sent.setAttribute('role','status');
  body.append(controls,encouraged,replies,form,sent);
  card.append(head,body);
@@ -419,7 +423,7 @@ window.sosCircleShare={
   fetchPosts(true);
  }
 };
-let circlesLoaded=false;
+let circlesLoaded=false,profileLink=null;
 function applyPrimarySchedule(){
  // Sync can finish before your Circles load; wait for them so the jump isn't lost.
  if(!circlesLoaded)return;
@@ -436,6 +440,7 @@ async function reloadAccount(){
   window.sosAccountEmail=user?.email||''; // prefills the daily-email prompt
   if(!user)bridge()?.setSchedule?.(null);
   if(user){
+   communityProfilesReady(supabase).then(ok=>{if(profileLink){profileLink.hidden=!ok;profileLink.style.display=ok?'':'none'}});
    const id=user.id;loadAvatarMap(supabase,[id]).then(photos=>{
     if(user?.id===id){myPhoto=photos.get(id)||null;const me=root.querySelector('.following-avatar-me');if(me)paintAvatar(me,myName(),myPhoto)}
    });
@@ -454,7 +459,7 @@ async function reloadAccount(){
 if(root){
  const login=$('sos-sync-login'),loggedIn=$('sos-sync-logged-in');
  if(login){const note=element('p','','following-muted');note.setAttribute('role','status');login.append(note);mountGoogleSignIn(login,error=>{note.textContent=error})}
- if(loggedIn){const profile=element('a','My profile','secondary');profile.href='/my-profile.html';loggedIn.append(profile)}
+ if(loggedIn){const profile=element('a','My profile','secondary');profile.href='/my-profile.html';profile.hidden=true;profile.style.display='none';loggedIn.append(profile);profileLink=profile}
  $('following-independent').addEventListener('click',async()=>{
   if(!user)return;
   const b=$('following-independent');b.disabled=true;

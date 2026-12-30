@@ -37,6 +37,20 @@ html.oa-has-bar :is(.menu-navigation, .cb-top):has(> .oa-dup-home):not(:has(> :n
 html.oa-has-bar .menu-account { display: none !important; }
 /* Study pages pad their header for the notch themselves; the bar already does. */
 html.oa-has-bar .top-nav { padding: 10px 12px 9px !important; }
+/* Home's Rise & Shine bar is fixed to the top of the website. In the app that
+   spot belongs to the status bar and the Account / Settings buttons. */
+html.oa-has-bar .rs-bar { top: var(--oa-top); z-index: 1300; padding-top: 0; }
+html.oa-home body.has-rs-bar { padding-top: 56px !important; }
+/* Reading-plan headers are a 3-column grid whose first cell is the Home link
+   hidden below: keep the title and menu in their own columns. */
+html.oa-has-bar .top:has(> .oa-dup-home) > .wordmark { grid-column: 2; }
+html.oa-has-bar .top:has(> .oa-dup-home) > button { grid-column: 3; }
+/* Sticky Read / SOS tabs stop below the bar, not underneath it. */
+html.oa-has-bar .tracker { top: var(--oa-top) !important; }
+/* 4-1-1 tabs pad for the notch themselves; the bar already does. */
+html.oa-has-bar .tabs-wrap { top: var(--oa-top) !important; padding-top: 8px !important; }
+/* An emailed sign-in link opens Safari and signs in there, not in the app. */
+html.oa-native #magic-sign-in { display: none !important; }
 /* Duplicate Home pills / wordmark links at the top of pages (see app-shell.js). */
 html.oa-has-bar .oa-dup-home, html.oa-has-bar .oa-dup-home-row { display: none !important; }
 
