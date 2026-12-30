@@ -47,9 +47,9 @@ connection.
    `scripts/e2e/conversation-box-sync.e2e.mjs`.
 7. **Sign-out and account deletion keep device data in the app.** Deletion detaches the device data from the deleted account. On the website, every sign-out removes every account-tied key from the browser (shared computers). That covers notes, sync copies, the recovery list and the Daily SOS and Navigators account copies. The data stays safe in the account. Anonymous use is unaffected, and you are warned before signing out with unsynced edits. Full key list: `docs/privacy-storage.md`.
 
-Commands of Christ and Stories of Hope progress keep their existing union merge
-(a checked step is never lost; un-checking on one device can come back from
-another). That is the safe direction for "never lose progress".
+Commands of Christ, Stories of Hope and Signs of John progress use a three-way
+merge (`story-progress.js`): steps done on any device are kept, and a step
+unchecked or reset on one device stays that way on the others.
 
 ## Storage audit: does data survive restarts and updates?
 
