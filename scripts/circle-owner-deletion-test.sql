@@ -1,4 +1,4 @@
--- Local test for supabase/proposed/07_circle_owner_account_deletion.sql. NEVER production.
+-- Local test for supabase/migrations/20261230205036_circle_owner_account_deletion.sql. NEVER production.
 -- Run after circles-test-bootstrap.sql and the follow_circle migrations.
 \set ON_ERROR_STOP 1
 insert into auth.users(id, email) values
@@ -17,7 +17,7 @@ do $$ begin
   begin delete from auth.users where id = 'a0000000-0000-4000-8000-000000000003'; raise exception 'FAIL: expected RESTRICT';
   exception when foreign_key_violation or restrict_violation then null; end;
 end $$;
-\i supabase/proposed/07_circle_owner_account_deletion.sql
+\i supabase/migrations/20261230205036_circle_owner_account_deletion.sql
 delete from auth.users where id = 'a0000000-0000-4000-8000-000000000003';
 delete from auth.users where id = 'a0000000-0000-4000-8000-000000000005';
 do $$ begin

@@ -10,11 +10,11 @@ and Circles, without the `**` marks that the App Store shows as plain text.
 
 ## Before submitting
 
-1. Apply `supabase/proposed/07_circle_owner_account_deletion.sql`. Until then, a
-   Circle leader can't delete their account, and the privacy policy is wrong.
+1. Done 2026-12-30: Circle leaders can delete their account
+   (`supabase/migrations/20261230205036_circle_owner_account_deletion.sql`).
 2. Raise the sending limit on the email provider. New accounts and password
    resets failed on December 30, 2026 because the daily limit was reached.
-3. Merge to `main`, after step 1, so the website and privacy policy match the app.
+3. Done 2026-12-30: merged to `main`.
 4. Create a demo account (below).
 5. Test the TestFlight build on a real iPhone: `development.md` has the checklist.
 6. Confirm permission for the Bible texts in the app (ESV and the others).

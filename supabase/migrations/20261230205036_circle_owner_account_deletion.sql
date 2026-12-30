@@ -1,4 +1,4 @@
--- PROPOSED: NOT APPLIED. Needs owner approval before it touches production.
+-- APPLIED to production on 2026-12-30 with the owner's approval.
 -- Release blocker for the iOS app (App Store guideline 5.1.1(v)): anyone who
 -- started a Circle cannot delete their account, because follow_circles.owner_id
 -- is ON DELETE RESTRICT. Confirmed in production on 2026-12-30.
@@ -9,7 +9,7 @@
 -- still replace it later: drop this trigger when 05 is applied.
 --
 -- Test:     scripts/circle-owner-deletion-test.sql
--- Rollback: 07_circle_owner_account_deletion_rollback.sql
+-- Rollback: supabase/proposed/07_circle_owner_account_deletion_rollback.sql
 begin;
 
 -- Hand each owned Circle to another member (a steward first, then the
