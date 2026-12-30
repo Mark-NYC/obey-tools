@@ -1,3 +1,7 @@
+// Signed in, progress also follows the account (story-progress.js).
+const accountSync = import('/story-progress.js').catch(() => null);
+function syncToAccount() { accountSync.then(m => m?.changed()); }
+
 (function () {
     // All commands share the UI; each page retains its own source cards and progress.
     const commandLabel = document.body.dataset.commandLabel || '';
@@ -24,6 +28,7 @@
     ].map((step, index) => ({ ...step, number: index + 1 }));
     let accordionRoot, phaseRoot, openStepNumber = null;
     let wasComplete = false, studyReady = false;
+    let quiet = false;
     window.addEventListener('load', () => setTimeout(() => { studyReady = true; }, 800), { once: true });
 
     const personIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.6-4 3.7-6.5 7.5-6.5s6.9 2.5 7.5 6.5"/></svg>';
@@ -264,7 +269,7 @@
         document.getElementById('progressFill').style.width = (count / steps.length * 100) + '%';
         document.getElementById('next-command-panel')?.classList.toggle('visible', count === steps.length);
         const complete = count === steps.length;
-        if (complete && !wasComplete && studyReady && !window.__suppressCloudToast) showNotification(T('common.study_complete', 'Study complete'));
+        if (complete && !wasComplete && studyReady && !quiet) showNotification(T('common.study_complete', 'Study complete'));
         wasComplete = complete;
     }
     function setOpenStep(number) {
@@ -352,6 +357,15 @@
         setOpenStep(null);
         new MutationObserver(syncAccordion).observe(content, { subtree: true, attributes: true, attributeFilter: ['class'] });
     }
+    // Progress arrived from the account: show it, without a "complete" message.
+    window.addEventListener('story:progress-synced', () => {
+        initializeProgress();
+        document.querySelectorAll('.content .card').forEach(node => node.classList.toggle('completed', completedCards.includes(node.dataset.card)));
+        document.querySelectorAll('.content .step-dot').forEach(dot => dot.classList.toggle('completed', !!stepProgress[dot.closest('.card').dataset.card]?.includes(dot.dataset.step)));
+        quiet = true;
+        syncAccordion();
+        quiet = false;
+    });
     const originalResetAll = window.resetAll;
     window.resetAll = function () {
         if (originalResetAll() !== true) return;

@@ -10,9 +10,9 @@ verified" at the bottom.
 | Tool | Offline + no account | Saves on device | Optional account sync | Needs internet |
 |---|---|---|---|---|
 | **Conversation Box** | ✅ add, move, notes, next step: tested. Rename, delete and follow-up date use the same save path but aren't separately tested. Image sharing isn't tested offline. | `conversations`, `submittedEvents`, `submittedGreenLights` | ✅ three-way merge, conflicts kept (below) | Map contributions only. They're queued offline and sent when back online and signed in. |
-| **Stories of Hope** (list, selector, 8 stories) | ✅ incl. embedded CSB passages | `hope-*-progress`, `-steps` | ✅ union merge (`command-progress.js`) | Google Forms story requests |
+| **Stories of Hope** (list, selector, 8 stories) | ✅ incl. embedded CSB passages | `hope-*-progress`, `-steps` | ✅ three-way merge (`story-progress.js`) | Google Forms story requests |
 | **4-1-1 (4 Questions)** | ✅ all tabs, presenter, 3 Circles diagram | nothing to save | n/a | n/a |
-| **Commands of Christ** (list + 12 studies) | ✅ incl. embedded CSB passages | `command-*-progress`, `-steps` | ✅ union merge | n/a |
+| **Commands of Christ** (list + 12 studies) | ✅ incl. embedded CSB passages | `command-*-progress`, `-steps` | ✅ three-way merge (`story-progress.js`) | n/a |
 | **Church Circle** | ✅ present + assess health, status, generation, baptisms | `churchAssessmentState`, `isChurch`, `churchGeneration`, `baptismCount` | ✅ three-way merge, conflicts kept | n/a |
 | Signs of John (8 signs) | ✅ | `john-*-progress` | no (device only) | n/a |
 | Bible Study (daily plan) | ✅ plan and reading list | n/a | n/a | **Passage text**: links to BibleGateway (NIV can't be bundled). The Urdu passages are bundled. |
