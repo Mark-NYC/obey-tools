@@ -69,7 +69,9 @@ try{
  check(await bob.isVisible('#circle-bell')&&await fits(bob),'Circles page shows the bell on a phone, no sideways scroll');await shot(bob,'7-conversation');
 
  // ── A reply, live, on the daily reading page ──────────────────────────────
- await go(alice,'/daily-sos.html','#circle-bell:not([hidden])');
+ // Let the page's own "replied to you" line load first: if it loads after the reply, it
+ // announces the reply itself and the pop-up rightly stays away.
+ await go(alice,'/daily-sos.html','#circle-bell:not([hidden])');await alice.waitForLoadState('networkidle');
  await bob.fill('.post .reply-form textarea','Praying for you');await bob.click('.reply-form .send');await bob.waitForSelector('.reply');
  check(await kinds('alice')==='reply:Praying for','The author is notified of a reply');
  await alice.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await alice.waitForSelector('.cn-toast');
