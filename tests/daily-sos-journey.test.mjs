@@ -123,3 +123,25 @@ test('activity names who replied or encouraged, once each',()=>{
  assert.equal(J.activitySentence({replied:['Maya'],encouraged:['Maya']}),'Maya replied and encouraged you')
  assert.equal(J.activitySentence({replied:['Maya'],encouraged:['Sam']}),'Maya replied to you. Sam encouraged you')
 })
+
+test('the first three days in a row are celebrated, and a missed day is never mentioned',()=>{
+ const now=new Date(2027,0,3,8).getTime(),full={read:true,insight:true,say:'a',obey:'b'}
+ const on=(index,at)=>Object.fromEntries(['read','insight','say','obey'].map((f,n)=>[(index+1)+':'+f,at+n*1000]))
+ const at=back=>new Date(2027,0,3-back,21).getTime()
+ const row=(backs,when=now)=>J.daysInARow({index:9,now:when,
+  entries:Object.fromEntries([...backs.map((_,i)=>[i,full]),[9,full]]),
+  revisions:Object.assign({},...backs.map((b,i)=>on(i,at(b))))})
+ assert.equal(row([]),1);assert.equal(row([1]),2);assert.equal(row([1,2]),3)
+ assert.equal(row([1,2,3]),0,'nothing counts past three')
+ assert.equal(row([2]),1,'a gap simply starts again')
+ assert.equal(row([1,2,0],new Date(2027,0,3,22).getTime()),0,'a second reading the same day is not another day')
+ const imported={entries:{0:full,1:full,9:full},revisions:{...on(0,at(1)),...on(1,at(1))},index:9,now}
+ assert.equal(J.daysInARow(imported),1,'a bulk import says nothing about when someone read')
+ assert.equal(J.daysInARow({entries:{0:full},revisions:{...on(0,at(1)),'1:share':now},index:9,now}),2,'sharing later does not move the day')
+ assert.equal(J.celebration({day:1,count:1,row:1}).title,'You started')
+ assert.equal(J.celebration({day:5,count:5,row:1}).title,'Day 5 complete','no fresh start message after time away')
+ assert.equal(J.celebration({day:2,count:2,row:2}).title,'Two days in a row')
+ assert.equal(J.celebration({day:3,count:3,row:3}).encourage,true)
+ assert.equal(J.celebration({day:7,count:7,newMilestone:7,row:3}).title,'7 readings completed','a milestone comes first')
+ assert.equal(J.celebration({day:4,count:4,row:0}).line,'That’s 4 readings so far.')
+})
