@@ -159,7 +159,7 @@ test('the finish-screen map shows only real lights and leaves the page colors al
  assert.match(circles,/RiseMap\(canvas,\{actualOnly:true,spread:false,sky:false,/)
  assert.match(map,/else if\(!spread\)d\.on=1e9/,'places without a signup stay dark')
  assert.match(map,/if\(!sky\);else if\(reduce\)paintSky\(1\)/)
- assert.match(circles,/now>=new Date\(2027,0,22\)/,'gone after the fast')
+ assert.match(circles,/fasted together, from/,'stays up after the fast, in the past tense')
 })
 
 test('faces come only from the reader’s own Circles',()=>{
@@ -167,4 +167,11 @@ test('faces come only from the reader’s own Circles',()=>{
  assert.match(circles,/user\?supabase\.rpc\('sos_together_faces'/,'guests never ask for faces')
  assert.match(sql,/m\.progress_visible/);assert.match(sql,/follow_circle_blocks/)
  assert.match(sql,/from public,anon;/)
+})
+
+test('a light is added only by saying yes, keeps three digits and can be undone',()=>{
+ const circles=read('daily-sos-circles.js'),sql=read('supabase/migrations/20261231200000_sos_map_regions.sql'),policy=read('privacy.html')
+ assert.match(circles,/if\(user\)await askForLight/);assert.match(circles,/remove_map_light/)
+ assert.match(circles,/first 3 digits/);assert.match(policy,/first three digits/)
+ assert.match(sql,/zip3 ~ '\^\[0-9\]\{3\}\$'/);assert.match(sql,/revoke all on public\.sos_map_regions from public,anon,authenticated/)
 })
