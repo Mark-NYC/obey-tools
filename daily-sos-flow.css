@@ -108,12 +108,18 @@ body[data-step=share] #save-state{display:none!important}
 #done-panel .celebrate{flex-direction:column;align-items:center;gap:12px;margin:0;padding:8px 0 4px;background:none;text-align:center}
 #done-panel .celebrate>div{width:100%}
 #done-panel .celebrate svg.done-mark{width:84px;height:84px}
+#done-panel .celebrate:has(.finish-map) svg.done-mark{width:52px;height:52px}
 #done-panel .celebrate strong{font-size:28px;letter-spacing:-.5px}
 /* Always dark, so the lights read in either theme. */
-#done-panel .finish-map{margin:16px 0 6px;padding:14px 16px 12px;border-radius:18px;background:#0e0d0c;border:1px solid #2b2822}
-#done-panel .finish-map canvas{display:block;width:100%;max-width:340px;margin:0 auto;aspect-ratio:975/610}
-#done-panel .finish-map figcaption{margin-top:8px;font-size:14px;font-weight:600;color:#c6c3bb}
-#done-panel .celebrate .together{margin-top:10px;font-size:16px;font-weight:700;color:var(--green-ink)}
+#done-panel .finish-map{margin:12px 0 2px;padding:10px 12px 10px;border-radius:18px;background:#0e0d0c;border:1px solid #2b2822}
+#done-panel .finish-map canvas{display:block;width:100%;max-width:264px;margin:0 auto;aspect-ratio:975/610}
+#done-panel .finish-map figcaption{margin-top:4px;font-size:13px;font-weight:600;color:#c6c3bb}
+#done-panel .celebrate .together{margin-top:14px}
+#done-panel .celebrate .together p{margin:0;font-size:16px;font-weight:700;color:var(--green-ink)}
+.together-faces{display:flex;justify-content:center;margin-bottom:8px}
+.together-faces .following-avatar{width:42px;height:42px;font-size:14px;letter-spacing:-.3px;box-shadow:0 0 0 2px var(--bg,#0e0d0c)}
+.together-faces .following-avatar+.following-avatar{margin-left:-7px}
+.together-faces .together-more{background:linear-gradient(var(--green-soft),var(--green-soft)) var(--bg);color:var(--ink)}
 #done-panel .celebrate-links{justify-content:center}
 .done-shared{margin:10px 0 0;text-align:center;font-weight:650;color:var(--green-ink)}
 .done-box{margin-top:12px;padding:16px 18px;border-radius:22px;background:var(--card);overflow-wrap:anywhere}

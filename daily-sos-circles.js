@@ -596,16 +596,31 @@ if(root){
    window.RiseMap(canvas,{actualOnly:true,spread:false,sky:false,loadLights:()=>Promise.resolve(j)});
   }catch{}
  });
- // Just finished: how many others read this passage today. A count from the
- // server, never names, and nothing at all until enough people have.
+ // Just finished: who else read this passage today. Everyone sees a count,
+ // once enough people have read. Members also see the faces of people in their
+ // own Circles, so one friend is enough to feel it.
  window.addEventListener('sos:day-completed',async e=>{
   if(!e.detail?.fresh)return;
   const box=document.querySelector('#status .celebrate > div'),n=day();
   if(!box)return;
   try{
-   const {data,error}=await supabase.rpc('sos_together_today',{p_day:n});
-   if(error||!(data>=4)||!box.isConnected||box.querySelector('.together'))return;
-   box.querySelector('p').after(element('p','You and '+data+' others read Day '+n+' today.','together'));
+   const [total,friends]=await Promise.all([supabase.rpc('sos_together_today',{p_day:n}),
+    user?supabase.rpc('sos_together_faces',{p_day:n}):{data:[]}]);
+   const count=!total.error&&total.data>=4?total.data:0,faces=friends.error?[]:friends.data||[];
+   if(!count&&!faces.length)return;
+   const photos=faces.length?await loadAvatarMap(supabase,faces.map(f=>f.user_id)):new Map();
+   if(!box.isConnected||box.querySelector('.together'))return;
+   const wrap=element('div',undefined,'together');
+   if(faces.length){
+    const row=element('div',undefined,'together-faces');
+    row.append(avatar(myName(),'following-avatar',myPhoto),...faces.map(f=>avatar(f.display_name,'following-avatar',photos.get(f.user_id))));
+    const more=count-faces.length;
+    if(more>0){const m=element('span','+'+more,'following-avatar together-more');m.setAttribute('aria-hidden','true');row.append(m)}
+    wrap.append(row);
+   }
+   const first=f=>String(f.display_name||'').trim().split(/\s+/)[0]||'a friend';
+   wrap.append(element('p',(count?'You and '+count+' others':J().listNames(['You',...faces.map(first)],3))+' read Day '+n+' today.'));
+   box.querySelector('p').after(wrap);
   }catch{}
  });
  window.addEventListener('sos:sync-applied',()=>{
