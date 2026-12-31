@@ -386,6 +386,7 @@ html[data-theme=light] #theme-btn .moon{display:block}
 }</script>
 <main class="content">
 <div class="col day-head">
+ <div id="activity-line" class="activity-line" role="status" hidden></div>
  <div class="hero-day">
   <p class="hero-meta"><span id="day-label">Day 1</span></p>
   <h2 class="daytitle" id="title"></h2>
@@ -609,8 +610,7 @@ function entry(day=state.day){return state.entries[day]||{}}
 function resumeDay(snapshot){
  const entries=snapshot.entries||{};
  let day=Math.max(0,Math.min(readings.length-1,Number(snapshot.day)||0));
- const complete=e=>!!(e&&e.read&&e.insight&&String(e.say||'').trim()&&String(e.obey||'').trim()&&String(e.share||'').trim());
- while(day<readings.length-1&&complete(entries[day]))day++;
+ while(day<readings.length-1&&window.OBEY_SOS_JOURNEY.isComplete(entries[day]))day++;
  return day;
 }
 const hasLinkedDay=Number.isInteger(linkedDay)&&linkedDay>=1&&linkedDay<=readings.length;
@@ -627,7 +627,7 @@ function markPart(part){
  render();if(celebrate())window.dispatchEvent(new CustomEvent('sos:day-completed',{detail:{fresh:true}}));
  return true;
 }
-const isComplete=e=>!!(e&&e.read&&e.insight&&String(e.say||'').trim()&&String(e.obey||'').trim()&&String(e.share||'').trim());
+const isComplete=e=>window.OBEY_SOS_JOURNEY.isComplete(e);
 // The reader's "today": a primary Circle's shared calendar day, otherwise the
 // furthest point of personal progress (one reading per day, at their own pace).
 let homeDay=state.day;
@@ -956,7 +956,7 @@ function save(silent=false){
  if(!silent){
   const done=isComplete(entry()),fresh=done&&celebrate();
   if(done&&!fresh&&celebratedDay!==state.day){$('status').classList.add('complete');$('status').textContent='Day '+(state.day+1)+' is complete and saved.'}
-  else if(!done){$('status').classList.remove('complete');$('status').textContent=hasAnswer?(e.say&&e.obey&&e.share?'SOS saved. Read the passage and Insight to complete the day.':'Saved. Finish the rest anytime.'):'Write one answer to start. You can finish the rest later.'}
+  else if(!done){$('status').classList.remove('complete');$('status').textContent=hasAnswer?(e.say&&e.obey?'SOS saved. Read the passage and Insight to complete the day.':'Saved. Finish the rest anytime.'):'Write one answer to start. You can finish the rest later.'}
   if(done)window.dispatchEvent(new CustomEvent('sos:day-completed',{detail:{fresh}}));
  }
  renderAfterSave();
@@ -977,7 +977,7 @@ function celebrate(){
  const before=storedMilestones(),count=completedCount();
  const fresh=J.MILESTONES.filter(m=>count>=m&&!before.includes(m)).pop()||null;
  recordMilestones();
- const c=J.celebration({day:i+1,count,newMilestone:fresh});
+ const c=J.celebration({day:i+1,count,newMilestone:fresh,row:J.daysInARow({entries:state.entries,revisions:readRevisions(),index:i})});
  const box=document.createElement('div');box.className='celebrate';
  box.innerHTML='<svg class="done-mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20"/><path d="M12 20.5l5.5 5.5L28.5 15"/></svg>';
  const text=document.createElement('div');
@@ -988,6 +988,8 @@ function celebrate(){
   const q=node('p',fastEnd?'You finished Rise & Shine. Who could you invite to read the next 21 days with you?':'Who could you begin following Jesus with?','invite-q');text.append(q);
  }
  const links=document.createElement('div');links.className='celebrate-links';
+ // Day three turns a personal win into a word for someone else.
+ if(c.encourage){const a=node('a','Encourage someone in your Circle');a.href='/follow-circles.html';links.append(a)}
  const journey=node('button','See your journey');journey.type='button';journey.addEventListener('click',journeyDialog);links.append(journey);
  if(fresh||fastEnd){
   const inv=node('button','Invite a friend');inv.type='button';
@@ -1087,7 +1089,7 @@ document.querySelectorAll('[data-check]').forEach(b=>b.addEventListener('click',
 }));
 $('friends-line').addEventListener('click',()=>{$('following-together').scrollIntoView({behavior:'smooth',block:'start'})});
 $('following-manage').addEventListener('click',function(){this.href='/follow-circles.html?day='+(state.day+1)});
-$('share-btn').addEventListener('click',async()=>{if(!$('sos-panel').hidden)save(true);const r=readings[state.day],e=entry(),msg='Following Jesus’ Way · SOS: '+r[0]+' ('+r[1]+')\nSay: '+(e.say||'')+'\nObey: '+(e.obey||'')+'\nShare: '+(e.share||'')+'\nhttps://obey.tools/daily-sos.html';try{if(navigator.share)await navigator.share({title:'Following Jesus’ Way · SOS',text:msg});else if(navigator.clipboard){await navigator.clipboard.writeText(msg);$('send-status').textContent='Copied to clipboard.'}else $('send-status').textContent='Sharing is unavailable here.'}catch(err){if(err.name!=='AbortError')$('send-status').textContent='Sharing failed.'}});
+$('share-btn').addEventListener('click',sendToFriend);
 
 const MENU_KEY='obeytools:daily-sos:preferences:v1';
 let prefs={startDate:null,paused:false,reminderTime:'07:00',timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||'local'};
@@ -1107,6 +1109,39 @@ function dialog(title,body,confirmText=null,onConfirm=null){
  overlay.hidden=false;overlay.querySelector('.dialog-card').scrollTop=0;cancelBtn.focus({preventScroll:true})
 }
 function node(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el}
+// Send to a friend: the person sees and edits the exact message first. It starts
+// with the passage only; their own answers are added only if they choose to.
+function sendToFriend(){
+ if(!$('sos-panel').hidden)save(true);
+ const r=readings[state.day],e=entry(),url='https://obey.tools/daily-sos.html?day='+(state.day+1);
+ const body=node('div',null,'send-friend'),label=node('label','Your message. Change anything you like.'),box=node('textarea');
+ box.id='send-text';box.rows=7;box.maxLength=4000;label.htmlFor=box.id;
+ box.value='I read '+r[1]+' today: '+r[0]+'. Want to read it with me?\n\n'+url;
+ body.append(label,box);
+ const extras=[['say','Add what God is saying','What God is saying to me: '],['obey','Add my step','My step: ']].filter(([k])=>String(e[k]||'').trim());
+ if(extras.length){
+  const row=node('div',null,'chips');
+  for(const [k,text,lead] of extras){
+   const b=node('button',text),line=lead+String(e[k]).trim()+'\n\n';b.type='button';b.setAttribute('aria-pressed','false');
+   b.addEventListener('click',()=>{
+    const on=box.value.includes(line);
+    if(on)box.value=box.value.replace(line,()=>'');
+    else{const at=box.value.lastIndexOf(url);box.value=at<0?box.value.trimEnd()+'\n\n'+line.trim():box.value.slice(0,at)+line+box.value.slice(at)}
+    b.setAttribute('aria-pressed',String(!on));autoGrow(box);
+   });
+   row.append(b);
+  }
+  body.append(row,node('p','Your answers stay private unless you add them.','flow-hint'));
+ }
+ dialog('Send to a friend',body,navigator.share?'Send':'Copy message',async()=>{
+  const text=box.value.trim();if(!text)return;
+  try{
+   if(navigator.share)await navigator.share({text});
+   else{await navigator.clipboard.writeText(text);$('send-status').textContent='Copied. Paste it in a text to your friend.'}
+  }catch(err){if(err.name!=='AbortError')$('send-status').textContent='That didn’t work. Please try again.'}
+ });
+ autoGrow(box);
+}
 function planShare(){const text="Following Jesus’ Way: a Gospel harmony focused on how Jesus made disciples. Practice SOS: Say, Obey, Share. https://obey.tools/daily-sos.html";
  closeMenu();
  if(navigator.share){navigator.share({title:'Following Jesus’ Way',text,url:'https://obey.tools/daily-sos.html'}).catch(()=>{})}
@@ -1175,10 +1210,7 @@ window.sosCircleBridge={
  // Today's Say and Obey, only to offer them as a starting point for a Circle
  // reflection. Nothing is shared until the person taps Share.
  answers:()=>{const e=entry();return {say:String(e.say||'').trim(),obey:String(e.obey||'').trim()}},
- completed:()=>{
-  const e=entry();
-  return !!(e.read&&e.insight&&String(e.say||'').trim()&&String(e.obey||'').trim()&&String(e.share||'').trim());
- }
+ completed:()=>isComplete(entry())
 };
 recordMilestones(); // already-earned milestones are kept, never celebrated retroactively
 render();

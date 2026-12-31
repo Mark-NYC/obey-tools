@@ -291,6 +291,17 @@
         .icon-btn:active { opacity: 0.75; }
         .ico { width: 1em; height: 1em; display: block; flex: none; }
 
+        :is(.layer-toggle,.legend-row,.following-line)[hidden] { display:none !important; }
+        /* ── Following, on the same map as conversations ───────────── */
+        .following-line { margin:0; padding:8px 16px 10px; font-size:13px; line-height:1.35; color:#3a3a3c; }
+        .following-line b { font-size:16px; font-weight:800; color:#1c1c1e; font-variant-numeric:tabular-nums; }
+        .following-line i, .legend-dot { display:inline-block; width:11px; height:11px; margin-right:6px; border-radius:50%; background:rgb(47,111,208); vertical-align:-1px; }
+        .legend-dot.fast { background:rgb(233,186,84); }
+        body.theme-dark .following-line { color:#cfd5e0; }
+        body.theme-dark .following-line b { color:#fff; }
+        .fast-light { border-radius:50%; background:#ffd36b; border:1.5px solid #9a6a10; box-shadow:0 0 7px 3px rgba(255,205,90,.75); pointer-events:none; }
+        .map-glow { border-radius:50%; pointer-events:none; }
+
         /* ── Map legend ────────────────────────────────────────────── */
         .map-legend {
             padding: 12px 16px;
@@ -481,7 +492,7 @@
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            transform: translate(-50%, -50%);
+            translate: -50% -50%; /* Leaflet owns transform */
             width: max-content;
             background: rgba(20, 22, 28, 0.82);
             color: #fff;
@@ -1201,6 +1212,8 @@
                 </div>
             </div>
 
+            <p class="following-line" id="following-line" hidden><i></i><b id="following-n"></b> <span data-i18n="map_views.following_line">people reading the Daily SOS</span> · <span id="following-when"></span></p>
+
             <!-- ── MAP CONTROLS (shown on Map tab) ─────────────────── -->
             <div id="map-controls">
                 <div class="layer-toggles">
@@ -1220,6 +1233,10 @@
                         <input type="checkbox" id="toggle-counts" checked onchange="renderMap()">
                         <span data-i18n="site_text.s_35ecb6036dd4">Counts</span>
                     </label>
+                    <label class="layer-toggle" id="layer-following" hidden>
+                        <input type="checkbox" id="toggle-following" checked onchange="renderMap()">
+                        <span data-i18n="map_views.following">Following</span>
+                    </label>
                 </div>
 
                 <div class="filters">
@@ -1229,7 +1246,7 @@
                     <select class="filter-select" id="map-city" onchange="handleCitySelectionZoom(this.value); renderMap()">
                         <option value="" data-i18n="how_were_doing.filter_all">All Cities</option>
                     </select>
-                    <select class="filter-select" id="map-date" onchange="renderMap()">
+                    <select class="filter-select" id="map-date" onchange="loadLayers().then(renderMap)">
                         <option value="30" data-i18n="how_were_doing.period_30">Last 30 Days</option>
                         <option value="7" data-i18n="how_were_doing.period_7">Last 7 Days</option>
                         <option value="90" data-i18n="how_were_doing.period_90">Last 3 Months</option>
@@ -1267,6 +1284,8 @@
                         <div class="legend-swatch" style="background:#3a3a3c;"></div>
                         <span class="legend-label" data-i18n="how_were_doing.legend_church">Church</span>
                     </div>
+                    <div class="legend-row" id="legend-following" hidden style="margin-top:6px;"><span class="legend-label"><i class="legend-dot"></i><b data-i18n="map_views.following">Following</b>. <span data-i18n="map_views.following_note">A region lights up once 3 people there add their ZIP code.</span></span></div>
+                    <div class="legend-row" id="legend-lights" hidden style="margin-top:6px;"><span class="legend-label"><i class="legend-dot fast"></i><b id="lights-n"></b> <span data-i18n="map_views.lights_line">of us, fasting together</span>. <span id="lights-note"></span></span></div>
                 </div>
 
                 <div class="map-footer" id="map-last-updated"></div>
@@ -1337,6 +1356,7 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="/geo.js"></script>
+    <script src="/rise-map-places.js"></script>
     <script>
     // ── Icons (inline SVG, stroke = currentColor) ─────────────────────────────
     const ICONS = {
@@ -1355,6 +1375,71 @@
     }
     function icon(name) {
         return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>'
+    }
+
+    // ── Following and the fast, layered on the conversation map ──────────────
+    // Following (Daily SOS) comes as totals from map_following(): regions with
+    // fewer than 3 readers never reach the page, so nobody can be singled out.
+    // Without either total the page is simply the conversation map.
+    const LIGHTS_URL = 'https://mjiswwujcsmayuytoaul.supabase.co/functions/v1/follow-circle-announcements/lights?campaign=fast21'
+    const FOLLOW = '47,111,208', FISH = '232,112,44'
+    let following = null, riseLights = null, glowLayer = null
+    const isOn = id => document.getElementById(id).checked
+
+    function mergedLights(pairs) {
+        const at = {}
+        ;(pairs || []).forEach(([dot, n]) => { if (window.RiseMapPlaces[dot]) at[dot] = (at[dot] || 0) + n })
+        return Object.entries(at).map(([dot, n]) => ({ lat: window.RiseMapPlaces[dot][0], lng: window.RiseMapPlaces[dot][1], n }))
+    }
+    async function loadLayers() {
+        const sel = document.getElementById('map-date')
+        const [f, l] = await Promise.all([
+            window.supabase.rpc('map_following', { p_days: parseInt(sel.value) }).then(r => r.error ? null : r.data, () => null),
+            riseLights || fetch(LIGHTS_URL).then(r => r.ok ? r.json() : null).catch(() => null)
+        ])
+        following = f; riseLights = l && l.count ? l : null
+        const show = (id, on) => { document.getElementById(id).hidden = !on }
+        show('following-line', f); show('layer-following', f); show('legend-following', f)
+        show('legend-lights', riseLights)
+        if (f) {
+            setText('following-n', Number(f.people).toLocaleString())
+            setText('following-when', sel.options[sel.selectedIndex].textContent.toLowerCase())
+        }
+        if (riseLights) {
+            const n = riseLights.lights.length
+            setText('lights-n', riseLights.count.toLocaleString())
+            setText('lights-note', tr('map_views.lights_note', { n }, 'January 1–21, 2027. Lights on in ' + n + ' places.'))
+        }
+        if (document.querySelector('.overlay-panel.sheet-peek')) window.__setSheet('peek')
+    }
+    // Glows are sized in pixels so they read as heat at any zoom, bigger where
+    // more is happening.
+    function glow(lat, lng, rgb, size, strength) {
+        if (window.innerWidth < 768) size = Math.max(26, size * .55)
+        L.marker([lat, lng], { zIndexOffset: -100000, interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [size, size],
+            html: '<div class="map-glow" style="width:' + size + 'px;height:' + size + 'px;background:radial-gradient(circle,rgba(' + rgb + ',' + strength + ') 0,rgba(' + rgb + ',' + strength * .45 + ') 38%,rgba(' + rgb + ',0) 70%)"></div>' }) }).addTo(glowLayer)
+    }
+    function renderGlow(conversations) {
+        if (!glowLayer) glowLayer = L.layerGroup().addTo(map)
+        glowLayer.clearLayers()
+        const country = document.getElementById('map-country').value
+        if (following && isOn('toggle-following') && (!country || country === 'US'))
+            mergedLights(Object.entries(following.regions || {}).map(([zip3, n]) => [window.RiseMapZips[zip3], n]))
+                .forEach(p => glow(p.lat, p.lng, FOLLOW, 46 + 15 * Math.sqrt(Math.min(p.n, 40)), .62))
+        // Closer in, the exact circles take over from the glow.
+        if (map.getZoom() < 9) {
+            const cells = {}
+            conversations.forEach(b => {
+                const k = b.lat.toFixed(0) + ',' + b.lon.toFixed(0), n = b.spiritualCount + b.discoveryCount * 2
+                const c = cells[k] || (cells[k] = { la: 0, lo: 0, n: 0 })
+                c.la += b.lat * n; c.lo += b.lon * n; c.n += n
+            })
+            Object.values(cells).forEach(c => glow(c.la / c.n, c.lo / c.n, FISH, 34 + 11 * Math.sqrt(Math.min(c.n, 60)), Math.min(.45 + c.n / 60, .8)))
+        }
+        // Everyone who fasted together: small steady lights, always on.
+        if (riseLights && (!country || country === 'US')) mergedLights(riseLights.lights).forEach(p =>
+            L.marker([p.lat, p.lng], { zIndexOffset: -50000, interactive: false, keyboard: false,
+                icon: L.divIcon({ className: 'fast-light', iconSize: [9, 9] }) }).addTo(glowLayer))
     }
 
     // ── Map state ────────────────────────────────────────────────────────────
@@ -1450,6 +1535,7 @@
                 if (typeof s.spiritual === 'boolean') document.getElementById('toggle-spiritual').checked = s.spiritual
                 if (typeof s.discovery === 'boolean') document.getElementById('toggle-discovery').checked = s.discovery
                 if (typeof s.counts    === 'boolean') document.getElementById('toggle-counts').checked    = s.counts
+                if (typeof s.following === 'boolean') document.getElementById('toggle-following').checked = s.following
             } catch (_) { /* bad JSON — keep HTML defaults (all checked) */ }
         }
         // No saved state → HTML defaults (all three checked) apply as-is
@@ -1460,7 +1546,8 @@
             churches:  document.getElementById('toggle-churches').checked,
             spiritual: document.getElementById('toggle-spiritual').checked,
             discovery: document.getElementById('toggle-discovery').checked,
-            counts:    document.getElementById('toggle-counts').checked
+            counts:    document.getElementById('toggle-counts').checked,
+            following: document.getElementById('toggle-following').checked
         }))
     }
 
@@ -1593,7 +1680,7 @@
         const sheet = document.querySelector('.overlay-panel')
         const grip = document.getElementById('sheet-grip')
         if (!sheet || !grip) return
-        const PEEK = () => 166 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom')) || 0)
+        const PEEK = () => (document.getElementById('following-line').hidden ? 166 : 196) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom')) || 0)
         const HALF = () => Math.max(PEEK() + 90, Math.round(window.innerHeight * 0.55))
         const FULL = () => Math.max(HALF() + 50, window.innerHeight - 64)
         const points = () => [PEEK(), HALF(), FULL()]
@@ -1729,6 +1816,8 @@
             map.on('moveend', computePulse)
             // Badges roll up country → region → city as the user zooms in.
             map.on('zoomend', () => { if (badgeTier() !== lastBadgeTier) renderBadges() })
+            let near = false
+            map.on('zoomend', () => { const n = map.getZoom() >= 9; if (n !== near) { near = n; renderMap() } })
 
             setTimeout(() => map.invalidateSize(), 0)
             setTimeout(() => map.invalidateSize(), 150)
@@ -2053,6 +2142,7 @@
         populateCountryDropdown()
         populateCityDropdown()
         applyUrlSelection()
+        await loadLayers()
         renderMap()
         markMapDataReady()
         initCelebrations()          // surface this-week milestones from loaded data
@@ -2184,6 +2274,9 @@
 
         if (showSpiritual) spiritualLayer.addTo(map); else spiritualLayer.remove()
         if (showDiscovery) discoveryLayer.addTo(map); else discoveryLayer.remove()
+        renderGlow(Object.values(buckets).map(b => ({ lat: b.lat, lon: b.lon,
+            spiritualCount: showSpiritual ? b.spiritualCount : 0, discoveryCount: showDiscovery ? b.discoveryCount : 0 }))
+            .filter(b => b.spiritualCount + b.discoveryCount > 0))
 
         renderBadges()
         renderHotSpots()
@@ -2242,7 +2335,7 @@
                 const html = '<span class="cb-num">' + a.total + '</span>' +
                              '<span class="cb-city">' + escHtml(a.label) + '</span>' + lab
                 const marker = L.marker([a.lat, a.lng], {
-                    icon: L.divIcon({ className: 'count-badge ' + lvl, html: html, iconSize: [0, 0] }),
+                    icon: L.divIcon({ className: 'count-badge ' + lvl, html: html, iconSize: null }),
                     interactive: true, keyboard: false
                 })
                 marker.on('click', () => {

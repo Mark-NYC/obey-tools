@@ -1713,5 +1713,13 @@
     "growing": "▲ {n} weeks growing",
     "points": "{n} pts",
     "error": "Could not load data. Please try again."
+  },
+  "map_views": {
+    "following": "Following",
+    "following_line": "people reading the Daily SOS",
+    "following_note": "A region lights up once 3 people there add their ZIP code.",
+    "lights_line": "of us, fasting together",
+    "lights_note": "January 1–21, 2027. Lights on in {n} places.",
+    "lights_public": "Rise & Shine 2027"
   }
 }

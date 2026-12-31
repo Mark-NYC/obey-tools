@@ -82,6 +82,13 @@ try{
  check((await kinds('bob')).endsWith('thread:Thank you al'),'People in the conversation hear when it continues');
  check((await kinds('dana')).split('|').length===1,'People who were only mentioned are not notified of every reply');
 
+ // The reading page's own "replied to you" line and the bell act as one.
+ await as('bob',`insert into follow_circle_posts(circle_id,author_id,parent_id,body) select circle_id,'${U.bob.id}',id,'Second reply' from follow_circle_posts where parent_id is null and author_id='${U.alice.id}' limit 1`);
+ await go(alice,'/daily-sos.html','#activity-line:not([hidden])');await alice.waitForTimeout(2600);
+ check(/Bob replied/.test(await alice.textContent('#activity-line'))&&!(await alice.$('.cn-toast'))&&await alice.textContent('.cn-count')==='1','The reading page says it once: its line, no pop-up on top');
+ await shot(alice,'8-daily-line');await alice.click('.activity-close');await alice.waitForTimeout(300);
+ check(await alice.isHidden('.cn-count')&&(await sql(`select count(*) from follow_circle_notifications where user_id='${U.alice.id}' and read_at is null`))==='0','Dismissing the line clears the bell too');
+
  // ── Cost: an unchanged check is tiny ──────────────────────────────────────
  const full=(await as('bob',"select octet_length(follow_circle_notifications_list()::text)")).out,stamp=JSON.parse((await as('bob','select follow_circle_notifications_list()')).out).stamp;
  const idle=(await as('bob',`select follow_circle_notifications_list(30,'${stamp}')`)).out;

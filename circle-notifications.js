@@ -48,7 +48,10 @@ const CSS=`.cn-bell{position:relative;display:grid;place-items:center;width:44px
 const BELL='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>';
 
 // place(bell): puts the bell on the page. currentPost: a conversation already open.
-export function mountNotifications(place,{currentPost=null}={}){
+// line: an on-page line that already says who replied or encouraged you. The two
+// stay in step, so nobody is told the same thing twice.
+const LINE=new Set(['reply','encourage','pray']);
+export function mountNotifications(place,{currentPost=null,line=null}={}){
  const css=el('style',CSS);document.head.append(css);
  const bell=el('button',undefined,'cn-bell');bell.type='button';bell.id='circle-bell';bell.hidden=true;bell.innerHTML=BELL;bell.setAttribute('aria-expanded','false');
  const count=el('span','','cn-count');count.hidden=true;count.setAttribute('aria-hidden','true');bell.append(count);place(bell);
@@ -76,6 +79,7 @@ export function mountNotifications(place,{currentPost=null}={}){
   const r=bell.getBoundingClientRect();panel.style.top=r.bottom+6+'px';panel.style.right=Math.max(8,document.documentElement.clientWidth-r.right)+'px';
   if(panel.getBoundingClientRect().left<8){panel.style.right='8px'}
   bell.setAttribute('aria-expanded','true');
+  if(line&&!line.hidden)line.querySelector('.activity-close')?.click();
   if(unread){mark(null,true);items=items.map(n=>({...n,read:true,seen:true}));unread=0;paint()}
   (panel.querySelector('a')||bell).focus();
  }
@@ -111,16 +115,28 @@ export function mountNotifications(place,{currentPost=null}={}){
    const here=items.filter(n=>!n.read&&currentPost&&n.root===currentPost);
    if(here.length){mark(here.map(n=>n.id),true);unread=Math.max(0,unread-here.length);for(const n of here)n.read=n.seen=true}
    paint();
-   const fresh=items.filter(n=>!n.seen&&!n.read);
+   let fresh=items.filter(n=>!n.seen&&!n.read);
    const need=[...new Set(items.map(n=>n.actor_id).filter(Boolean))].filter(i=>!faces.has(i));
    if(need.length){const found=await loadAvatarMap(supabase,need);for(const i of need)faces.set(i,found.get(i));if(who!==uid)return}
-   if(fresh.length&&!panel){toast(fresh);mark(fresh.map(n=>n.id),false)}
+   if(fresh.length&&!panel){
+    mark(fresh.map(n=>n.id),false);
+    if(line&&fresh.some(n=>LINE.has(n.kind))){
+     // It loads on its own; give it a moment before deciding.
+     for(let i=0;i<10&&line.hidden;i++)await new Promise(r=>setTimeout(r,200));
+     if(who!==uid)return;if(!line.hidden)fresh=fresh.filter(n=>!LINE.has(n.kind));
+    }
+    if(fresh.length&&!panel)toast(fresh);
+   }
   }catch{/* offline: keep what is on screen */}finally{busy=false}
  }
  function account(next){if(next===uid)return;uid=next;stamp=null;items=[];unread=0;faces=new Map();close();toasts.replaceChildren();paint();if(uid)check();else bell.hidden=true}
  bell.addEventListener('click',()=>panel?close():open());
  document.addEventListener('click',e=>{if(panel&&e.target.isConnected&&!panel.contains(e.target)&&!bell.contains(e.target)&&!toasts.contains(e.target))close()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel)close(true)});
+ line?.addEventListener('click',()=>{
+  const ids=items.filter(n=>!n.read&&LINE.has(n.kind)).map(n=>n.id);if(!ids.length)return;
+  mark(ids,true);items=items.map(n=>ids.includes(n.id)?{...n,read:true,seen:true}:n);unread=items.filter(n=>!n.read).length;paint();
+ });
  document.addEventListener('visibilitychange',check);
  setInterval(check,EVERY);
  navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='circle-notification')check()});

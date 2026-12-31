@@ -10,9 +10,9 @@ verified" at the bottom.
 | Tool | Offline + no account | Saves on device | Optional account sync | Needs internet |
 |---|---|---|---|---|
 | **Conversation Box** | ✅ add, move, notes, next step: tested. Rename, delete and follow-up date use the same save path but aren't separately tested. Image sharing isn't tested offline. | `conversations`, `submittedEvents`, `submittedGreenLights` | ✅ three-way merge, conflicts kept (below) | Map contributions only. They're queued offline and sent when back online and signed in. |
-| **Stories of Hope** (list, selector, 8 stories) | ✅ incl. embedded CSB passages | `hope-*-progress`, `-steps` | ✅ union merge (`command-progress.js`) | Google Forms story requests |
+| **Stories of Hope** (list, selector, 8 stories) | ✅ incl. embedded CSB passages | `hope-*-progress`, `-steps` | ✅ three-way merge (`story-progress.js`) | Google Forms story requests |
 | **4-1-1 (4 Questions)** | ✅ all tabs, presenter, 3 Circles diagram | nothing to save | n/a | n/a |
-| **Commands of Christ** (list + 12 studies) | ✅ incl. embedded CSB passages | `command-*-progress`, `-steps` | ✅ union merge | n/a |
+| **Commands of Christ** (list + 12 studies) | ✅ incl. embedded CSB passages | `command-*-progress`, `-steps` | ✅ three-way merge (`story-progress.js`) | n/a |
 | **Church Circle** | ✅ present + assess health, status, generation, baptisms | `churchAssessmentState`, `isChurch`, `churchGeneration`, `baptismCount` | ✅ three-way merge, conflicts kept | n/a |
 | Signs of John (8 signs) | ✅ | `john-*-progress` | no (device only) | n/a |
 | Bible Study (daily plan) | ✅ plan and reading list | n/a | n/a | **Passage text**: links to BibleGateway (NIV can't be bundled). The Urdu passages are bundled. |
@@ -47,9 +47,9 @@ connection.
    `scripts/e2e/conversation-box-sync.e2e.mjs`.
 7. **Sign-out and account deletion keep device data in the app.** Deletion detaches the device data from the deleted account. On the website, every sign-out removes every account-tied key from the browser (shared computers). That covers notes, sync copies, the recovery list and the Daily SOS and Navigators account copies. The data stays safe in the account. Anonymous use is unaffected, and you are warned before signing out with unsynced edits. Full key list: `docs/privacy-storage.md`.
 
-Commands of Christ and Stories of Hope progress keep their existing union merge
-(a checked step is never lost; un-checking on one device can come back from
-another). That is the safe direction for "never lose progress".
+Commands of Christ, Stories of Hope and Signs of John progress use a three-way
+merge (`story-progress.js`): steps done on any device are kept, and a step
+unchecked or reset on one device stays that way on the others.
 
 ## Storage audit: does data survive restarts and updates?
 

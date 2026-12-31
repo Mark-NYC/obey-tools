@@ -28,6 +28,7 @@ The iOS app is the person's own phone, so it **keeps** device data on sign-out a
 | `conversations-synced`, `cbMarks-synced`, `churchAssessment-synced`, `obey-local-owner` | Sync bookkeeping | Copies of the above, account ID |
 | `obey-sync-recovery` | Sync bookkeeping | **Full people records and notes** from sync conflicts |
 | `obeytools:following:seen:v1` | Follow Daily Circles | Post IDs seen |
+| `obeytools:following:activity-seen:v1` | Follow Daily Circles | Account ID and when replies were last seen |
 | `obey-follow-fish-2027-pending` | Follow & Fish 2027 invitation | Name and email, until the emailed link is used (24 hours) |
 | `mawl_last_network`, `mawl_last_checklist` | MAWL | Network and checklist IDs |
 | `live-host-*` | Live sessions | Host tokens |
@@ -59,6 +60,6 @@ The website uses no IndexedDB, no sessionStorage data and no cookies for data.
 
 ## Known limits
 
-- **Commands of Christ progress is kept and is not separated per account.** If a second person signs in on the same browser, the first person's checked steps merge into their account (union merge). No names are involved. Stories of Hope and Signs of John don't have this limit: `story-progress.js` knows whose progress was last synced, so the second person sees their own.
+- **Study progress is kept on sign-out.** `story-progress.js` knows whose progress was last synced, so a second person who signs in on the same browser sees their own. No names are involved. Versions of the iPhone app built before this change still merge Commands of Christ progress the old way.
 - **Proverbs notes are not separated per account and are kept on sign-out.** Moving them into account-owned storage needs a design decision. It is listed in the Phase 1 report.
 - **A second open tab can re-save data after sign-out.** If another tab of Conversation Box stays open and the person edits there after signing out elsewhere, that tab can write its in-memory copy back.

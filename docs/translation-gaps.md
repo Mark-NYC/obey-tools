@@ -32,6 +32,7 @@ The test pins this exact list. A page that opts out without review fails CI.
 | `support.html` | ~8 | |
 | `follow-daily-manage.html` | ~7 | Email preferences |
 | `follow-daily-confirm.html` | ~7 | Email confirmation |
+| `email.html` | not counted | Admin-only email health page |
 
 ## Partly translated pages (Urdu layout, some English left)
 

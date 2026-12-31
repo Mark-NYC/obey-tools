@@ -203,7 +203,7 @@
    busy=false;
    if(state.day!==day||step!=='share')return;
   }
-  // Completing the day needs a Share answer; the Circle's name is that answer.
+  // Remember which Circle heard it. The day is complete with or without this.
   if(circle&&alreadyShared())$('share').value=circle.name;
   save();go('done');
  }
@@ -219,7 +219,7 @@
   if(after){$('done-next-ref').textContent='Next · '+after[1];$('done-next-title').textContent=after[0]}
   const person=answer('share');
   $('share-btn').textContent=target==='other'&&person&&person.length<=24?'Send to '+person:'Send to a friend';
-  $('share-btn').hidden=!(e.say||e.obey);$('send-status').textContent='';
+  $('send-status').textContent='';
  }
 
  $('flow-start').addEventListener('click',()=>go(firstOpenStep()));

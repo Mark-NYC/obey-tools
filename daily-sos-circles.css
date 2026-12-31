@@ -92,3 +92,12 @@
 /* Ready-to-send reflection after finishing the day: one clear button first. */
 .following-form-actions:has(#following-else:not([hidden])){flex-wrap:wrap;justify-content:space-between}
 .following-form-actions:has(#following-else:not([hidden])) #following-submit{order:-1;flex:1 0 100%}
+
+/* Replies and encouragement for you, above today's reading until opened. */
+.activity-line{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 14px;border-radius:22px;background:var(--card);color:var(--ink)}
+.activity-line[hidden]{display:none}
+.activity-open{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;gap:12px;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.activity-text{min-width:0;display:grid;gap:2px}
+.activity-text strong{font-size:15px;line-height:1.35}
+.activity-text small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;color:var(--muted)}
+.activity-close{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer}

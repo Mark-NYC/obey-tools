@@ -1160,5 +1160,13 @@
     "cta_map": "¿Iniciaste sesión? Ver el mapa en vivo →",
     "share_text": "Progreso en todo el mundo",
     "load_error": "No se pudo cargar el progreso ahora."
+  },
+  "map_views": {
+    "following": "Siguiendo",
+    "following_line": "personas leyendo el Daily SOS",
+    "following_note": "Una región se ilumina cuando 3 personas de allí agregan su código postal.",
+    "lights_line": "de nosotros, ayunando juntos",
+    "lights_note": "Del 1 al 21 de enero de 2027. Luces encendidas en {n} lugares.",
+    "lights_public": "Rise & Shine 2027"
   }
 }

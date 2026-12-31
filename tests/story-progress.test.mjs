@@ -27,11 +27,15 @@ test('a second person on the same device does not get the first person’s progr
 test('damaged saved data is treated as empty', () => {
     eq(merge({ cards: 'x', steps: null }, null, 7), p([]))
 })
-test('every Stories of Hope and Signs of John lesson is synced', () => {
+test('every Stories of Hope, Signs of John and Commands of Christ lesson is synced', () => {
     const root = new URL('../', import.meta.url)
     const sync = readFileSync(new URL('story-progress.js', root), 'utf8')
     const lessons = readdirSync(root).filter(f => /^(hope|john)-.*\.html$/.test(f))
         .map(f => readFileSync(new URL(f, root), 'utf8').match(/data-story-progress-key="([a-z-]+)-progress"/)?.[1]).filter(Boolean)
     assert.equal(lessons.length, 15)
+    const commands = readdirSync(root).filter(f => f.endsWith('.html'))
+        .map(f => readFileSync(new URL(f, root), 'utf8').match(/storageKey = '(command-[a-z-]+)-progress'/)?.[1]).filter(Boolean)
+    assert.equal(commands.length, 12)
+    lessons.push(...commands)
     for (const id of lessons) assert.ok(sync.includes(`'${id}'`), id)
 })
