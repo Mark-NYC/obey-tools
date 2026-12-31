@@ -176,7 +176,7 @@ async function loadReplies(post,container){
 }
 const safety=post=>safetyMenu({client:supabase,userId:user.id,post,linkable:true,say:message,onHidden:()=>fetchPosts(true)});
 function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
- const card=element('article',undefined,'following-post');
+ const card=element('article',undefined,'following-post');card.dataset.postId=post.id;
  const name=labelOf(names,post);
  const head=element('div',undefined,'following-post-meta');
  const who=element('div');
@@ -201,11 +201,13 @@ function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
  const replyToggle=element('button',undefined,'following-act');replyToggle.type='button';
  const replyText=element('span',replyLabel());replyToggle.append(icon('reply'),replyText);
  replyToggle.setAttribute('aria-expanded','false');
- replyToggle.addEventListener('click',async()=>{
+ const toggleReplies=async(focus=true)=>{
   opened=!opened;replies.hidden=!opened;form.hidden=!opened;replyText.textContent=replyLabel();
   replyToggle.setAttribute('aria-expanded',String(opened));
-  if(opened){input.focus();const n=await loadReplies(post,replies);if(typeof n==='number'){count=n;replyText.textContent=replyLabel()}}
- });
+  if(opened){if(focus)input.focus();const n=await loadReplies(post,replies);if(typeof n==='number'){count=n;replyText.textContent=replyLabel()}}
+ };
+ replyToggle.addEventListener('click',()=>toggleReplies());
+ card.openReplies=()=>opened?undefined:toggleReplies(false);
  // Encouragement is personal, not a score: show who, never a tally to compete on.
  let mine=!!reactions.mine,busy=false;
  const others=(reactions.names||[]).filter(Boolean);
@@ -284,6 +286,7 @@ function emptyState(title,text,link){
  if(link){const a=element('a',link[0],'following-link');a.href=link[1];box.append(a)}
  return box;
 }
+const cardFor=id=>[...$('following-posts').querySelectorAll('[data-post-id]')].find(c=>c.dataset.postId===id)||null;
 async function fetchPosts(reset=true){
  if(loading&&!reset)return;
  const requestedDay=day(),serial=++requestId;
@@ -317,7 +320,7 @@ async function fetchPosts(reset=true){
   }
   const reactions=await reactionsFor(posts);
   if(serial!==requestId||requestedDay!==day())return;
-  for(const p of posts)$('following-posts').append(postCard(p,names,replyCounts.get(p.id)||0,reactions.get(p.id)));
+  for(const p of posts)if(!cardFor(p.id))$('following-posts').append(postCard(p,names,replyCounts.get(p.id)||0,reactions.get(p.id)));
   markSeen(posts.map(p=>p.id));
   offset+=posts.length;
   $('following-expand').hidden=expanded||offset>=(count||0);
@@ -352,6 +355,70 @@ async function updateFriends(){
   const chev=document.createElementNS('http://www.w3.org/2000/svg','svg');chev.setAttribute('viewBox','0 0 24 24');chev.setAttribute('class','ui-icon');chev.setAttribute('aria-hidden','true');chev.setAttribute('fill','none');chev.setAttribute('stroke','currentColor');chev.setAttribute('stroke-width','2');chev.innerHTML='<path d="m6 9 6 6 6-6"/>';
   line.replaceChildren(stack,element('span',sentence),chev);
  }catch{if(serial===friendsSerial)line.hidden=true}
+}
+// "Maya replied to you": what friends did with your reflections since you last
+// looked. It stays above today's reading until it's opened or dismissed, and
+// costs no email. The last-seen time is kept on this device, per account.
+const ACTIVITY_KEY='obeytools:following:activity-seen:v1',ACTIVITY_DAYS=14;
+let activitySerial=0,activityAt=0;
+function activitySeen(){try{const v=JSON.parse(localStorage.getItem(ACTIVITY_KEY));return v&&v.user===user?.id?v.at:null}catch{return null}}
+function hideActivity(at){
+ activitySerial++;$('activity-line').hidden=true;
+ try{localStorage.setItem(ACTIVITY_KEY,JSON.stringify({user:user.id,at}))}catch{}
+}
+async function updateActivity(){
+ const box=$('activity-line');if(!box)return;
+ const serial=++activitySerial;activityAt=Date.now();
+ if(!user){box.hidden=true;return}
+ const me=user.id,fresh=()=>serial===activitySerial&&user?.id===me;
+ try{
+  const since=activitySeen()||new Date(Date.now()-ACTIVITY_DAYS*864e5).toISOString();
+  const {data:mine,error}=await supabase.from('follow_circle_posts').select('id,circle_id,author_id,body,created_at,reading_day')
+   .eq('author_id',me).is('parent_id',null).order('created_at',{ascending:false}).limit(60);
+  if(error)throw error;
+  if(!mine?.length){if(fresh())box.hidden=true;return}
+  const ids=mine.map(p=>p.id);
+  const [r,h,b]=await Promise.all([
+   supabase.from('follow_circle_posts').select('parent_id,circle_id,author_id,body,created_at').in('parent_id',ids).neq('author_id',me).gt('created_at',since).order('created_at',{ascending:false}).limit(50),
+   supabase.from('follow_circle_reactions').select('post_id,circle_id,user_id,created_at').in('post_id',ids).neq('user_id',me).gt('created_at',since).order('created_at',{ascending:false}).limit(50),
+   supabase.from('follow_circle_blocks').select('blocked_user_id').eq('user_id',me)]);
+  if(r.error||h.error||b.error)throw r.error||h.error||b.error;
+  const blocked=new Set((b.data||[]).map(x=>x.blocked_user_id));
+  const replies=(r.data||[]).filter(x=>!blocked.has(x.author_id));
+  const hearts=(h.data||[]).map(x=>({...x,author_id:x.user_id})).filter(x=>!blocked.has(x.author_id));
+  const names=await getNames([...replies,...hearts]);
+  if(!fresh())return;
+  const who=list=>list.map(x=>names.get(x.circle_id+':'+x.author_id)||'A friend');
+  const text=J()?.activitySentence?.({replied:who(replies),encouraged:who(hearts)})||'';
+  box.hidden=!text;if(!text)return;
+  const latest=replies[0]||hearts[0],post=mine.find(p=>p.id===(latest.parent_id||latest.post_id));
+  const at=[...replies,...hearts].map(x=>x.created_at).sort((a,c)=>new Date(c)-new Date(a))[0];
+  const open=button('',()=>{hideActivity(at);openActivity(post)},'activity-open');
+  const words=element('span',undefined,'activity-text');words.append(element('strong',text));
+  if(replies[0])words.append(element('small',replies[0].body));
+  open.append(avatar(who([latest])[0],'following-avatar following-avatar-sm',names.avatars?.get(latest.author_id)),words);
+  const close=button('×',()=>hideActivity(at),'activity-close');close.setAttribute('aria-label','Dismiss');
+  box.replaceChildren(open,close);
+ }catch{if(serial===activitySerial)box.hidden=true}
+}
+// Go to the reflection friends answered, wherever it is, and show the replies.
+async function openActivity(post){
+ if(!post)return;
+ if(!Number.isInteger(post.reading_day)||!allowedIds().includes(post.circle_id)){
+  location.href='/follow-circles.html?circle='+encodeURIComponent(post.circle_id);return;
+ }
+ if(day()!==post.reading_day)bridge()?.goToDay?.(post.reading_day);
+ await fetchPosts(true);
+ if(!user||day()!==post.reading_day)return;
+ let card=cardFor(post.id);
+ if(!card){
+  const [names,reactions]=await Promise.all([getNames([post]),reactionsFor([post])]);
+  if(!user||day()!==post.reading_day)return;
+  card=cardFor(post.id);
+  if(!card){card=postCard(post,names,0,reactions.get(post.id));$('following-posts').prepend(card)}
+ }
+ await card.openReplies();
+ card.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
 }
 function updateTargetOptions(){
  const root=$('following-targets');root.replaceChildren();
@@ -451,7 +518,7 @@ async function reloadAccount(){
    if(isDailyView())viewing=null;
    if(!initialScheduleApplied)applyPrimarySchedule();else applyView(false);
   }
-  setContext();updateTargetOptions();window.dispatchEvent(new Event('sos:circles-ready'));updateFriends();await fetchPosts(true);
+  setContext();updateTargetOptions();window.dispatchEvent(new Event('sos:circles-ready'));updateFriends();updateActivity();await fetchPosts(true);
  }catch(e){
   message('Circle activity could not load. Daily SOS is still available. '+e.message,true);
  }
@@ -537,6 +604,8 @@ if(root){
    message(c?c.circle_name+' is now your daily reading. Follow Daily opens on its day.':'Your daily reading now follows your own pace. You’re still in your Circles.');
   }catch(err){message(err.message,true)}finally{b.disabled=false}
  });
+ // Coming back to the tab is when a new reply matters; at most once a minute.
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&Date.now()-activityAt>60000)updateActivity()});
  supabase.auth.onAuthStateChange(()=>queueMicrotask(reloadAccount));
  reloadAccount();
 }

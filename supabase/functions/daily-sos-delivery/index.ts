@@ -2,6 +2,7 @@
 // This function intentionally accepts public unsubscribe requests; dispatch is
 // protected with a high-entropy secret held only in the database.
 import { createClient } from "npm:@supabase/supabase-js@2.110.6";
+import {repliesToYou,repliedLine} from "../_shared/replies.ts";
 import { readings } from "./readings.ts";
 import { books } from "./scripture.ts";
 
@@ -48,7 +49,7 @@ function verseRange(ref:string):Array<[number,string]>{
 }
 // Circle line for subscribers linked to an account in a Circle: who shared in
 // the last day, by count only (no names or post text in email).
-type CircleNote={name:string;shared:number;circleId:string}|null;
+type CircleNote={name:string;shared:number;replied:number;circleId:string}|null;
 async function circleNote(userId:string|null):Promise<CircleNote>{
  if(!userId)return null;
  try{
@@ -63,10 +64,12 @@ async function circleNote(userId:string|null):Promise<CircleNote>{
   if(!c||c.closed_at)return null;
   const since=new Date(Date.now()-24*3600*1000).toISOString();
   const {data:posts}=await db.from("follow_circle_posts").select("author_id").eq("circle_id",circleId).is("parent_id",null).neq("author_id",userId).gte("created_at",since).limit(200);
-  return {name:String(c.name),shared:new Set((posts||[]).map(p=>p.author_id)).size,circleId};
+  const replied=await repliesToYou(db,userId,circleId,since,new Date().toISOString()).catch(()=>0);
+  return {name:String(c.name),shared:new Set((posts||[]).map(p=>p.author_id)).size,replied,circleId};
  }catch{return null}
 }
 function circleSentence(n:NonNullable<CircleNote>){
+ if(n.replied)return repliedLine(n.replied)+" in "+n.name+" since yesterday. Read it and write back.";
  return n.shared===1?"1 person in "+n.name+" shared a reflection yesterday. Read it and add yours."
   :n.shared>1?n.shared+" people in "+n.name+" shared reflections yesterday. Read them and add yours."
   :n.name+" is reading with you. Be the first to share a reflection today.";

@@ -14,7 +14,8 @@
   365:'Every reading through the Gospels and Acts.'
  };
  const text=v=>String(v||'').trim();
- const isComplete=e=>!!(e&&e.read&&e.insight&&text(e.say)&&text(e.obey)&&text(e.share));
+ // Share is an invitation, not a requirement: a day is done without it.
+ const isComplete=e=>!!(e&&e.read&&e.insight&&text(e.say)&&text(e.obey));
  function completedDays(entries){
   return Object.entries(entries||{}).filter(([,e])=>isComplete(e)).map(([k])=>Number(k)).filter(Number.isInteger).sort((a,b)=>a-b);
  }
@@ -101,6 +102,13 @@
   if(!unique.length)return '';
   return listNames(unique)+' reflected on this passage';
  }
+ // What friends did with your reflections: "Maya replied to you",
+ // "Sam encouraged you", or both. Names only, never a count to compete on.
+ function activitySentence({replied=[],encouraged=[]}={}){
+  const r=listNames(replied),h=listNames(encouraged);
+  if(r&&h)return r===h?r+' replied and encouraged you':r+' replied to you. '+h+' encouraged you';
+  return r?r+' replied to you':h?h+' encouraged you':'';
+ }
  function celebration({day,count,newMilestone=null}){
   return {
    title:newMilestone?newMilestone+' readings completed':'Day '+day+' complete',
@@ -108,7 +116,7 @@
    milestone:newMilestone
   };
  }
- const api={DAY,MILESTONES,MILESTONE_LINES,isComplete,completedDays,earnedMilestones,nextMilestone,completionStamp,lastActivity,weekRecap,previousCommitment,welcomeBack,listNames,friendsSentence,celebration};
+ const api={DAY,MILESTONES,MILESTONE_LINES,isComplete,completedDays,earnedMilestones,nextMilestone,completionStamp,lastActivity,weekRecap,previousCommitment,welcomeBack,listNames,friendsSentence,activitySentence,celebration};
  root.OBEY_SOS_JOURNEY=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
