@@ -1,6 +1,6 @@
 # iOS 1.1.0 release
 
-Store text lives in `app/store/` and screenshots in `app/store/screenshots-6.9/`.
+Store text lives in `app/store/` and screenshots in `app/store/screenshots-6.9/` (1320 × 2868) and `screenshots-6.3/` (1206 × 2622).
 This replaces the November draft in `app-store-release-packet.md`.
 
 Live today: 1.0.0, released December 6, 2026, built from `d9d13b4`. People on
