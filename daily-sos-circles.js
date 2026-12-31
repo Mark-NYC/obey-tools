@@ -575,6 +575,18 @@ if(root){
  });
  window.addEventListener('sos:progress-saved',updateShareEmphasis);
  window.addEventListener('sos:day-completed',updateShareEmphasis);
+ // Just finished: how many others read this passage today. A count from the
+ // server, never names, and nothing at all until enough people have.
+ window.addEventListener('sos:day-completed',async e=>{
+  if(!e.detail?.fresh)return;
+  const box=document.querySelector('#status .celebrate > div'),n=day();
+  if(!box)return;
+  try{
+   const {data,error}=await supabase.rpc('sos_together_today',{p_day:n});
+   if(error||!(data>=4)||!box.isConnected||box.querySelector('.together'))return;
+   box.querySelector('p').after(element('p','You and '+data+' others read Day '+n+' today.','together'));
+  }catch{}
+ });
  window.addEventListener('sos:sync-applied',()=>{
   // Sync may restore a personal cursor; the shared primary schedule wins only
   // when loading the daily view, never when someone manually explores history.

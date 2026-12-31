@@ -127,7 +127,7 @@
  }
  const RHYTHM={
   1:{title:'You started',line:'Come back tomorrow for the next one.'},
-  2:{title:'Two days in a row',line:'Most people stop at one.'},
+  2:{title:'Two days in a row',line:'You came back. That’s the hard part.'},
   3:{title:'Three days in a row',line:'This is becoming a rhythm.',encourage:true}
  };
  function celebration({day,count,newMilestone=null,row=0}){

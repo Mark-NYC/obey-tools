@@ -109,6 +109,7 @@ body[data-step=share] #save-state{display:none!important}
 #done-panel .celebrate>div{width:100%}
 #done-panel .celebrate svg.done-mark{width:84px;height:84px}
 #done-panel .celebrate strong{font-size:28px;letter-spacing:-.5px}
+#done-panel .celebrate .together{margin-top:10px;font-size:16px;font-weight:700;color:var(--green-ink)}
 #done-panel .celebrate-links{justify-content:center}
 .done-shared{margin:10px 0 0;text-align:center;font-weight:650;color:var(--green-ink)}
 .done-box{margin-top:12px;padding:16px 18px;border-radius:22px;background:var(--card);overflow-wrap:anywhere}
