@@ -1,7 +1,9 @@
 // Follow Daily journey helpers. Pure functions over data the page already
 // saves (entries + per-field revision timestamps from daily-sos-sync.js).
-// Nothing here creates new tasks, scores, or streaks. Milestones count
-// completed readings, so missing a day can never take one away.
+// Nothing here creates new tasks or scores. Milestones count completed
+// readings, so missing a day can never take one away. The first three days in
+// a row are celebrated as they happen; nothing counts them afterward or says
+// that one was missed.
 (function(root){
  'use strict';
  const DAY=86400000;
@@ -109,14 +111,36 @@
   if(r&&h)return r===h?r+' replied and encouraged you':r+' replied to you. '+h+' encouraged you';
   return r?r+' replied to you':h?h+' encouraged you':'';
  }
- function celebration({day,count,newMilestone=null}){
+ // Days in a row, ending with the reading just finished, up to three. Returns 0
+ // when today was already celebrated by an earlier reading. Calendar days are
+ // the reader's own. Share is left out: it may be filled in on a later day.
+ function daysInARow({entries={},revisions={},index=-1,now=Date.now()}={}){
+  const bulk=bulkSeconds(revisions),days=new Set();
+  const date=(t,back=0)=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()-back).getTime()};
+  for(const i of completedDays(entries)){
+   if(i===index)continue;
+   const at=Math.max(...['read','insight','say','obey'].map(f=>fieldStamp(revisions,i,f)));
+   if(at&&!bulk.has(Math.floor(at/1000)))days.add(date(at));
+  }
+  if(days.has(date(now)))return 0;
+  return days.has(date(now,1))?(days.has(date(now,2))?(days.has(date(now,3))?0:3):2):1;
+ }
+ const RHYTHM={
+  1:{title:'You started',line:'Come back tomorrow for the next one.'},
+  2:{title:'Two days in a row',line:'Most people stop at one.'},
+  3:{title:'Three days in a row',line:'This is becoming a rhythm.',encourage:true}
+ };
+ function celebration({day,count,newMilestone=null,row=0}){
+  // "You started" is only for someone's first reading, never after time away.
+  const rhythm=newMilestone||(row===1&&count!==1)?null:RHYTHM[row];
+  if(rhythm)return {...rhythm,milestone:null};
   return {
    title:newMilestone?newMilestone+' readings completed':'Day '+day+' complete',
    line:newMilestone?MILESTONE_LINES[newMilestone]:(count===1?'Your first reading is complete.':'That’s '+count+' readings so far.'),
    milestone:newMilestone
   };
  }
- const api={DAY,MILESTONES,MILESTONE_LINES,isComplete,completedDays,earnedMilestones,nextMilestone,completionStamp,lastActivity,weekRecap,previousCommitment,welcomeBack,listNames,friendsSentence,activitySentence,celebration};
+ const api={DAY,MILESTONES,MILESTONE_LINES,isComplete,completedDays,earnedMilestones,nextMilestone,completionStamp,lastActivity,weekRecap,previousCommitment,welcomeBack,listNames,friendsSentence,activitySentence,daysInARow,celebration};
  root.OBEY_SOS_JOURNEY=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
