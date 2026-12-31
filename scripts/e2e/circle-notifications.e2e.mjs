@@ -118,6 +118,16 @@ try{
  await go(bob,'/daily-sos.html?chat=99999999-9999-4999-8999-999999999999');await bob.waitForFunction(()=>/no longer available/.test(document.querySelector('#following-notice').textContent));
  check(true,'A deleted message says so');
 
+ // ── Opening the reading page asks for each thing once ─────────────────────
+ {const asked=[],log=r=>{if(r.url().endsWith('/__db'))asked.push(JSON.parse(r.postData()))};const eve=await page('alice');
+  // A slow server: every answer takes 400 ms, so waiting in line shows.
+  await eve.route('**/__db',async r=>{await new Promise(x=>setTimeout(x,400));await r.continue()});eve.on('request',log);
+  const t=Date.now();await go(eve,'/daily-sos.html','.following-post');const shown=Date.now()-t;
+  await eve.waitForLoadState('networkidle');await eve.waitForTimeout(1200);
+  const n=k=>asked.filter(b=>(b.rpc||b.table)===k).length;console.log('LOAD requests',asked.length,'messages after',shown,'ms');
+  check(n('follow_circle_schedule')===1&&n('follow_circle_notifications_list')===1,'One load of Circles and notifications per visit',[n('follow_circle_schedule'),n('follow_circle_notifications_list')]);
+  await eve.context().close();}
+
  // ── Dark mode lives in the three-dot menu ─────────────────────────────────
  await go(alice,'/daily-sos.html','#circle-bell:not([hidden])');await alice.waitForLoadState('networkidle');
  check((await alice.$$eval('.top-r button',l=>l.filter(b=>b.checkVisibility()).map(b=>b.id))).join()==='circle-bell,menu','Only the bell sits beside the menu');

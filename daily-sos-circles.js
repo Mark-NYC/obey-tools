@@ -145,11 +145,11 @@ async function getNames(posts){
  const keys=new Map(),authorIds=[...new Set(posts.map(p=>p.author_id))];
  if(!authorIds.length)return keys;
  const ids=[...new Set(posts.map(p=>p.circle_id))];
- const {data,error}=await supabase.from('follow_circle_members')
-  .select('circle_id,user_id,display_name').in('circle_id',ids).in('user_id',authorIds).limit(200);
+ const [{data,error},avatars]=await Promise.all([supabase.from('follow_circle_members')
+  .select('circle_id,user_id,display_name').in('circle_id',ids).in('user_id',authorIds).limit(200),loadAvatarMap(supabase,authorIds)]);
  if(error)throw error;
  for(const m of data||[])keys.set(m.circle_id+':'+m.user_id,m.display_name);
- keys.avatars=await loadAvatarMap(supabase,[...new Set((data||[]).map(m=>m.user_id))]);return keys;
+ keys.avatars=avatars;return keys;
 }
 const withTags=posts=>posts.flatMap(p=>[p,...(p.mentioned_user_ids||[]).map(id=>({circle_id:p.circle_id,author_id:id}))]);
 const menuFor=(post,text,done)=>messageMenu({post,me:user.id,text,done,say:message});
@@ -317,19 +317,16 @@ async function fetchPosts(reset=true){
   const {data,error,count}=await query.range(offset,offset+size-1);
   if(error)throw error;
   if(serial!==requestId||requestedDay!==day())return;
-  const posts=data||[],names=await getNames(withTags(posts));
-  if(serial!==requestId||requestedDay!==day())return;
-  const replyCounts=new Map();
-  if(posts.length){
-   const replyResult=await supabase.from('follow_circle_posts')
-    .select('parent_id').in('parent_id',posts.map(p=>p.id)).limit(1000);
-   if(replyResult.error)throw replyResult.error;
-   for(const row of replyResult.data||[])replyCounts.set(row.parent_id,(replyCounts.get(row.parent_id)||0)+1);
-  }
-  const reactions=await reactionsFor(posts);
+  const posts=data||[],replyCounts=new Map();
+  const [names,replyResult,reactions]=await Promise.all([getNames(withTags(posts)),
+   posts.length?supabase.from('follow_circle_posts').select('parent_id').in('parent_id',posts.map(p=>p.id)).limit(1000):{},
+   reactionsFor(posts)]);
+  if(replyResult.error)throw replyResult.error;
+  for(const row of replyResult.data||[])replyCounts.set(row.parent_id,(replyCounts.get(row.parent_id)||0)+1);
   if(serial!==requestId||requestedDay!==day())return;
   for(const p of posts)if(!cardFor(p.id))$('following-posts').append(postCard(p,names,replyCounts.get(p.id)||0,reactions.get(p.id)));
   markSeen(posts.map(p=>p.id));
+  feedDay=expanded||filter||offset?0:requestedDay;feedAt=Date.now();
   offset+=posts.length;
   $('following-expand').hidden=expanded||offset>=(count||0);
   $('following-more').hidden=!expanded||offset>=(count||0);
@@ -536,11 +533,25 @@ function applyPrimarySchedule(){
  applyView(true);
  initialScheduleApplied=true;
 }
+// The session on this device says who this is without waiting on the server; every
+// read below is still checked by the database. Auth events repeat for the same
+// person (on load, on coming back to the tab), so those don't load it all again.
+const AGAIN=5*60000;
+let accountId,accountAt=0,accountLoading=0,feedDay=0,feedAt=0;
+function accountChanged(next){
+ const id=next?.id||null;
+ if(id===accountId&&Date.now()-accountAt<AGAIN)return;
+ accountId=id;accountAt=Date.now();
+ reloadAccount();
+}
 async function reloadAccount(){
+ accountLoading++;let waiting=true;
+ const ready=()=>{if(waiting){waiting=false;accountLoading--}};
  try{
-  const {data:{user:next},error:authError}=await supabase.auth.getUser();
-  // Signed out is not an error: supabase-js reports it as AuthSessionMissingError.
+  accountAt=Date.now();
+  const {data:{session},error:authError}=await supabase.auth.getSession();
   if(authError&&authError.name!=='AuthSessionMissingError')throw authError;
+  const next=session?.user;accountId=next?.id||null;
   user=next||null;circles=[];myPhoto=null;
   window.sosAccountEmail=user?.email||''; // prefills the daily-email prompt
   if(!user)bridge()?.setSchedule?.(null);
@@ -556,10 +567,11 @@ async function reloadAccount(){
    if(isDailyView())viewing=null;
    if(!initialScheduleApplied)applyPrimarySchedule();else applyView(false);
   }
-  setContext();updateTargetOptions();window.dispatchEvent(new Event('sos:circles-ready'));updateFriends();updateActivity();if(!await openLinkedChat())await fetchPosts(true);
+  ready();setContext();updateTargetOptions();window.dispatchEvent(new Event('sos:circles-ready'));updateFriends();updateActivity();if(!await openLinkedChat())await fetchPosts(true);
  }catch(e){
+  accountAt=0; // the next event tries again
   message('Circle activity could not load. Daily SOS is still available. '+e.message,true);
- }
+ }finally{ready()}
 }
 if(root){
  shareTags=attachMentions($('following-body'),{me:()=>user?.id,circles:()=>[...$('following-targets').querySelectorAll('input:checked')].map(x=>x.value)});
@@ -609,8 +621,13 @@ if(root){
   }catch(err){message(err.message,true)}finally{submit.disabled=false}
  });
  window.addEventListener('sos:day-rendered',()=>{
+  // The same day drawn again (sync does this) keeps what is already on screen, and
+  // while the account loads, that load brings this day's messages itself.
+  const same=!expanded&&!filter&&feedDay===day()&&Date.now()-feedAt<15000;
   expanded=false;filter='';message('');$('following-expanded-controls').hidden=true;
-  $('following-filter').value='';updateShareEmphasis();fetchPosts(true);updateFriends();
+  $('following-filter').value='';updateShareEmphasis();
+  if(same||accountLoading)return;
+  fetchPosts(true);updateFriends();
  });
  window.addEventListener('sos:progress-saved',updateShareEmphasis);
  window.addEventListener('sos:day-completed',updateShareEmphasis);
@@ -732,6 +749,6 @@ if(root){
  });
  // Coming back to the tab is when a new reply matters; at most once a minute.
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&Date.now()-activityAt>60000)updateActivity()});
- supabase.auth.onAuthStateChange(()=>queueMicrotask(reloadAccount));
- reloadAccount();
+ supabase.auth.onAuthStateChange((_e,s)=>queueMicrotask(()=>accountChanged(s?.user)));
+ supabase.auth.getSession().then(r=>accountChanged(r.data?.session?.user)).catch(()=>{});
 }

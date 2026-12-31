@@ -35,7 +35,7 @@ function fixture({initial={day:0,entries:{}},remote=[],user=null,owner=null,revi
  const changes=[]
  const q={select(){return this},eq(){return this},order(){return this},async range(from,to){return {data:remote.slice(from,to+1),error:null}}}
  const supabase={auth:{
-  async getUser(){return {data:{user}}},
+  async getSession(){return {data:{session:user?{user}:null}}},
   onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}},
   async signOut(){return {error:null}},
   async signInWithPassword(){return {data:{user},error:null}}

@@ -252,6 +252,6 @@ if(adapter&&$('sos-sync')){
  window.addEventListener('pagehide',()=>{saveBucket()});
  // Defer the callback to avoid calling the auth client inside its own lock.
  supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>applyUser(session?.user||null),0)});
- const {data:{user}}=await supabase.auth.getUser();
- await applyUser(user);
+ const {data:{session}}=await supabase.auth.getSession();
+ await applyUser(session?.user||null);
 }

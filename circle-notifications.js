@@ -158,6 +158,6 @@ export function mountNotifications(place,{currentPost=null,line=null}={}){
  setInterval(check,EVERY);
  navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='circle-notification')check()});
  supabase.auth.onAuthStateChange((_e,s)=>queueMicrotask(()=>account(s?.user?.id||null)));
- supabase.auth.getUser().then(r=>account(r.data?.user?.id||null)).catch(()=>{});
+ supabase.auth.getSession().then(r=>account(r.data?.session?.user?.id||null)).catch(()=>{});
  return {check};
 }
