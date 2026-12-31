@@ -149,7 +149,7 @@ test('the first three days in a row are celebrated, and a missed day is never me
 test('together today is a count with no names, hidden until enough people have read',()=>{
  const circles=read('daily-sos-circles.js'),sql=read('supabase/migrations/20261231180000_sos_together_today.sql')
  assert.match(circles,/rpc\('sos_together_today',\{p_day:n\}\)/)
- assert.match(circles,/if\(error\|\|!\(data>=4\)/)
+ assert.match(circles,/total\.data>=4\?total\.data:0/)
  assert.match(sql,/case when count\(\*\)>=4/)
  assert.match(sql,/returns integer/,'one number, never who')
 })
@@ -160,4 +160,11 @@ test('the finish-screen map shows only real lights and leaves the page colors al
  assert.match(map,/else if\(!spread\)d\.on=1e9/,'places without a signup stay dark')
  assert.match(map,/if\(!sky\);else if\(reduce\)paintSky\(1\)/)
  assert.match(circles,/now>=new Date\(2027,0,22\)/,'gone after the fast')
+})
+
+test('faces come only from the reader’s own Circles',()=>{
+ const circles=read('daily-sos-circles.js'),sql=read('supabase/migrations/20261231190000_sos_together_faces.sql')
+ assert.match(circles,/user\?supabase\.rpc\('sos_together_faces'/,'guests never ask for faces')
+ assert.match(sql,/m\.progress_visible/);assert.match(sql,/follow_circle_blocks/)
+ assert.match(sql,/from public,anon;/)
 })
