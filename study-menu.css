@@ -56,6 +56,8 @@ body.study-menu-hope {
     overflow-wrap: anywhere;
 }
 .study-menu .page-subtitle { font-size: 14px; line-height: 1.45; color: #67676f; margin-top: 5px; }
+.study-menu .page-audience { margin-top: 8px; }
+.study-menu .page-audience .audience { color: var(--menu-accent); font-weight: 600; }
 .study-menu :is(.command-list,.story-list) { display: grid; gap: 7px; }
 .study-menu :is(.command-item,.story-item) {
     display: flex;
