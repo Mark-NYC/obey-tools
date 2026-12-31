@@ -44,8 +44,10 @@ export function communityProfilesReady(client) {
   return readyPromise;
 }
 // Until the photo table exists, ask once per page instead of on every message.
-let gone=false;
-function noteMissing(error){if(['PGRST205','42P01'].includes(error?.code))gone=true}
+// Remembered for a day, so a page without photos doesn't ask at all.
+const OFF_KEY='obeytools:photos-off:v1';
+let gone=(()=>{try{return Date.now()-Number(localStorage.getItem(OFF_KEY)||0)<86400000}catch{return false}})();
+function noteMissing(error){if(['PGRST205','42P01'].includes(error?.code)){gone=true;try{localStorage.setItem(OFF_KEY,String(Date.now()))}catch{}}}
 export async function loadAvatarMap(client, ids) {
   const keys = [...new Set(ids.filter(Boolean))], found = new Map();
   if(readyPromise&&!gone)await readyPromise; // the page is already finding out

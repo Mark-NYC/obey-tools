@@ -3,7 +3,8 @@
 import {supabase} from './supabase.js';
 import {communityAvatar,loadAvatarMap} from './community-avatars.js';
 import {pushState,turnOn,turnOff} from './circle-push.js';
-const EVERY=30000,LAST_KEY='obeytools:notifications:last:v1';
+// Coming back to the page checks right away, and so does a phone alert.
+const EVERY=120000,LAST_KEY='obeytools:notifications:last:v1';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 // Conversations open on Daily SOS, the one place people talk. Only a steward's
 // report goes to the Circles page, where members are managed.
@@ -57,7 +58,7 @@ const BELL='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="curr
 // line: an on-page line that already says who replied or encouraged you. The two
 // stay in step, so nobody is told the same thing twice.
 const LINE=new Set(['reply','encourage','pray']);
-export function mountNotifications(place,{currentPost=null,line=null}={}){
+export function mountNotifications(place,{currentPost=null,line=null,first=null}={}){
  const css=el('style',CSS);document.head.append(css);
  const bell=el('button',undefined,'cn-bell');bell.type='button';bell.id='circle-bell';bell.hidden=true;bell.innerHTML=BELL;bell.setAttribute('aria-expanded','false');
  const count=el('span','','cn-count');count.hidden=true;count.setAttribute('aria-hidden','true');bell.append(count);place(bell);
@@ -122,7 +123,10 @@ export function mountNotifications(place,{currentPost=null,line=null}={}){
  async function check(){
   if(busy||document.hidden||!uid)return;busy=true;const who=uid;
   try{
-   const {data,error}=await supabase.rpc('follow_circle_notifications_list',{p_limit:30,p_known:stamp});
+   // On Daily SOS the first list comes with the Circles; don't wait forever for it.
+   const given=first&&await Promise.race([first,new Promise(r=>setTimeout(r,15000))]);first=null;
+   if(who!==uid)return;
+   const {data,error}=given?{data:given}:await supabase.rpc('follow_circle_notifications_list',{p_limit:30,p_known:stamp});
    if(who!==uid)return;
    if(error||!data){bell.hidden=true;return} // signed out, or the database isn't updated yet
    if(data.same)return;

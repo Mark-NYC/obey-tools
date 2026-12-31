@@ -22,7 +22,7 @@ async function invoke(name,args){const {data,error}=await supabase.rpc(name,args
 const profileLink=el('a','My profile','textbtn');profileLink.href='/my-profile.html';profileLink.hidden=true;$('overview').prepend(profileLink);
 async function loadAuth(){
  $('loading').hidden=false;
- try{const result=await supabase.auth.getUser();user=result.data?.user||null;
+ try{const result=await supabase.auth.getSession();user=result.data?.session?.user||null;
  $('loading').hidden=true;$('auth-needed').hidden=!!user;$('app').hidden=!user;
  if(!user){if(params.get('invite')){const preview=await invoke('follow_circle_invite_preview',{p_token:params.get('invite')});if(preview){$('auth-needed').querySelector('h1').textContent='Join '+preview.circle_name;$('auth-needed').querySelector('p').textContent='Sign in with OBEY.TOOLS to join this Circle. Return to your invitation link afterward.'}}return;}
  communityProfilesReady(supabase).then(ok=>{profileLink.hidden=!ok});
@@ -560,5 +560,8 @@ $('church-unlink').addEventListener('click',async()=>{
  try{await invoke('follow_church_unlink',{p_circle:selected.circle_id});const id=selected.circle_id;await loadCircles();selected=memberships.find(x=>x.circle_id===id);renderChurchSetting();status('Unlinked')}
  catch(e){status(e.message,true)}
 });
-supabase.auth.onAuthStateChange((_event,session)=>{if(user?.id!==session?.user?.id){queueMicrotask(()=>loadAuth())}});
-loadAuth();
+// Both of these answer on every visit; load once per account, not once per answer.
+let accountId;
+const accountIs=session=>{const id=session?.user?.id||null;if(id===accountId)return;accountId=id;loadAuth()};
+supabase.auth.onAuthStateChange((_event,session)=>queueMicrotask(()=>accountIs(session)));
+supabase.auth.getSession().then(r=>accountIs(r.data?.session),()=>accountIs(null));

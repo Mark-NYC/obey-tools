@@ -1,6 +1,7 @@
 import {supabase} from './supabase.js';
 import {communityAvatar,paintAvatar,loadAvatarMap,communityProfilesReady} from './community-avatars.js';
 import {mountGoogleSignIn} from './google-profile-auth.js';
+import {giveNotifications} from './circles-home.js';
 import {attachMentions,mentionNodes,circlePeople,EVERYONE} from './circle-mentions.js';
 import {messageMenu,editedTag} from './circle-actions.js';
 
@@ -297,6 +298,10 @@ async function reactionsFor(posts){
  const rows=data||[];
  let who=new Map();
  try{who=await getNames(rows.filter(r=>r.user_id!==user.id).map(r=>({circle_id:r.circle_id,author_id:r.user_id})))}catch{}
+ return groupReactions(rows,who);
+}
+function groupReactions(rows,who){
+ const map=new Map();
  for(const row of rows){
   const r=map.get(row.post_id)||{mine:false,names:[]};
   if(row.user_id===user.id)r.mine=true;
@@ -318,15 +323,15 @@ const cardFor=id=>[...root.querySelectorAll('[data-post-id]')].find(c=>c.dataset
 const ALL_FOR=24*3600000;
 let forAll=[],allSerial=0;
 const onTop=post=>!!post.to_all_at&&Date.now()-Date.parse(post.to_all_at)<ALL_FOR;
-async function updateForAll(){
+async function updateForAll(home){
  const serial=++allSerial,box=$('following-all');
  if(!user||!circles.length){forAll=[];shownTop='';box.replaceChildren();return}
  try{
-  const {data,error}=await supabase.from('follow_circle_posts').select(COLUMNS+',to_all_at')
+  const {data,error}=home?{data:home.top}:await supabase.from('follow_circle_posts').select(COLUMNS+',to_all_at')
    .in('circle_id',allowedIds()).gt('to_all_at',new Date(Date.now()-ALL_FOR).toISOString())
    .order('to_all_at',{ascending:false}).limit(10);
   if(error)throw error;
-  const posts=data||[],[about,...led]=await Promise.all([aboutPosts(posts),...posts.map(leads)]);
+  const posts=data||[],[about,...led]=await Promise.all([aboutPosts(posts,home),...posts.map(p=>home?home.members.some(m=>m.circle_id===p.circle_id&&m.user_id===user?.id&&m.role==='steward'):leads(p))]);
   if(serial!==allSerial)return;
   const top={...pack(posts,about),led},same=JSON.stringify(top);
   keepLast({top});
@@ -352,7 +357,12 @@ async function takeDown(post){
 const refreshPosts=async()=>{shownDay=shownTop='';await updateForAll();await fetchPosts(true)};
 const COLUMNS='id,circle_id,author_id,body,created_at,updated_at,parent_id,reading_day,mentioned_user_ids';
 // Names, reply counts and encouragement for these messages, asked for together.
-async function aboutPosts(posts){
+async function aboutPosts(posts,home){
+ if(home){
+  const ids=new Set(posts.map(p=>p.id)),hearts=home.reactions.filter(r=>ids.has(r.post_id));
+  const names=await homeNames(home,[...withTags(posts),...hearts.map(r=>({circle_id:r.circle_id,author_id:r.user_id}))]);
+  return {names,replyCounts:new Map(home.replies.filter(([id])=>ids.has(id))),reactions:groupReactions(hearts,names)};
+ }
  const replyCounts=new Map();
  const [names,replies,reactions]=await Promise.all([getNames(withTags(posts)),
   posts.length?supabase.from('follow_circle_posts').select('parent_id').in('parent_id',posts.map(p=>p.id)).limit(1000):{},
@@ -361,7 +371,19 @@ async function aboutPosts(posts){
  for(const row of replies.data||[])replyCounts.set(row.parent_id,(replyCounts.get(row.parent_id)||0)+1);
  return {names,replyCounts,reactions};
 }
-async function fetchPosts(reset=true){
+// One request for the whole section (follow_circles_home). Null when the database
+// doesn't have it yet; then each part asks for itself, as before.
+async function askHome(){
+ const {data,error}=await supabase.rpc('follow_circles_home',{p_day:day(),p_since:activitySince()});
+ if(error){if(['PGRST202','42883'].includes(error.code)||/not found|does not exist/i.test(error.message||''))return null;throw error}
+ return data?.members?data:null;
+}
+async function homeNames(home,people){
+ const want=new Set(people.map(p=>p.circle_id+':'+p.author_id)),names=new Map();
+ for(const m of home.members)if(want.has(m.circle_id+':'+m.user_id))names.set(m.circle_id+':'+m.user_id,m.display_name);
+ names.avatars=await loadAvatarMap(supabase,people.map(p=>p.author_id));return names;
+}
+async function fetchPosts(reset=true,home){
  if(loading&&!reset)return;
  const requestedDay=day(),serial=++requestId;
  // The copy from last time stays up until the answer is here.
@@ -382,10 +404,11 @@ async function fetchPosts(reset=true){
   if(filter)query=query.eq('circle_id',filter);
   else query=query.in('circle_id',allowedIds());
   const size=expanded?PAGE:3;
-  const {data,error,count}=await query.range(offset,offset+size-1);
+  const ready=reset&&!expanded&&!filter&&home?.feeds.find(f=>f.day===requestedDay);
+  const {data,error,count}=ready?{data:ready.posts,count:ready.count}:await query.range(offset,offset+size-1);
   if(error)throw error;
   if(serial!==requestId||requestedDay!==day())return;
-  const posts=data||[],about=await aboutPosts(posts),{names,replyCounts,reactions}=about;
+  const posts=data||[],about=await aboutPosts(posts,ready?home:null),{names,replyCounts,reactions}=about;
   if(serial!==requestId||requestedDay!==day())return;
   const packed=pack(posts,about);
   if(reset&&!expanded&&!filter)keepLast({day:requestedDay,feed:packed});
@@ -420,17 +443,18 @@ function showLast(){
 // "Friends are here": real reflections on this passage by other members of
 // the reader's Circles. Membership-scoped by RLS; no presence is implied.
 let friendsSerial=0;
-async function updateFriends(){
+async function updateFriends(home){
  const line=$('friends-line');if(!line)return;
  const serial=++friendsSerial,requestedDay=day();
  if(!user||!circles.length){line.hidden=true;return}
  try{
-  const {data,error}=await supabase.from('follow_circle_posts')
+  const ready=home?.feeds.find(f=>f.day===requestedDay);
+  const {data,error}=ready?{data:ready.friends}:await supabase.from('follow_circle_posts')
    .select('author_id,circle_id,created_at').eq('reading_day',requestedDay).is('parent_id',null)
    .in('circle_id',allowedIds()).neq('author_id',user.id)
    .order('created_at',{ascending:false}).limit(100);
   if(error)throw error;
-  const rows=data||[],names=await getNames(rows);
+  const rows=data||[],names=await(ready?homeNames(home,rows):getNames(rows));
   if(serial!==friendsSerial||requestedDay!==day())return;
   const byAuthor=new Map();
   for(const r of rows)if(!byAuthor.has(r.author_id))byAuthor.set(r.author_id,names.get(r.circle_id+':'+r.author_id)||'');
@@ -453,19 +477,20 @@ function hideActivity(at){
  activitySerial++;$('activity-line').hidden=true;
  try{localStorage.setItem(ACTIVITY_KEY,JSON.stringify({user:user.id,at}))}catch{}
 }
-async function updateActivity(){
+const activitySince=()=>activitySeen()||new Date(Date.now()-ACTIVITY_DAYS*864e5).toISOString();
+async function updateActivity(home){
  const box=$('activity-line');if(!box)return;
  const serial=++activitySerial;activityAt=Date.now();
  if(!user){box.hidden=true;return}
  const me=user.id,fresh=()=>serial===activitySerial&&user?.id===me;
  try{
-  const since=activitySeen()||new Date(Date.now()-ACTIVITY_DAYS*864e5).toISOString();
-  const {data:mine,error}=await supabase.from('follow_circle_posts').select('id,circle_id,author_id,body,created_at,reading_day')
+  const since=activitySince();
+  const {data:mine,error}=home?{data:home.activity.mine}:await supabase.from('follow_circle_posts').select('id,circle_id,author_id,body,created_at,reading_day')
    .eq('author_id',me).is('parent_id',null).order('created_at',{ascending:false}).limit(60);
   if(error)throw error;
   if(!mine?.length){if(fresh())box.hidden=true;return}
   const ids=mine.map(p=>p.id);
-  const [r,h,b]=await Promise.all([
+  const [r,h,b]=home?[{data:home.activity.replies},{data:home.activity.hearts},{data:[]}]:await Promise.all([
    supabase.from('follow_circle_posts').select('parent_id,circle_id,author_id,body,created_at').in('parent_id',ids).neq('author_id',me).gt('created_at',since).order('created_at',{ascending:false}).limit(50),
    supabase.from('follow_circle_reactions').select('post_id,circle_id,user_id,created_at').in('post_id',ids).neq('user_id',me).gt('created_at',since).order('created_at',{ascending:false}).limit(50),
    supabase.from('follow_circle_blocks').select('blocked_user_id').eq('user_id',me)]);
@@ -473,7 +498,7 @@ async function updateActivity(){
   const blocked=new Set((b.data||[]).map(x=>x.blocked_user_id));
   const replies=(r.data||[]).filter(x=>!blocked.has(x.author_id));
   const hearts=(h.data||[]).map(x=>({...x,author_id:x.user_id})).filter(x=>!blocked.has(x.author_id));
-  const names=await getNames([...replies,...hearts]);
+  const names=await(home?homeNames(home,[...replies,...hearts]):getNames([...replies,...hearts]));
   if(!fresh())return;
   const who=list=>list.map(x=>names.get(x.circle_id+':'+x.author_id)||'A friend');
   const text=J()?.activitySentence?.({replied:who(replies),encouraged:who(hearts)})||'';
@@ -628,7 +653,7 @@ function accountChanged(next){
  reloadAccount();
 }
 async function reloadAccount(){
- accountLoading++;let waiting=true;
+ accountLoading++;let waiting=true,home=null;
  const ready=()=>{if(waiting){waiting=false;accountLoading--}};
  try{
   accountAt=Date.now();
@@ -644,18 +669,19 @@ async function reloadAccount(){
    const id=user.id;loadAvatarMap(supabase,[id]).then(photos=>{
     if(user?.id===id){myPhoto=photos.get(id)||null;const me=root.querySelector('.following-avatar-me');if(me)paintAvatar(me,myName(),myPhoto)}
    });
-   const {data,error}=await supabase.rpc('follow_circle_schedule');
+   home=await askHome();giveNotifications(home?.notifications);
+   const {data,error}=home?{data:home.circles}:await supabase.rpc('follow_circle_schedule');
    if(error)throw error;
    circles=data||[];circlesLoaded=true;keepLast({circles});
    if(viewing&&viewing!=='own'&&!circles.some(c=>c.circle_id===viewing))viewing=null; // not one of your reading Circles
    if(isDailyView())viewing=null;
    if(!initialScheduleApplied)applyPrimarySchedule();else applyView(false);
   }
-  ready();setContext();updateTargetOptions();window.dispatchEvent(new Event('sos:circles-ready'));updateFriends();updateActivity();const top=updateForAll();if(linkedChat)await top;if(!await openLinkedChat())await fetchPosts(true);
+  ready();setContext();updateTargetOptions();window.dispatchEvent(new Event('sos:circles-ready'));updateFriends(home);updateActivity(home);const top=updateForAll(home);if(linkedChat)await top;if(!await openLinkedChat())await fetchPosts(true,home);
  }catch(e){
   accountAt=0; // the next event tries again
   message('Circle activity could not load. Daily SOS is still available. '+e.message,true);
- }finally{ready()}
+ }finally{ready();giveNotifications(null)}
 }
 if(root){
  shareTags=attachMentions($('following-body'),{everyone:true,me:()=>user?.id,circles:()=>[...$('following-targets').querySelectorAll('input:checked')].map(x=>x.value)});

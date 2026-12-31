@@ -2,11 +2,15 @@ import {supabase, SUPABASE_URL, SUPABASE_ANON_KEY} from './supabase.js';
 
 export const googleWebAvailable = () => /^https?:$/.test(location.protocol) && !window.ObeyApp?.native;
 let enabledPromise;
+// The answer almost never changes: ask the server once a day, not on every page.
+const GOOGLE_KEY='obeytools:google-on:v1';
+const remembered=()=>{try{const v=JSON.parse(localStorage.getItem(GOOGLE_KEY));return v&&Date.now()-v.at<86400000?v.on:null}catch{return null}};
 export function googleProviderEnabled() {
   if(!googleWebAvailable()) return Promise.resolve(false);
+  const known=remembered();if(known!==null)return Promise.resolve(known);
   if(!enabledPromise) enabledPromise=fetch(SUPABASE_URL+'/auth/v1/settings',{
     headers:{apikey:SUPABASE_ANON_KEY},cache:'no-store',credentials:'omit'
-  }).then(r=>r.ok?r.json():null).then(d=>d?.external?.google===true).catch(()=>false);
+  }).then(r=>r.ok?r.json():null).then(d=>{const on=d?.external?.google===true;if(d)try{localStorage.setItem(GOOGLE_KEY,JSON.stringify({on,at:Date.now()}))}catch{}return on}).catch(()=>false);
   return enabledPromise;
 }
 export async function googleSignIn({link=false}={}) {

@@ -17,7 +17,7 @@ let failures=0;
 const check=(ok,label,extra)=>{console.log((ok?'PASS ':'FAIL ')+label+(ok||extra===undefined?'':' '+JSON.stringify(extra)));if(!ok)failures++};
 const sql=async s=>{const r=await psql(s);if(r.error)throw Error(r.error.message);return r.out};
 const as=(who,s)=>psql(`set role authenticated;set request.jwt.claim.sub='${U[who].id}';${s}`);
-for(const f of ['scripts/circles-test-bootstrap.sql',...['20261122120000_follow_multiplying_circles','20261122190000_follow_circle_shared_schedules','20261123090000_follow_circle_conversations','20261124090000_follow_circle_activities','20261211120000_follow_circle_announcements','20261211180000_follow_circle_guests','20261211200000_follow_circle_guest_lights','20261211220000_follow_circle_column_guards','20261231090000_circle_notifications','20261231120000_circle_social','20261231220000_circle_notifications_clear','20261231230000_circle_all'].map(x=>'supabase/migrations/'+x+'.sql'),'scripts/e2e/fixtures.sql'])await sql(fs.readFileSync(path.join(ROOT,f),'utf8'));
+for(const f of ['scripts/circles-test-bootstrap.sql',...['20261122120000_follow_multiplying_circles','20261122190000_follow_circle_shared_schedules','20261123090000_follow_circle_conversations','20261124090000_follow_circle_activities','20261211120000_follow_circle_announcements','20261211180000_follow_circle_guests','20261211200000_follow_circle_guest_lights','20261211220000_follow_circle_column_guards','20261231090000_circle_notifications','20261231120000_circle_social','20261231220000_circle_notifications_clear','20261231230000_circle_all','20261231240000_circles_home'].map(x=>'supabase/migrations/'+x+'.sql'),'scripts/e2e/fixtures.sql'])await sql(fs.readFileSync(path.join(ROOT,f),'utf8'));
 await sql(`insert into follow_circles(id,name,owner_id) values('${C}','Morning Crew','${U.alice.id}');
  insert into follow_circle_members(circle_id,user_id,display_name,role) values('${C}','${U.alice.id}','Alice Lee','steward'),('${C}','${U.bob.id}','Bob','member'),('${C}','${U.dana.id}','Bobby Tan','member') on conflict do nothing;`);
 const log=[],server=await serve(ROOT,PORT,log),browser=await chromium.launch({channel:'chromium'}),errors=[];
@@ -46,6 +46,8 @@ try{
  const labels=l=>l.locator('.cm-menu button').allTextContents();
  check((await labels(bob.locator('.reply').first())).join()==='Report,Hide this person','A reply from someone else can be reported or hidden',await labels(bob.locator('.reply').first()));
  await bob.locator('.reply .cm-more>summary').click();await shot(bob,'s1-reply-menu');check(await fits(bob),'The menu fits on a phone');await bob.keyboard.press('Escape');
+ // The new-notification pop-up can cover the menu: dismiss it, as a person would.
+ await bob.click('.cn-toast>button',{timeout:4000}).catch(()=>{});
  await menu(bob,bob.locator('.reply').first(),'Report');await bob.waitForFunction(()=>/Reported/.test(document.body.textContent));
  check(await sql('select post_body from follow_circle_reports')==='Rude reply','The report keeps what was said');
  check((await as('bob','select * from follow_circle_reports')).out==='','Members cannot read reports');

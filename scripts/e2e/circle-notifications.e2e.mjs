@@ -16,7 +16,7 @@ let failures=0;
 const check=(ok,label,extra)=>{console.log((ok?'PASS ':'FAIL ')+label+(ok||extra===undefined?'':' '+JSON.stringify(extra)));if(!ok)failures++};
 const sql=async s=>{const r=await psql(s);if(r.error)throw Error(r.error.message);return r.out};
 const as=(who,s)=>psql(`set role authenticated;set request.jwt.claim.sub='${U[who].id}';${s}`);
-for(const f of ['scripts/circles-test-bootstrap.sql',...['20261122120000_follow_multiplying_circles','20261122190000_follow_circle_shared_schedules','20261123090000_follow_circle_conversations','20261124090000_follow_circle_activities','20261211120000_follow_circle_announcements','20261211180000_follow_circle_guests','20261211200000_follow_circle_guest_lights','20261211220000_follow_circle_column_guards','20261231090000_circle_notifications','20261231120000_circle_social','20261231220000_circle_notifications_clear','20261231230000_circle_all'].map(x=>'supabase/migrations/'+x+'.sql'),'scripts/e2e/fixtures.sql'])await sql(fs.readFileSync(path.join(ROOT,f),'utf8'));
+for(const f of ['scripts/circles-test-bootstrap.sql',...['20261122120000_follow_multiplying_circles','20261122190000_follow_circle_shared_schedules','20261123090000_follow_circle_conversations','20261124090000_follow_circle_activities','20261211120000_follow_circle_announcements','20261211180000_follow_circle_guests','20261211200000_follow_circle_guest_lights','20261211220000_follow_circle_column_guards','20261231090000_circle_notifications','20261231120000_circle_social','20261231220000_circle_notifications_clear','20261231230000_circle_all','20261231240000_circles_home'].map(x=>'supabase/migrations/'+x+'.sql'),'scripts/e2e/fixtures.sql'])await sql(fs.readFileSync(path.join(ROOT,f),'utf8'));
 await sql(`insert into follow_circles(id,name,owner_id) values('${C}','Morning Crew','${U.alice.id}');
  insert into follow_circle_members(circle_id,user_id,display_name,role) values('${C}','${U.alice.id}','Alice Lee','steward'),('${C}','${U.bob.id}','Bob','member'),('${C}','${U.dana.id}','Bobby Tan','member') on conflict do nothing;`);
 const log=[],server=await serve(ROOT,PORT,log),browser=await chromium.launch(),errors=[];
@@ -125,7 +125,7 @@ try{
   const t=Date.now();await go(eve,'/daily-sos.html','.following-post');const shown=Date.now()-t;
   await eve.waitForLoadState('networkidle');await eve.waitForTimeout(1200);
   const n=k=>asked.filter(b=>(b.rpc||b.table)===k).length;console.log('LOAD requests',asked.length,'messages after',shown,'ms');
-  check(n('follow_circle_schedule')===1&&n('follow_circle_notifications_list')===1,'One load of Circles and notifications per visit',[n('follow_circle_schedule'),n('follow_circle_notifications_list')]);
+  console.log('LOAD list',asked.map(b=>b.rpc||b.table).join());check(n('follow_circles_home')===1&&!n('follow_circle_schedule')&&!n('follow_circle_notifications_list')&&!n('follow_circle_posts'),'One request brings Circles, messages and notifications',asked.map(b=>b.rpc||b.table));
   // Next visit, on a server that takes 3 seconds per answer: the last messages
   // and the bell are there at once, then what changed since comes in.
   const last=k=>eve.evaluate(k=>localStorage.getItem(k),k),DAY='obeytools:following:last:v1',BELL='obeytools:notifications:last:v1';
@@ -224,6 +224,18 @@ try{
  check(!(await kinds('bob')).includes('hidden'),'and stops new ones');
  await sql(`delete from follow_circle_members where circle_id='${C}' and user_id='${U.dana.id}'`);check((await list('dana')).items.length===0,'Leaving a Circle removes access to its notifications');
  check(!!(await as('alice',`insert into follow_circle_posts(circle_id,author_id,body,mentioned_user_ids) values('${C}','${U.alice.id}','x',array['${U.evan.id}']::uuid[])`)).error,'You cannot tag someone outside the Circle');
+ // The one request follows the same rules: blocked people, other Circles, signed-out visitors.
+ {const home=async who=>JSON.parse((await as(who,"select follow_circles_home(9,now()-interval '14 days')")).out);
+ await sql(`insert into follow_circle_blocks(user_id,blocked_user_id) values('${U.bob.id}','${U.alice.id}') on conflict do nothing`);
+ const b=await home('bob'),e=await home('evan'),a=await home('alice'),nine=h=>h.feeds.find(f=>f.day===9);
+ check(nine(a).posts.length===3&&nine(a).count>3&&a.members.length===2,'One request: this day, its count and who is in the Circle',[nine(a),a.members.length]);
+ check(!JSON.stringify([b.feeds,b.top,b.activity.replies,b.activity.hearts]).includes(U.alice.id),'It leaves out people you hid');
+ check(!e.circles.length&&!e.members.length&&!nine(e).posts.length&&!e.top.length&&!e.notifications.items.length,'and shows nothing to someone outside the Circle',e);
+ check(!!(await psql("set role anon;select follow_circles_home(9,now())")).error,'Signed-out visitors cannot call it');
+ // Before the database has it, the page still loads the old way.
+ await sql('alter function follow_circles_home(integer,timestamptz) rename to home_gone');
+ const old=await page('alice');await go(old,'/daily-sos.html?day=9','.following-post');check(await old.isVisible('#circle-bell'),'Without it the page asks the old way');await old.context().close();
+ await sql('alter function home_gone(integer,timestamptz) rename to follow_circles_home');}
  // Failure in notifications never blocks a message; before the migration the bell stays hidden.
  await sql('alter table follow_circle_notifications rename to gone');
  check(!(await as('alice',`insert into follow_circle_posts(circle_id,author_id,body) values('${C}','${U.alice.id}','still posts')`)).error&&!(await as('alice',`insert into follow_circle_posts(circle_id,author_id,parent_id,body) select circle_id,'${U.alice.id}',id,'r' from follow_circle_posts where parent_id is null limit 1`)).error,'Messages still post if notifications break');
