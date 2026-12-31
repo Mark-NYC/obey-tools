@@ -86,7 +86,7 @@
     <link rel="stylesheet" href="/buttons.css">
     <link rel="stylesheet" href="/study-menu.css">
 </head>
-<body class="study-menu study-menu-hope">
+<body class="study-menu study-menu-hope has-audience">
 
     <div class="sync-indicator" id="sync-indicator" data-i18n="sync.syncing">Syncing...</div>
 
@@ -115,8 +115,13 @@
 
         <div class="page-header">
             <h1 class="page-title" data-i18n="stories_of_hope.title">Stories of Hope</h1>
-            <div class="page-subtitle" data-i18n="stories_of_hope.subtitle">Real stories. Real change.</div>
-            <div class="page-subtitle page-audience" data-i18n-html="stories_of_hope.audience">Start here with <span class="audience">seekers</span>: people open to learning more who have not yet trusted Jesus as King. Then use these stories to train new believers to reach the lost around them.</div>
+            <div class="audience-card">
+                <span class="audience-light" aria-hidden="true"><i></i><i></i><i></i></span>
+                <div>
+                    <strong class="audience-title" data-i18n="stories_of_hope.audience_title">Yellow light: Seekers</strong>
+                    <p class="audience-text" data-i18n="stories_of_hope.audience">Open to learning more, but have not yet trusted Jesus as King. Also use to train new believers to reach the lost around them.</p>
+                </div>
+            </div>
         </div>
 
         <div class="story-list">

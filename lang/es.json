@@ -454,7 +454,8 @@
   "stories_of_hope": {
     "title": "Historias de Esperanza",
     "subtitle": "Historias reales. Cambio real.",
-    "audience": "Comienza aquí con <span class=\"audience\">buscadores</span>: personas dispuestas a aprender más que aún no han confiado en Jesús como Rey. Luego usa estas historias para entrenar a nuevos creyentes a alcanzar a los perdidos a su alrededor.",
+    "audience_title": "Luz amarilla: Buscadores",
+    "audience": "Dispuestos a aprender más, pero aún no confían en Jesús como Rey. También para entrenar a nuevos creyentes a alcanzar a los perdidos a su alrededor.",
     "story_1_title": "Esperanza Para el Rechazado",
     "story_1_sub": "Mujer Arrepentida — Lucas 7:36-50",
     "story_1_name": "Mujer Arrepentida",
@@ -487,7 +488,8 @@
   "commands_of_christ": {
     "title": "Mandamientos de Cristo",
     "subtitle": "Obedece todo lo que ordenó.",
-    "audience": "Para <span class=\"audience\">creyentes, nuevos o con más tiempo en la fe,</span> que están aprendiendo a practicar los mandamientos básicos de Cristo y a entrenar a otros para que hagan lo mismo.",
+    "audience_title": "Luz verde: Creyentes",
+    "audience": "Nuevos o con más tiempo en la fe. Después del 4-1-1, aprendan a practicar los mandamientos básicos de Cristo y a entrenar a otros.",
     "cmd_1_title": "Arrepentirse y Creer",
     "cmd_1_ref": "Mr 1:15 / Lc 19:1-10 (Zaqueo)",
     "cmd_2_title": "Bautizarse",
@@ -991,6 +993,8 @@
     "title": "4-1-1 (4 Preguntas)",
     "title_paren": "(4 Preguntas)",
     "subtitle": "Comienza aquí con nuevos creyentes <span class=\"green\">(luces verdes)</span> o creyentes que necesitan ser entrenados para comenzar.",
+    "audience_title": "Luz verde: Creyentes",
+    "audience": "Comienza aquí con nuevos creyentes o creyentes que necesitan ser entrenados para comenzar. Después: Mandamientos de Cristo.",
     "tab_intro": "Intro",
     "tab_why": "Por qué",
     "tab_who": "Quién",

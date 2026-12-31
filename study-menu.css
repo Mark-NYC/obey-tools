@@ -56,8 +56,26 @@ body.study-menu-hope {
     overflow-wrap: anywhere;
 }
 .study-menu .page-subtitle { font-size: 14px; line-height: 1.45; color: #67676f; margin-top: 5px; }
-.study-menu .page-audience { margin-top: 8px; }
-.study-menu .page-audience .audience { color: var(--menu-accent); font-weight: 600; }
+/* Who the page is for: yellow light = seekers, green light = believers.
+   The lit lamp and the list numbers repeat the same colour. */
+.study-menu-hope { --light: #ffc629; --light-ink: #3d2c00; --light-title: #755400; }
+:is(.study-menu-commands,.page-411) { --light: #08744c; --light-ink: #fff; --light-title: #086341; }
+.study-menu.has-audience .page-header { padding-bottom: 14px; }
+.study-menu .audience-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 8px -3px 0;
+    padding: 10px 14px;
+    border-radius: 21px;
+    background: var(--menu-accent-soft);
+}
+.study-menu .audience-light { display: grid; gap: 4px; flex: none; padding: 5px; border-radius: 11px; background: #26262b; }
+.study-menu .audience-light i { width: 14px; height: 14px; border-radius: 50%; background: #4b4b52; }
+.study-menu-hope .audience-light i:nth-child(2) { background: #ffc629; box-shadow: 0 0 7px #ffc629; }
+:is(.study-menu-commands,.page-411) .audience-light i:nth-child(3) { background: #22c07d; box-shadow: 0 0 7px #22c07d; }
+.study-menu .audience-title { display: block; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--light-title); }
+.study-menu .audience-text { margin-top: 1px; font-size: 13px; line-height: 1.35; color: #3a3a40; }
 .study-menu :is(.command-list,.story-list) { display: grid; gap: 7px; }
 .study-menu :is(.command-item,.story-item) {
     display: flex;
@@ -83,6 +101,17 @@ body.study-menu-hope {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: #74747c;
+}
+.study-menu.has-audience :is(.command-num,.story-num) {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    flex-basis: 26px;
+    border-radius: 50%;
+    background: var(--light);
+    color: var(--light-ink);
+    font-weight: 700;
 }
 .study-menu .command-icon {
     width: 30px;

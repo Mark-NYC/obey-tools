@@ -454,7 +454,8 @@
   "stories_of_hope": {
     "title": "Geschichten der Hoffnung",
     "subtitle": "Echte Geschichten. Echte Veränderung.",
-    "audience": "Starte hier mit <span class=\"audience\">Suchenden</span>: Menschen, die offen sind, mehr zu erfahren, aber Jesus noch nicht als König vertrauen. Nutze diese Geschichten danach, um neue Gläubige zu trainieren, die Verlorenen in ihrem Umfeld zu erreichen.",
+    "audience_title": "Gelbes Licht: Suchende",
+    "audience": "Offen, mehr zu erfahren, vertrauen Jesus aber noch nicht als König. Auch um neue Gläubige zu trainieren, Verlorene in ihrem Umfeld zu erreichen.",
     "story_1_title": "Hoffnung für die Zurückgewiesenen",
     "story_1_sub": "Die reuige Frau — Lukas 7:36-50",
     "story_1_name": "Die reuige Frau",
@@ -487,7 +488,8 @@
   "commands_of_christ": {
     "title": "Gebote Christi",
     "subtitle": "Befolge alles, was er geboten hat.",
-    "audience": "Für <span class=\"audience\">neue und langjährige Gläubige,</span> die lernen, die grundlegenden Gebote Christi zu praktizieren und andere darin zu trainieren.",
+    "audience_title": "Grünes Licht: Gläubige",
+    "audience": "Neue und langjährige. Lernt nach 4-1-1, die grundlegenden Gebote Christi zu praktizieren und andere darin zu trainieren.",
     "cmd_1_title": "Tut Buße & glaubt",
     "cmd_1_ref": "Mk 1:15 / Lk 19:1-10 (Zachäus)",
     "cmd_2_title": "Lass dich taufen",
@@ -991,6 +993,8 @@
     "title": "4-1-1 (4 Fragen)",
     "title_paren": "(4 Fragen)",
     "subtitle": "Starte hier mit neuen Gläubigen <span class=\"green\">(grüne Lichter)</span> oder mit Gläubigen, die trainiert werden müssen, um loszulegen.",
+    "audience_title": "Grünes Licht: Gläubige",
+    "audience": "Starte hier mit neuen Gläubigen oder Gläubigen, die trainiert werden müssen, um loszulegen. Danach: Gebote Christi.",
     "tab_intro": "Intro",
     "tab_why": "Warum",
     "tab_who": "Wer",
