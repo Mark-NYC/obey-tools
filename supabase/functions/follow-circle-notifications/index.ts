@@ -5,10 +5,12 @@
 // minutes (?mode=immediate) and Mondays 12:00 UTC (?mode=weekly), authenticated
 // with circle_notify_runtime.cron_secret (or CIRCLE_NOTIFY_CRON_SECRET if set).
 import {createClient} from "npm:@supabase/supabase-js@2.110.6";
+import {resend,resendKey} from "../_shared/resend.ts";
+import {deliver} from "../_shared/deliver.ts";
 const env=(key:string)=>Deno.env.get(key)||"";
 const keys=JSON.parse(env("SUPABASE_SECRET_KEYS")||"{}");
 const url=env("SUPABASE_URL"),service=keys.default||env("SUPABASE_SERVICE_ROLE_KEY");
-let resend=env("SOS_RESEND_API_KEY")||env("RESEND_API_KEY")||env("sos_resend_api_key");
+let key="";
 const envSecret=env("CIRCLE_NOTIFY_CRON_SECRET");
 const db=createClient(url,service,{auth:{persistSession:false}});
 async function authorized(given:string){
@@ -17,16 +19,14 @@ async function authorized(given:string){
  const {data}=await db.from("circle_notify_runtime").select("cron_secret").eq("singleton",true).maybeSingle();
  return !!data?.cron_secret&&given===data.cron_secret;
 }
-const from="Follow Daily <daily@obey.tools>";
 const appUrl="https://obey.tools/follow-circles.html?circle=";
 const safe=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]||c));
 async function send(email:string,subject:string,message:string,link:string,idempotency:string){
  const html='<div style="font:16px/1.6 system-ui;color:#1b2720;max-width:520px;margin:auto"><h2>Follow Daily</h2><p>'+safe(message)+'</p><p><a style="background:#00774b;color:white;padding:12px 20px;border-radius:9px;text-decoration:none;display:inline-block" href="'+safe(link)+'">Open your Circle</a></p><p style="font-size:12px;color:#667267">You can change Circle email preferences in your Circle settings.</p></div>';
- const response=await fetch("https://api.resend.com/emails",{
-  method:"POST",headers:{"Authorization":"Bearer "+resend,"Content-Type":"application/json","Idempotency-Key":idempotency},
-  body:JSON.stringify({from,to:[email],subject,html,text:message+"\n"+link+"\nManage Circle emails in your Circle settings."})
- });
- if(!response.ok)throw Error("Resend delivery failed ("+response.status+")");
+ const digest=idempotency.startsWith("circle-digest-");
+ const outcome=await deliver(db,resend({key}),{key:idempotency,flow:digest?"digest":"circle-activity",priority:digest?"bulk":"normal",ttlHours:72,to:email,subject,html,text:message+"\n"+link+"\nManage Circle emails in your Circle settings."});
+ // Queued counts as handed over: the ledger is durable and finishes the job.
+ if(outcome!=="sent"&&outcome!=="queued")throw Error("Email ledger: "+outcome);
 }
 async function recipient(userId:string,circleId:string,kind:"reply"|"mention"|"digest"){
  const {data:member,error}=await db.from("follow_circle_members").select("email_replies,email_mentions,email_digest").eq("circle_id",circleId).eq("user_id",userId).maybeSingle();
@@ -94,8 +94,8 @@ Deno.serve(async(req)=>{
  if(req.method!=="POST")return new Response("Method not allowed",{status:405});
  if(!url||!service)return new Response("Notifications not configured",{status:503});
  if(!await authorized(req.headers.get("x-circle-cron-secret")||""))return new Response("Unauthorized",{status:401});
- if(!resend){const {data}=await db.rpc("sos_resend_token");resend=String(data||"")}
- if(!resend)return new Response("Sender not configured",{status:503});
+ key=await resendKey(db);
+ if(!key)return new Response("Sender not configured",{status:503});
  try{
   const mode=new URL(req.url).searchParams.get("mode");
   if(mode!=="immediate"&&mode!=="weekly")return new Response("Unknown mode",{status:400});

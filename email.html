@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff"><title>Email health | OBEY.TOOLS</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/images/favicons/favicon.ico"><link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/follow-circles.css">
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0}
+.tile{border:1px solid #d9ddda;border-radius:12px;padding:14px}.tile span,.tile small{display:block;color:#5d6862;font-size:13px}.tile strong{display:block;font-size:28px;line-height:1.3}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid #e6e9e7;vertical-align:top}th{color:#5d6862;font-weight:600}
+#dash h2{margin-top:32px}.bad{color:#a3261c}
+</style></head>
+<body><header class="sitehead"><a href="/" class="back"><span>Home</span></a><strong class="sitename">EMAIL HEALTH</strong><span class="spacer" aria-hidden="true"></span></header>
+<main class="layout">
+<div id="loading" role="status">Checking your account…</div>
+<div id="notice" role="status" aria-live="polite"></div>
+<section id="auth-needed" hidden><h1>Email health</h1><p class="lead">Sign in with an admin account.</p>
+<form id="sign-in-form" class="stack"><label for="auth-email">Email</label><input type="email" id="auth-email" autocomplete="email" required><label for="auth-password">Password</label><input type="password" id="auth-password" autocomplete="current-password" required><button type="submit" class="primary">Sign in</button></form></section>
+<section id="dash" hidden><h1>Email health</h1><p id="state" class="lead"></p>
+<div class="tiles" id="tiles"></div>
+<h2>Upcoming broadcasts</h2><div class="scroll"><table><thead><tr><th>When</th><th>Email</th><th>Status</th></tr></thead><tbody id="upcoming"></tbody></table></div>
+<h2>Sent broadcasts</h2><div class="scroll"><table><thead><tr><th>When</th><th>Email</th><th>People</th></tr></thead><tbody id="done"></tbody></table></div>
+<h2>Lists</h2><div class="scroll"><table><thead><tr><th>List</th><th>Opted in</th><th>In Resend</th></tr></thead><tbody id="lists"></tbody></table></div>
+<h2>Waiting or failed</h2><div class="scroll"><table><thead><tr><th>Email</th><th>To</th><th>Status</th><th>Why</th></tr></thead><tbody id="problems"></tbody></table></div>
+<button id="refresh" class="textbtn" type="button">Refresh</button></section>
+</main><script type="module" src="/email.js"></script></body></html>
