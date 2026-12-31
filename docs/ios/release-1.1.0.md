@@ -43,7 +43,7 @@ and demo login, and check the privacy answers and age rating.
 >
 > Native features: offline tools, local daily reminders, the iOS share sheet, and backups of your data to a file.
 >
-> An account is optional. It syncs data between devices and lets people join a Circle, a small invitation-only group. To see one, sign in with the demo account, open Follow Daily and scroll to Following Together. Circles are not public or searchable.
+> An account is optional. It syncs data between devices and lets people join a Circle, a small invitation-only group. To see one, sign in with the demo account, open Follow Daily, scroll to Following Together, tap "Circles" and open the Circle listed there. Circles are not public or searchable.
 >
 > Posts: the ••• menu on another person's post has "Report" and "Hide this person". Reports go to the Circle's leader, who can remove members and Circle posts. Our support contact is contact@multiplyingdisciples.us.
 >
