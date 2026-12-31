@@ -16,13 +16,12 @@ test('every ZIP region the server can light has a place on the real map',()=>{
  for(const d of dots){const p=places[d];assert.ok(p,'dot '+d);assert.ok(p[0]>18&&p[0]<72&&p[1]>-180&&p[1]<-66,'dot '+d+' '+p)}
  assert.ok(Math.abs(places[1591][0]-40.7)<.3&&Math.abs(places[1591][1]+73.9)<.3,'New York sits in New York')
 })
-test('the map keeps working without the new totals, and never ranks people',()=>{
+test('one map: following is added to the conversation map and takes nothing away',()=>{
  const page=read('view-progress.html')
- assert.match(page,/if \(!has\[progressView\]\)/)
- assert.match(page,/hidden = tabs\.children\.length < 2/)
- assert.doesNotMatch(page.slice(page.indexOf('// ── Views ──'),page.indexOf('// ── Map state ──')),/streak|leaderboard|user_id/i)
+ for(const id of ['toggle-churches','toggle-spiritual','toggle-discovery','toggle-counts','pulse-sp-l','pulse-disc-l','pulse-cities-l','pulse-laborers-l','hotspots-list','map-country','map-city'])assert.ok(page.includes('id="'+id+'"'),id)
+ assert.match(page,/id="toggle-following" checked/)
+ assert.match(page,/id="following-line" hidden/,'without totals the page is the conversation map')
 })
-
 test('Following needs three people who said yes, and saved lights never change',()=>{
  const sql=read('supabase/migrations/20261231210000_progress_map_views.sql')
  assert.match(sql,/from public\.sos_map_regions r join readers/);assert.match(sql,/having count\(\*\)>=3/)

@@ -1209,15 +1209,9 @@
     "load_error": "تعذّر تحميل التقدم الآن."
   },
   "map_views": {
-    "group": "اعرض على الخريطة",
-    "all": "الجميع",
     "following": "اتّباع",
-    "fishing": "صيد",
-    "lights": "Rise & Shine",
-    "all_line": "شخصًا اتّبعوا أو اصطادوا الناس",
     "following_line": "شخصًا يقرؤون Daily SOS",
     "following_note": "تُضيء المنطقة عندما يضيف 3 أشخاص منها رمزهم البريدي.",
-    "fishing_line": "شخصًا يجرون محادثات روحية",
     "lights_line": "منّا نصوم معًا",
     "lights_note": "من 1 إلى 21 يناير 2027. أضواء في {n} مكانًا.",
     "lights_public": "Rise & Shine 2027"

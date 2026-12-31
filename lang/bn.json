@@ -1162,15 +1162,9 @@
     "load_error": "এখন অগ্রগতি লোড করা যায়নি।"
   },
   "map_views": {
-    "group": "মানচিত্রে দেখান",
-    "all": "সবাই",
     "following": "অনুসরণ",
-    "fishing": "মানুষ ধরা",
-    "lights": "Rise & Shine",
-    "all_line": "জন অনুসরণ করেছেন বা মানুষ ধরেছেন",
     "following_line": "জন Daily SOS পড়ছেন",
     "following_note": "কোনো অঞ্চলের ৩ জন জিপ কোড যোগ করলে সেই অঞ্চল আলোকিত হয়।",
-    "fishing_line": "জন আত্মিক কথোপকথন করছেন",
     "lights_line": "জন আমরা একসঙ্গে উপবাস করছি",
     "lights_note": "১–২১ জানুয়ারি ২০২৭। {n}টি জায়গায় আলো জ্বলছে।",
     "lights_public": "Rise & Shine 2027"

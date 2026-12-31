@@ -291,24 +291,14 @@
         .icon-btn:active { opacity: 0.75; }
         .ico { width: 1em; height: 1em; display: block; flex: none; }
 
-        /* ── Views: everyone, following, fishing, Rise & Shine ─────── */
-        .view-tabs { display:flex; gap:4px; margin:12px 16px 0; padding:3px; border-radius:11px; background:#ececef; }
-        .view-tabs button { flex:1 1 auto; min-height:44px; padding:4px 8px; border:0; border-radius:9px; background:transparent;
-            color:#3a3a3c; font:600 13px/1.15 inherit; font-family:inherit; cursor:pointer; }
-        .view-tabs button[aria-pressed="true"] { background:#fff; color:#1c1c1e; box-shadow:0 1px 3px rgba(0,0,0,.14); }
-        .view-card { margin:12px 16px 4px; }
-        .view-card b { display:block; font-size:34px; line-height:1.05; font-weight:800; letter-spacing:-.5px; color:#1c1c1e; font-variant-numeric:tabular-nums; }
-        .view-card span { display:block; margin-top:2px; font-size:15px; font-weight:600; color:#1c1c1e; }
-        .view-card small { display:block; margin-top:5px; font-size:13px; line-height:1.4; color:#6b6b70; }
-        .view-key { display:flex; gap:16px; margin:8px 16px 2px; font-size:13px; color:#3a3a3c; }
-        .view-key i { display:inline-block; width:11px; height:11px; margin-right:6px; border-radius:50%; vertical-align:-1px; }
-        body[data-view="following"] :is(.layer-toggles,.pulse-band,.hotspots,.map-legend,.celebrate-banner,#map-city,#map-country,#compact-legend,#updates-ticker),
-        body[data-view="lights"] :is(.layer-toggles,.pulse-band,.hotspots,.map-legend,.celebrate-banner,.filters,#compact-legend,#updates-ticker) { display:none !important; }
-        body.theme-dark .view-tabs { background:#131a2a; }
-        body.theme-dark .view-tabs button { color:#cfd5e0; }
-        body.theme-dark .view-tabs button[aria-pressed="true"] { background:#2b364d; color:#fff; box-shadow:none; }
-        body.theme-dark :is(.view-card b,.view-card span) { color:#fff; }
-        body.theme-dark :is(.view-card small,.view-key) { color:#aab3c4; }
+        :is(.layer-toggle,.legend-row,.following-line)[hidden] { display:none !important; }
+        /* ── Following, on the same map as conversations ───────────── */
+        .following-line { margin:0; padding:8px 16px 10px; font-size:13px; line-height:1.35; color:#3a3a3c; }
+        .following-line b { font-size:16px; font-weight:800; color:#1c1c1e; font-variant-numeric:tabular-nums; }
+        .following-line i, .legend-dot { display:inline-block; width:11px; height:11px; margin-right:6px; border-radius:50%; background:rgb(47,111,208); vertical-align:-1px; }
+        .legend-dot.fast { background:rgb(233,186,84); }
+        body.theme-dark .following-line { color:#cfd5e0; }
+        body.theme-dark .following-line b { color:#fff; }
         .map-glow { border-radius:50%; pointer-events:none; }
 
         /* ── Map legend ────────────────────────────────────────────── */
@@ -1023,11 +1013,6 @@
             .overlay-panel.sheet-peek #map-controls,
             .overlay-panel.sheet-peek #metrics-view { display: none !important; }
             .overlay-panel.sheet-peek .overlay-body { overflow: hidden; }
-            /* Closed sheet: which view, and its one number. The rest is a tap away. */
-            .overlay-panel.sheet-peek #progress-views:not([hidden]) ~ .pulse-band,
-            .overlay-panel.sheet-peek :is(.view-card small,.view-key) { display:none; }
-            .overlay-panel.sheet-peek .view-card { display:flex; align-items:baseline; gap:8px; margin-top:8px; }
-            .overlay-panel.sheet-peek .view-card b { font-size:26px; }
             .overlay-panel.sheet-peek .tab-bar { padding-top: 0; padding-bottom: 4px; }
             .overlay-panel:not(.sheet-peek) .mobile-filter-btn { background:#333; color:white; }
             .overlay-panel:not(.sheet-peek) #map-controls { padding-bottom: 16px; }
@@ -1195,13 +1180,6 @@
                 <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Toggle dark map" aria-label="Toggle dark map" data-i18n-title="site_text.s_9038e2555fe3" data-i18n-aria-label="site_text.s_9038e2555fe3"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
             </div>
 
-            <!-- ── Views ───────────────────────────────────────────── -->
-            <div id="progress-views" hidden>
-                <div class="view-tabs" id="view-tabs" role="group" aria-label="Show on the map" data-i18n-aria-label="map_views.group"></div>
-                <div class="view-card" id="view-card" aria-live="polite"></div>
-                <div class="view-key" id="view-key"></div>
-            </div>
-
             <!-- ── Celebration banner (auto-surfaced milestones) ───── -->
             <div class="celebrate-banner" id="celebrate-banner">
                 <span class="celebrate-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.8 11.3 2 22l10.7-3.8"/><path d="M4 3h.01M22 8h.01M15 2h.01M22 20h.01"/><path d="m22 2-2.2.7a2.9 2.9 0 0 0-1.9 3.3v0c.2.9-.5 1.7-1.4 1.7h-.4c-.9 0-1.6.7-1.8 1.6L14 11"/><path d="m22 13-.8-.3c-.9-.3-1.9.2-2.1 1.1v0c-.2.8-1 1.3-1.8 1.2L16 15"/><path d="m11 2 .3.8c.3.9-.2 1.9-1.1 2.1v0c-.8.2-1.3 1-1.2 1.8L9 8"/><path d="M11 13c1.9 1.9 2.8 4.2 2 5-.8.8-3.1-.1-5-2s-2.8-4.2-2-5c.8-.8 3.1.1 5 2z"/></svg></span>
@@ -1233,6 +1211,8 @@
                 </div>
             </div>
 
+            <p class="following-line" id="following-line" hidden><i></i><b id="following-n"></b> <span data-i18n="map_views.following_line">people reading the Daily SOS</span> · <span id="following-when"></span></p>
+
             <!-- ── MAP CONTROLS (shown on Map tab) ─────────────────── -->
             <div id="map-controls">
                 <div class="layer-toggles">
@@ -1252,6 +1232,14 @@
                         <input type="checkbox" id="toggle-counts" checked onchange="renderMap()">
                         <span data-i18n="site_text.s_35ecb6036dd4">Counts</span>
                     </label>
+                    <label class="layer-toggle" id="layer-following" hidden>
+                        <input type="checkbox" id="toggle-following" checked onchange="renderMap()">
+                        <span data-i18n="map_views.following">Following</span>
+                    </label>
+                    <label class="layer-toggle" id="layer-lights" hidden>
+                        <input type="checkbox" id="toggle-lights" onchange="toggleLights()">
+                        <span data-i18n="map_views.lights_public">Rise &amp; Shine 2027</span>
+                    </label>
                 </div>
 
                 <div class="filters">
@@ -1261,7 +1249,7 @@
                     <select class="filter-select" id="map-city" onchange="handleCitySelectionZoom(this.value); renderMap()">
                         <option value="" data-i18n="how_were_doing.filter_all">All Cities</option>
                     </select>
-                    <select class="filter-select" id="map-date" onchange="loadViews().then(renderMap)">
+                    <select class="filter-select" id="map-date" onchange="loadLayers().then(renderMap)">
                         <option value="30" data-i18n="how_were_doing.period_30">Last 30 Days</option>
                         <option value="7" data-i18n="how_were_doing.period_7">Last 7 Days</option>
                         <option value="90" data-i18n="how_were_doing.period_90">Last 3 Months</option>
@@ -1299,6 +1287,8 @@
                         <div class="legend-swatch" style="background:#3a3a3c;"></div>
                         <span class="legend-label" data-i18n="how_were_doing.legend_church">Church</span>
                     </div>
+                    <div class="legend-row" id="legend-following" hidden style="margin-top:6px;"><span class="legend-label"><i class="legend-dot"></i><b data-i18n="map_views.following">Following</b>. <span data-i18n="map_views.following_note">A region lights up once 3 people there add their ZIP code.</span></span></div>
+                    <div class="legend-row" id="legend-lights" hidden style="margin-top:6px;"><span class="legend-label"><i class="legend-dot fast"></i><b id="lights-n"></b> <span data-i18n="map_views.lights_line">of us, fasting together</span>. <span id="lights-note"></span></span></div>
                 </div>
 
                 <div class="map-footer" id="map-last-updated"></div>
@@ -1390,80 +1380,49 @@
         return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>'
     }
 
-    // ── Views ────────────────────────────────────────────────────────────────
-    // One map, four questions: who is engaging at all, who is following (Daily
-    // SOS), who is fishing (conversations), and who fasted together.
-    // Following comes as totals from map_following(): regions with fewer than
-    // 3 readers never reach the page, so nobody can be singled out.
-    const VIEWS = ['all', 'following', 'fishing', 'lights']
+    // ── Following and the fast, layered on the conversation map ──────────────
+    // Following (Daily SOS) comes as totals from map_following(): regions with
+    // fewer than 3 readers never reach the page, so nobody can be singled out.
+    // Without either total the page is simply the conversation map.
     const LIGHTS_URL = 'https://mjiswwujcsmayuytoaul.supabase.co/functions/v1/follow-circle-announcements/lights?campaign=fast21'
     const FOLLOW = '47,111,208', FISH = '232,112,44', LIGHT = '255,221,150'
-    let progressView = 'all', following = null, riseLights = null, glowLayer = null
-    { const v = new URLSearchParams(location.search).get('view'); if (VIEWS.includes(v)) progressView = v }
+    let following = null, riseLights = null, glowLayer = null
+    const isOn = id => document.getElementById(id).checked
+    const lightsOn = () => !!riseLights && isOn('toggle-lights')
 
     function mergedLights(pairs) {
         const at = {}
         ;(pairs || []).forEach(([dot, n]) => { if (window.RiseMapPlaces[dot]) at[dot] = (at[dot] || 0) + n })
         return Object.entries(at).map(([dot, n]) => ({ lat: window.RiseMapPlaces[dot][0], lng: window.RiseMapPlaces[dot][1], n }))
     }
-    async function loadViews() {
-        const days = parseInt(document.getElementById('map-date').value)
+    async function loadLayers() {
+        const sel = document.getElementById('map-date')
         const [f, l] = await Promise.all([
-            window.supabase.rpc('map_following', { p_days: days }).then(r => r.error ? null : r.data, () => null),
+            window.supabase.rpc('map_following', { p_days: parseInt(sel.value) }).then(r => r.error ? null : r.data, () => null),
             riseLights || fetch(LIGHTS_URL).then(r => r.ok ? r.json() : null).catch(() => null)
         ])
         following = f; riseLights = l && l.count ? l : null
-        const has = { all: !!f, following: !!f, fishing: true, lights: !!riseLights }
-        if (!has[progressView]) { const wasDark = isDark(); progressView = 'fishing'; if (isDark() !== wasDark) setBaseLayers() }
-        const label = { all: tr('map_views.all', null, 'Everyone'), following: tr('map_views.following', null, 'Following'),
-                        fishing: tr('map_views.fishing', null, 'Fishing'), lights: tr('map_views.lights', null, 'Rise & Shine') }
-        const tabs = document.getElementById('view-tabs')
-        tabs.replaceChildren(...VIEWS.filter(v => has[v]).map(v => {
-            const b = document.createElement('button')
-            b.type = 'button'; b.dataset.view = v; b.textContent = label[v]; b.onclick = () => setProgressView(v)
-            return b
-        }))
-        document.getElementById('progress-views').hidden = tabs.children.length < 2
+        const show = (id, on) => { document.getElementById(id).hidden = !on }
+        show('following-line', f); show('layer-following', f); show('legend-following', f)
+        show('layer-lights', riseLights); show('legend-lights', riseLights)
+        if (f) {
+            setText('following-n', Number(f.people).toLocaleString())
+            setText('following-when', sel.options[sel.selectedIndex].textContent.toLowerCase())
+        }
+        if (riseLights) {
+            const n = riseLights.lights.length
+            setText('lights-n', riseLights.count.toLocaleString())
+            setText('lights-note', tr('map_views.lights_note', { n }, 'January 1–21, 2027. Lights on in ' + n + ' places.'))
+        }
         if (document.querySelector('.overlay-panel.sheet-peek')) window.__setSheet('peek')
-        paintView()
     }
-    function fitView() {
-        if (progressView === 'lights' || progressView === 'following') map.fitBounds([[25, -124.5], [49, -67]],
-            window.innerWidth < 768 ? { padding: [8, 8] } : { paddingTopLeft: [10, 10], paddingBottomRight: [350, 10] })
-    }
-    function setProgressView(v) {
-        const wasDark = isDark()
-        progressView = v
-        if (isDark() !== wasDark) setBaseLayers()
-        fitView()
-        paintView()
-        renderMap()
-    }
-    function paintView() {
-        document.body.dataset.view = progressView
+    // Turning the lights on darkens the map and steps back to the whole country.
+    function toggleLights() {
         applyThemeChrome()
-        document.querySelectorAll('#view-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === progressView)))
-        const sel = document.getElementById('map-date'), when = sel.options[sel.selectedIndex].textContent.toLowerCase()
-        const vars = { when }, f = following || {}
-        const card = {
-            all:       [f.engaged, tr('map_views.all_line', vars, 'people followed or fished'), when],
-            following: [f.people,  tr('map_views.following_line', vars, 'people reading the Daily SOS'), when + '. ' +
-                        tr('map_views.following_note', null, 'A region lights up once 3 people there add their ZIP code.')],
-            fishing:   [f.fishing, tr('map_views.fishing_line', vars, 'people having spiritual conversations'), when],
-            lights:    riseLights && [riseLights.count, tr('map_views.lights_line', null, 'of us, fasting together'),
-                        tr('map_views.lights_note', { n: riseLights.lights.length }, 'January 1–21, 2027. Lights on in ' + riseLights.lights.length + ' places.')]
-        }[progressView]
-        const el = document.getElementById('view-card')
-        el.replaceChildren()
-        if (card && card[0] != null) ['b', 'span', 'small'].forEach((tag, i) => {
-            const n = document.createElement(tag); n.textContent = i ? card[i] : Number(card[0]).toLocaleString()
-            if (i === 2) n.textContent = n.textContent.charAt(0).toUpperCase() + n.textContent.slice(1)
-            el.append(n)
-        })
-        const key = document.getElementById('view-key')
-        key.innerHTML = progressView === 'all'
-            ? '<span><i style="background:rgb(' + FOLLOW + ')"></i>' + escHtml(tr('map_views.following', null, 'Following')) + '</span>' +
-              '<span><i style="background:rgb(' + FISH + ')"></i>' + escHtml(tr('map_views.fishing', null, 'Fishing')) + '</span>' : ''
+        setBaseLayers()
+        if (lightsOn()) map.fitBounds([[25, -124.5], [49, -67]],
+            window.innerWidth < 768 ? { padding: [8, 8] } : { paddingTopLeft: [10, 10], paddingBottomRight: [350, 10] })
+        renderMap()
     }
     // Glows are sized in pixels so they read as heat at any zoom, bigger where
     // more is happening.
@@ -1476,14 +1435,13 @@
     function renderGlow(conversations) {
         if (!glowLayer) glowLayer = L.layerGroup().addTo(map)
         glowLayer.clearLayers()
-        if (progressView === 'lights') {
-            mergedLights(riseLights && riseLights.lights).forEach(p => glow(p.lat, p.lng, LIGHT, 34 + 8 * Math.min(p.n, 6), .85, 9))
-            return
-        }
-        if (progressView === 'all' || progressView === 'following')
-            mergedLights(Object.entries(following && following.regions || {}).map(([zip3, n]) => [window.RiseMapZips[zip3], n])).forEach(p => glow(p.lat, p.lng, FOLLOW, 46 + 15 * Math.sqrt(Math.min(p.n, 40)), .62))
+        const country = document.getElementById('map-country').value
+        if (following && isOn('toggle-following') && (!country || country === 'US'))
+            mergedLights(Object.entries(following.regions || {}).map(([zip3, n]) => [window.RiseMapZips[zip3], n]))
+                .forEach(p => glow(p.lat, p.lng, FOLLOW, 46 + 15 * Math.sqrt(Math.min(p.n, 40)), .62))
+        if (lightsOn()) mergedLights(riseLights.lights).forEach(p => glow(p.lat, p.lng, LIGHT, 34 + 8 * Math.min(p.n, 6), .85, 9))
         // Closer in, the exact circles take over from the glow.
-        if ((progressView === 'all' || progressView === 'fishing') && map.getZoom() < 9) {
+        if (map.getZoom() < 9) {
             const cells = {}
             conversations.forEach(b => {
                 const k = b.lat.toFixed(0) + ',' + b.lon.toFixed(0), n = b.spiritualCount + b.discoveryCount * 2
@@ -1531,7 +1489,7 @@
     }
 
     // The lights are only lights at night, whatever theme the reader chose.
-    function isDark() { return darkMode || progressView === 'lights' }
+    function isDark() { return darkMode || lightsOn() }
 
     function setBaseLayers() {
         if (!map) return
@@ -1590,6 +1548,7 @@
                 if (typeof s.spiritual === 'boolean') document.getElementById('toggle-spiritual').checked = s.spiritual
                 if (typeof s.discovery === 'boolean') document.getElementById('toggle-discovery').checked = s.discovery
                 if (typeof s.counts    === 'boolean') document.getElementById('toggle-counts').checked    = s.counts
+                if (typeof s.following === 'boolean') document.getElementById('toggle-following').checked = s.following
             } catch (_) { /* bad JSON — keep HTML defaults (all checked) */ }
         }
         // No saved state → HTML defaults (all three checked) apply as-is
@@ -1600,7 +1559,8 @@
             churches:  document.getElementById('toggle-churches').checked,
             spiritual: document.getElementById('toggle-spiritual').checked,
             discovery: document.getElementById('toggle-discovery').checked,
-            counts:    document.getElementById('toggle-counts').checked
+            counts:    document.getElementById('toggle-counts').checked,
+            following: document.getElementById('toggle-following').checked
         }))
     }
 
@@ -1733,7 +1693,7 @@
         const sheet = document.querySelector('.overlay-panel')
         const grip = document.getElementById('sheet-grip')
         if (!sheet || !grip) return
-        const PEEK = () => (document.getElementById('progress-views').hidden ? 166 : 204) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom')) || 0)
+        const PEEK = () => (document.getElementById('following-line').hidden ? 166 : 196) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom')) || 0)
         const HALF = () => Math.max(PEEK() + 90, Math.round(window.innerHeight * 0.55))
         const FULL = () => Math.max(HALF() + 50, window.innerHeight - 64)
         const points = () => [PEEK(), HALF(), FULL()]
@@ -1879,7 +1839,6 @@
                 centerOnUserLocation(),
                 loadMapData(false)
             ])
-            fitView()
 
             setTimeout(() => map.invalidateSize(), 300)
 
@@ -2101,7 +2060,6 @@
             const city    = document.getElementById('map-city').value
             country ? q.set('country', country) : q.delete('country')
             city    ? q.set('city', city)       : q.delete('city')
-            progressView !== 'all' ? q.set('view', progressView) : q.delete('view')
             const qs = q.toString()
             history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash)
         } catch {}
@@ -2197,7 +2155,7 @@
         populateCountryDropdown()
         populateCityDropdown()
         applyUrlSelection()
-        await loadViews()
+        await loadLayers()
         renderMap()
         markMapDataReady()
         initCelebrations()          // surface this-week milestones from loaded data
@@ -2239,10 +2197,9 @@
         if (!map) return
         saveLayerState()
 
-        const fishingView   = progressView === 'all' || progressView === 'fishing'
-        const showChurches  = fishingView && document.getElementById('toggle-churches').checked
-        const showSpiritual = fishingView && document.getElementById('toggle-spiritual').checked
-        const showDiscovery = fishingView && document.getElementById('toggle-discovery').checked
+        const showChurches  = document.getElementById('toggle-churches').checked
+        const showSpiritual = document.getElementById('toggle-spiritual').checked
+        const showDiscovery = document.getElementById('toggle-discovery').checked
         const country = document.getElementById('map-country').value
         const city   = document.getElementById('map-city').value
         const days   = parseInt(document.getElementById('map-date').value)
@@ -2350,7 +2307,7 @@
         if (!map) return
         metricLabelLayer.clearLayers()
         const tier = lastBadgeTier = badgeTier()
-        if (!document.getElementById('toggle-counts').checked || progressView === 'following' || progressView === 'lights') { metricLabelLayer.remove(); return }
+        if (!document.getElementById('toggle-counts').checked) { metricLabelLayer.remove(); return }
 
         const country = document.getElementById('map-country').value
         const city    = document.getElementById('map-city').value

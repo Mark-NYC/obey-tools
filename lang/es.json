@@ -1162,15 +1162,9 @@
     "load_error": "No se pudo cargar el progreso ahora."
   },
   "map_views": {
-    "group": "Mostrar en el mapa",
-    "all": "Todos",
     "following": "Siguiendo",
-    "fishing": "Pescando",
-    "lights": "Rise & Shine",
-    "all_line": "personas siguieron o pescaron",
     "following_line": "personas leyendo el Daily SOS",
     "following_note": "Una región se ilumina cuando 3 personas de allí agregan su código postal.",
-    "fishing_line": "personas teniendo conversaciones espirituales",
     "lights_line": "de nosotros, ayunando juntos",
     "lights_note": "Del 1 al 21 de enero de 2027. Luces encendidas en {n} lugares.",
     "lights_public": "Rise & Shine 2027"
