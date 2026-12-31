@@ -5,7 +5,10 @@ import {communityAvatar,loadAvatarMap} from './community-avatars.js';
 import {pushState,turnOn,turnOff} from './circle-push.js';
 const EVERY=30000;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
-export const linkFor=n=>'/follow-circles.html?circle='+encodeURIComponent(n.circle_id)+(n.kind==='report'?'&tab=members':'&post='+encodeURIComponent(n.root));
+// Conversations open on Daily SOS, the one place people talk. Only a steward's
+// report goes to the Circles page, where members are managed.
+export const linkFor=n=>n.kind==='report'?'/follow-circles.html?circle='+encodeURIComponent(n.circle_id)+'&tab=members'
+ :'/daily-sos.html?chat='+encodeURIComponent(n.root)+(n.post&&n.post!==n.root?'&at='+encodeURIComponent(n.post):'');
 const WORDS={mention:' mentioned you',reply:' replied to you',thread:' also replied',encourage:' encouraged you',pray:' prayed with you',report:' was reported'};
 export const sentence=n=>WORDS[n.kind]||' wrote to you';
 // Several people encouraging one message is one line, not five.

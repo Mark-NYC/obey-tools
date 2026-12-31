@@ -603,7 +603,7 @@ if(!existingV2){
  }catch{}
 }
 // Email reminders link directly to the correct reading day.
-const linkedDay=Number(new URLSearchParams(location.search).get('day'));
+let linkedDay=Number(new URLSearchParams(location.search).get('day'));
 if(Number.isInteger(linkedDay)&&linkedDay>=1&&linkedDay<=readings.length){state.day=linkedDay-1;try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
 function entry(day=state.day){return state.entries[day]||{}}
 // Return to the selected reading, advancing only when that reading is finished.
@@ -613,7 +613,7 @@ function resumeDay(snapshot){
  while(day<readings.length-1&&window.OBEY_SOS_JOURNEY.isComplete(entries[day]))day++;
  return day;
 }
-const hasLinkedDay=Number.isInteger(linkedDay)&&linkedDay>=1&&linkedDay<=readings.length;
+let hasLinkedDay=Number.isInteger(linkedDay)&&linkedDay>=1&&linkedDay<=readings.length;
 if(!hasLinkedDay){state.day=resumeDay(state);try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
 
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));window.dispatchEvent(new Event('sos:progress-saved'));return true}catch{return false}}
@@ -1201,6 +1201,8 @@ window.sosCircleBridge={
   window.sosPrimarySchedule=next;
   render();
  },
+ // A notification opened this day: account sync must not move the page off it.
+ holdDay:(n)=>{linkedDay=n;hasLinkedDay=true},
  soloDay:()=>resumeDay(state)+1,
  day:()=>state.day+1,
  goToDay:(requested)=>{

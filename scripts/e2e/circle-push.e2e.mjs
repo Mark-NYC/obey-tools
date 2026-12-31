@@ -37,7 +37,7 @@ try{
  check(deleted.length===1&&deleted[0].endsWith('/push/gone'),'A phone that turned it off is forgotten; a busy push service is not',deleted);
  const open=n=>{const g=got.find(x=>x.n===n);return JSON.parse(ece.decrypt(g.body,{version:'aes128gcm',privateKey:phone,authSecret:auth.toString('base64url')}).toString())};
  const m=open('ok');
- check(m.title==='Alice Lee mentioned you'&&m.body==='Morning Crew'&&m.url==='/follow-circles.html?circle=c1&post=r1','The phone can decrypt it: who, which Circle, and a link',m);
+ check(m.title==='Alice Lee mentioned you'&&m.body==='Morning Crew'&&m.url==='/daily-sos.html?chat=r1','The phone can decrypt it: who, which Circle, and a link',m);
  const r=open('report');check(r.title==='A message was reported'&&!JSON.stringify(r).includes('Alice'),'A report never names the reporter',r);
  // The push service checks this signature against the key the browser subscribed with.
  const h=got[0].headers.authorization,[,t,k]=/^vapid t=([^,]+), ?k=(.+)$/.exec(h)||[],[a,b,sig]=(t||'').split('.'),raw=Buffer.from(key,'base64url');

@@ -16,7 +16,7 @@ let failures=0;
 const check=(ok,label,extra)=>{console.log((ok?'PASS ':'FAIL ')+label+(ok||extra===undefined?'':' '+JSON.stringify(extra)));if(!ok)failures++};
 const sql=async s=>{const r=await psql(s);if(r.error)throw Error(r.error.message);return r.out};
 const as=(who,s)=>psql(`set role authenticated;set request.jwt.claim.sub='${U[who].id}';${s}`);
-for(const f of ['scripts/circles-test-bootstrap.sql',...['20261122120000_follow_multiplying_circles','20261122190000_follow_circle_shared_schedules','20261123090000_follow_circle_conversations','20261124090000_follow_circle_activities','20261211120000_follow_circle_announcements','20261211180000_follow_circle_guests','20261211200000_follow_circle_guest_lights','20261211220000_follow_circle_column_guards','20261231090000_circle_notifications'].map(x=>'supabase/migrations/'+x+'.sql'),'scripts/e2e/fixtures.sql'])await sql(fs.readFileSync(path.join(ROOT,f),'utf8'));
+for(const f of ['scripts/circles-test-bootstrap.sql',...['20261122120000_follow_multiplying_circles','20261122190000_follow_circle_shared_schedules','20261123090000_follow_circle_conversations','20261124090000_follow_circle_activities','20261211120000_follow_circle_announcements','20261211180000_follow_circle_guests','20261211200000_follow_circle_guest_lights','20261211220000_follow_circle_column_guards','20261231090000_circle_notifications','20261231120000_circle_social'].map(x=>'supabase/migrations/'+x+'.sql'),'scripts/e2e/fixtures.sql'])await sql(fs.readFileSync(path.join(ROOT,f),'utf8'));
 await sql(`insert into follow_circles(id,name,owner_id) values('${C}','Morning Crew','${U.alice.id}');
  insert into follow_circle_members(circle_id,user_id,display_name,role) values('${C}','${U.alice.id}','Alice Lee','steward'),('${C}','${U.bob.id}','Bob','member'),('${C}','${U.dana.id}','Bobby Tan','member') on conflict do nothing;`);
 const log=[],server=await serve(ROOT,PORT,log),browser=await chromium.launch(),errors=[];
@@ -68,9 +68,12 @@ try{
  await guest.click('.acct-icon-btn');check(await guest.isVisible('#auth-section.open'),'It still opens sign-in');await guest.context().close();
  // Tap through to the conversation.
  await bob.click('#circle-bell');await bob.waitForSelector('.cn-panel .cn-item');await shot(bob,'3-panel');
- await bob.click('.cn-panel .cn-item');await bob.waitForSelector('.post.is-focus');
- check(await bob.locator('.post').count()===1&&await bob.isVisible('.post .reply-form'),'Opens that conversation, ready to reply');
+ const spot=(p,sel)=>p.waitForFunction(s=>{const e=document.querySelector(s);if(!e)return false;const r=e.getBoundingClientRect();return r.top>=0&&r.top<innerHeight-40},sel,{timeout:10000});
+ await bob.click('.cn-panel .cn-item');await spot(bob,'.following-post.is-focus');
+ check(bob.url().startsWith(BASE+'/daily-sos.html')&&await bob.isVisible('.following-post.is-focus .following-reply-form'),'A tag opens that conversation on Daily SOS, ready to reply',bob.url());
+ await bob.waitForTimeout(1200);await shot(bob,'9-tag-opens-sos');
  check(await bob.isHidden('.cn-count'),'Opened means read');
+ await go(bob,circle+'&post='+await sql("select id from follow_circle_posts where parent_id is null limit 1"),'.post.is-focus');
  check(await bob.isVisible('#circle-bell')&&await fits(bob),'Circles page shows the bell on a phone, no sideways scroll');await shot(bob,'7-conversation');
 
  // ── A reply, live, on the daily reading page ──────────────────────────────
@@ -84,8 +87,9 @@ try{
  await shot(alice,'4-daily');check(await fits(alice),'Daily page has no sideways scroll');
  await alice.keyboard.press('Tab');
  // Alice answers in the thread: Bob's reply was answered, so Bob hears about it.
- await alice.click('.cn-toast .cn-item');await alice.waitForSelector('.post.is-focus .reply');
- await alice.fill('.post .reply-form textarea','Thank you all');await alice.click('.reply-form .send');await alice.waitForFunction(()=>document.querySelectorAll('.reply').length===2);
+ await alice.click('.cn-toast .cn-item');await spot(alice,'.following-reply.is-focus');
+ check(/Praying for you/.test(await alice.textContent('.following-reply.is-focus')),'It lands on the exact reply');
+ await alice.fill('.following-post.is-focus .following-reply-form textarea, .following-post:has(.is-focus) .following-reply-form textarea','Thank you all');await alice.click('.following-post:has(.is-focus) .following-send');await alice.waitForFunction(()=>document.querySelectorAll('.following-reply').length===2);
  check((await kinds('bob')).endsWith('thread:Thank you al'),'People in the conversation hear when it continues');
  check((await kinds('dana')).split('|').length===1,'People who were only mentioned are not notified of every reply');
 
@@ -95,6 +99,17 @@ try{
  check(/Bob replied/.test(await alice.textContent('#activity-line'))&&!(await alice.$('.cn-toast'))&&await alice.textContent('.cn-count')==='1','The reading page says it once: its line, no pop-up on top');
  await shot(alice,'8-daily-line');await alice.click('.activity-close');await alice.waitForTimeout(300);
  check(await alice.isHidden('.cn-count')&&(await sql(`select count(*) from follow_circle_notifications where user_id='${U.alice.id}' and read_at is null`))==='0','Dismissing the line clears the bell too');
+
+ // A tag inside a reading's conversation goes to that day, not today's.
+ await as('alice',`insert into follow_circle_posts(circle_id,author_id,body,reading_day,mentioned_user_ids) values('${C}','${U.alice.id}','Day nine @Bob',9,array['${U.bob.id}']::uuid[])`);
+ for(let n=0;n<4;n++)await as('alice',`insert into follow_circle_posts(circle_id,author_id,body,reading_day) values('${C}','${U.alice.id}','later ${n}',9)`);
+ const nine=await sql("select id from follow_circle_posts where body like 'Day nine%'");
+ await go(bob,'/daily-sos.html?chat='+nine);await spot(bob,'.following-post.is-focus');await bob.waitForTimeout(1200);
+ check(/Day nine/.test(await bob.textContent('.following-post.is-focus'))&&/[?&]day=9/.test(bob.url())&&await bob.evaluate(()=>window.sosCircleBridge.day())===9&&await bob.locator('.following-post.is-focus').count()===1,'A tag from Day 9 opens Day 9, even below newer messages',bob.url());
+ await shot(bob,'10-day-nine');check(await fits(bob),'and has no sideways scroll');
+ await sql(`update follow_circle_notifications set read_at=now(),seen_at=now() where user_id='${U.bob.id}' and post_id='${nine}'`);
+ await go(bob,'/daily-sos.html?chat=99999999-9999-4999-8999-999999999999');await bob.waitForFunction(()=>/no longer available/.test(document.querySelector('#following-notice').textContent));
+ check(true,'A deleted message says so');
 
  // ── Cost: an unchanged check is tiny ──────────────────────────────────────
  const full=(await as('bob',"select octet_length(follow_circle_notifications_list()::text)")).out,stamp=JSON.parse((await as('bob','select follow_circle_notifications_list()')).out).stamp;

@@ -171,7 +171,7 @@ async function loadReplies(post,container){
  const items=data||[],names=await getNames(withTags(items));
  if(!container.isConnected||!user)return;
  for(const reply of items){
-  const item=element('div',undefined,'following-reply'),text=element('div');
+  const item=element('div',undefined,'following-reply'),text=element('div');item.dataset.replyId=reply.id;
   const who=element('div',undefined,'following-reply-meta');
   who.append(element('strong',labelOf(names,reply)),element('span',when(reply.created_at),'following-time'),editedTag(reply));
   const words=messageText(reply,names);
@@ -334,6 +334,7 @@ async function fetchPosts(reset=true){
   $('following-expand').hidden=expanded||offset>=(count||0);
   $('following-more').hidden=!expanded||offset>=(count||0);
   if(reset&&!posts.length)$('following-posts').append(emptyState('No reflections on this passage yet',bridge()?.completed?.()?'You finished today. A sentence about what stood out could encourage someone.':'When someone in your Circles shares about this passage, it will appear here.'));
+  await showChat(()=>serial===requestId&&requestedDay===day());
  }catch(e){
   if(serial===requestId)message('Conversations are unavailable right now. Your personal reading still works. '+e.message,true);
  }finally{loading=false}
@@ -409,24 +410,52 @@ async function updateActivity(){
   box.replaceChildren(open,close);
  }catch{if(serial===activitySerial)box.hidden=true}
 }
-// Go to the reflection friends answered, wherever it is, and show the replies.
-async function openActivity(post){
+// Open one conversation here: from "Maya replied to you", or from a notification
+// (?chat=, with ?at= for the exact reply). It goes to that reading's day.
+// Conversations started on the Circles page have no day and open on this one.
+const uuid=v=>/^[0-9a-f-]{36}$/i.test(v||'')?v:null;
+let linkedChat=uuid(startParams.get('chat')),linkedReply=uuid(startParams.get('at')),chat=null,chatMoved=false;
+for(const e of ['wheel','touchmove','keydown','pointerdown'])addEventListener(e,()=>{chatMoved=true},{passive:true});
+async function openActivity(post,reply=null){
  if(!post)return;
- if(!Number.isInteger(post.reading_day)||!allowedIds().includes(post.circle_id)){
-  location.href='/follow-circles.html?circle='+encodeURIComponent(post.circle_id)+'&post='+encodeURIComponent(post.id);return;
+ chat={...post,reply};chatMoved=false;
+ if(Number.isInteger(post.reading_day)){
+  // In the address too, so account sync doesn't move the page to another day.
+  const url=new URL(location.href);url.searchParams.set('day',post.reading_day);history.replaceState(null,'',url);
+  bridge()?.holdDay?.(post.reading_day);
+  if(day()!==post.reading_day)bridge()?.goToDay?.(post.reading_day);
  }
- if(day()!==post.reading_day)bridge()?.goToDay?.(post.reading_day);
  await fetchPosts(true);
- if(!user||day()!==post.reading_day)return;
+}
+async function openLinkedChat(){
+ if(!linkedChat||!user)return false;
+ const id=linkedChat,reply=linkedReply;linkedChat=linkedReply=null;
+ const {data,error}=await supabase.from('follow_circle_posts')
+  .select('id,circle_id,author_id,body,created_at,updated_at,parent_id,reading_day,mentioned_user_ids').eq('id',id).limit(1);
+ if(error){linkedChat=id;linkedReply=reply;throw error}
+ const url=new URL(location.href);url.searchParams.delete('chat');url.searchParams.delete('at');history.replaceState(null,'',url);
+ if(!data?.length){message('That message is no longer available.');return false}
+ await openActivity(data[0],reply);return true;
+}
+// Keeps that conversation open when the list is drawn again, and brings it into
+// view until the reader starts moving around on their own.
+async function showChat(current){
+ const post=chat;
+ if(!post)return;
+ if(!Number.isInteger(post.reading_day)&&!chatMoved)post.day=day();
+ if((post.reading_day??post.day)!==day())return;
  let card=cardFor(post.id);
  if(!card){
-  const [names,reactions]=await Promise.all([getNames([post]),reactionsFor([post])]);
-  if(!user||day()!==post.reading_day)return;
-  card=cardFor(post.id);
-  if(!card){card=postCard(post,names,0,reactions.get(post.id));$('following-posts').prepend(card)}
+  const [names,reactions]=await Promise.all([getNames(withTags([post])),reactionsFor([post])]);
+  if(!current())return;
+  $('following-posts').querySelector('.following-empty')?.remove();
+  card=postCard(post,names,0,reactions.get(post.id));$('following-posts').prepend(card);
  }
  await card.openReplies();
- card.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
+ if(!current()||chatMoved)return;
+ const spot=(post.reply&&card.querySelector('[data-reply-id="'+post.reply+'"]'))||card;
+ spot.classList.add('is-focus');
+ spot.scrollIntoView({behavior:'auto',block:'center'});
 }
 function updateTargetOptions(){
  const root=$('following-targets');root.replaceChildren();
@@ -527,7 +556,7 @@ async function reloadAccount(){
    if(isDailyView())viewing=null;
    if(!initialScheduleApplied)applyPrimarySchedule();else applyView(false);
   }
-  setContext();updateTargetOptions();window.dispatchEvent(new Event('sos:circles-ready'));updateFriends();updateActivity();await fetchPosts(true);
+  setContext();updateTargetOptions();window.dispatchEvent(new Event('sos:circles-ready'));updateFriends();updateActivity();if(!await openLinkedChat())await fetchPosts(true);
  }catch(e){
   message('Circle activity could not load. Daily SOS is still available. '+e.message,true);
  }
