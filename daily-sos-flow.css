@@ -109,6 +109,10 @@ body[data-step=share] #save-state{display:none!important}
 #done-panel .celebrate>div{width:100%}
 #done-panel .celebrate svg.done-mark{width:84px;height:84px}
 #done-panel .celebrate strong{font-size:28px;letter-spacing:-.5px}
+/* Always dark, so the lights read in either theme. */
+#done-panel .finish-map{margin:16px 0 6px;padding:14px 16px 12px;border-radius:18px;background:#0e0d0c;border:1px solid #2b2822}
+#done-panel .finish-map canvas{display:block;width:100%;max-width:340px;margin:0 auto;aspect-ratio:975/610}
+#done-panel .finish-map figcaption{margin-top:8px;font-size:14px;font-weight:600;color:#c6c3bb}
 #done-panel .celebrate .together{margin-top:10px;font-size:16px;font-weight:700;color:var(--green-ink)}
 #done-panel .celebrate-links{justify-content:center}
 .done-shared{margin:10px 0 0;text-align:center;font-weight:650;color:var(--green-ink)}

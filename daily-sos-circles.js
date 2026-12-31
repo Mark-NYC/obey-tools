@@ -575,6 +575,27 @@ if(root){
  });
  window.addEventListener('sos:progress-saved',updateShareEmphasis);
  window.addEventListener('sos:day-completed',updateShareEmphasis);
+ // During Rise & Shine, the finish screen shows who we're reading with: one
+ // light per ZIP region a signup shared, never anyone's name or address. Only
+ // real lights, and only once they have loaded. It says who joined, not who
+ // read today.
+ let mapScript=null;
+ const loadMap=()=>mapScript||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='/rise-map.js?v=20261231-finish';s.onload=ok;s.onerror=()=>{mapScript=null;no()};document.head.append(s)});
+ window.addEventListener('sos:day-completed',async e=>{
+  const now=new Date();
+  if(!e.detail?.fresh||now<new Date(2027,0,1)||now>=new Date(2027,0,22))return;
+  const box=document.querySelector('#status .celebrate > div');
+  if(!box)return;
+  try{
+   const [r]=await Promise.all([fetch('https://mjiswwujcsmayuytoaul.supabase.co/functions/v1/follow-circle-announcements/lights?campaign=fast21'),loadMap()]);
+   const j=r.ok?await r.json():null;
+   if(!(j?.count>=5)||!j.lights?.length||!box.isConnected||box.querySelector('.finish-map'))return;
+   const wrap=element('figure',undefined,'finish-map'),canvas=element('canvas');canvas.setAttribute('aria-hidden','true');
+   wrap.append(canvas,element('figcaption',j.count+' of us, with lights on in '+j.lights.length+' places'));
+   box.querySelector('.celebrate-links').before(wrap);
+   window.RiseMap(canvas,{actualOnly:true,spread:false,sky:false,loadLights:()=>Promise.resolve(j)});
+  }catch{}
+ });
  // Just finished: how many others read this passage today. A count from the
  // server, never names, and nothing at all until enough people have.
  window.addEventListener('sos:day-completed',async e=>{

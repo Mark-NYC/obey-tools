@@ -153,3 +153,11 @@ test('together today is a count with no names, hidden until enough people have r
  assert.match(sql,/case when count\(\*\)>=4/)
  assert.match(sql,/returns integer/,'one number, never who')
 })
+
+test('the finish-screen map shows only real lights and leaves the page colors alone',()=>{
+ const circles=read('daily-sos-circles.js'),map=read('rise-map.js')
+ assert.match(circles,/RiseMap\(canvas,\{actualOnly:true,spread:false,sky:false,/)
+ assert.match(map,/else if\(!spread\)d\.on=1e9/,'places without a signup stay dark')
+ assert.match(map,/if\(!sky\);else if\(reduce\)paintSky\(1\)/)
+ assert.match(circles,/now>=new Date\(2027,0,22\)/,'gone after the fast')
+})
