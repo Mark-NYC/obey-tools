@@ -581,19 +581,56 @@ if(root){
  // read today.
  let mapScript=null;
  const loadMap=()=>mapScript||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='/rise-map.js?v=20261231-finish';s.onload=ok;s.onerror=()=>{mapScript=null;no()};document.head.append(s)});
+ // From the first day of the fast on, all year: next to everyone's lights.
+ const LIGHTS='https://mjiswwujcsmayuytoaul.supabase.co/functions/v1/follow-circle-announcements/lights?campaign=fast21';
+ const lights=async fresh=>{const r=await fetch(LIGHTS,fresh?{cache:'reload'}:undefined);return r.ok?r.json():null};
+ function drawLights(wrap,j){
+  const canvas=element('canvas');canvas.setAttribute('aria-hidden','true');
+  const during=new Date()<new Date(2027,0,22),old=wrap.querySelector('canvas');
+  if(old)old.replaceWith(canvas);else wrap.prepend(canvas,element('figcaption'));
+  wrap.querySelector('figcaption').textContent=during?j.count+' of us, with lights on in '+j.lights.length+' places':j.count+' of us fasted together, from '+j.lights.length+' places';
+  window.RiseMap(canvas,{actualOnly:true,spread:false,sky:false,loadLights:()=>Promise.resolve(j)});
+ }
+ // One question, only for people in the fast whose light isn't on this map yet.
+ const LATER='obey.sos.map-light.no';
+ async function askForLight(wrap){
+  try{if(localStorage.getItem(LATER))return}catch{}
+  const owner=user?.id,{data:ask,error}=await supabase.rpc('my_map_light');
+  if(error||!ask||!wrap.isConnected||user?.id!==owner||wrap.querySelector('.add-light'))return;
+  const form=element('form',undefined,'add-light'),known=ask==='known',msg=element('p');msg.setAttribute('role','status');
+  const label=element('label',known?'Your light is on. Count you with the people reading in your region?':'Add your light. What’s your ZIP code?');
+  const row=element('div',undefined,'add-light-row'),input=element('input'),go=element('button',known?'Count me in':'Add'),no=element('button','No thanks','add-light-no');
+  input.id='add-light-zip';input.inputMode='numeric';input.autocomplete='postal-code';input.maxLength=10;input.placeholder='ZIP code';
+  if(!known)label.htmlFor=input.id;
+  go.type='submit';no.type='button';
+  row.append(...(known?[go]:[input,go]));
+  form.noValidate=true;form.append(label,row,element('small','We keep only the first 3 digits. The map shows your region and that people there are reading, never your name.'),no,msg);
+  no.onclick=()=>{try{localStorage.setItem(LATER,'1')}catch{}form.remove()};
+  form.onsubmit=async e=>{
+   e.preventDefault();const zip=input.value.trim();
+   if(!known&&!/^[0-9]{5}(-?[0-9]{4})?$/.test(zip)){msg.textContent='Please enter a 5-digit ZIP code.';input.focus();return}
+   go.disabled=true;msg.textContent='';
+   const r=await supabase.rpc('add_map_light',{p_zip:known?null:zip});
+   if(r.error||!r.data){go.disabled=false;msg.textContent='That didn’t save. Please try again.';return}
+   const undo=element('button','Undo','add-light-no');undo.type='button';
+   undo.onclick=async()=>{undo.disabled=true;const u=await supabase.rpc('remove_map_light');if(u.error){undo.disabled=false;return}form.remove();lights(true).then(j=>j&&wrap.isConnected&&drawLights(wrap,j)).catch(()=>{})};
+   msg.textContent=known?'You’re counted. Thank you.':'Your light is on.';
+   form.replaceChildren(msg,undo);
+   if(!known)lights(true).then(j=>j&&wrap.isConnected&&drawLights(wrap,j)).catch(()=>{});
+  };
+  wrap.append(form);
+ }
  window.addEventListener('sos:day-completed',async e=>{
-  const now=new Date();
-  if(!e.detail?.fresh||now<new Date(2027,0,1)||now>=new Date(2027,0,22))return;
+  if(!e.detail?.fresh||new Date()<new Date(2027,0,1))return;
   const box=document.querySelector('#status .celebrate > div');
   if(!box)return;
   try{
-   const [r]=await Promise.all([fetch('https://mjiswwujcsmayuytoaul.supabase.co/functions/v1/follow-circle-announcements/lights?campaign=fast21'),loadMap()]);
-   const j=r.ok?await r.json():null;
+   const [j]=await Promise.all([lights(),loadMap()]);
    if(!(j?.count>=5)||!j.lights?.length||!box.isConnected||box.querySelector('.finish-map'))return;
-   const wrap=element('figure',undefined,'finish-map'),canvas=element('canvas');canvas.setAttribute('aria-hidden','true');
-   wrap.append(canvas,element('figcaption',j.count+' of us, with lights on in '+j.lights.length+' places'));
+   const wrap=element('figure',undefined,'finish-map');
    box.querySelector('.celebrate-links').before(wrap);
-   window.RiseMap(canvas,{actualOnly:true,spread:false,sky:false,loadLights:()=>Promise.resolve(j)});
+   drawLights(wrap,j);
+   if(user)await askForLight(wrap);
   }catch{}
  });
  // Just finished: who else read this passage today. Everyone sees a count,
