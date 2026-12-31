@@ -212,7 +212,9 @@
         body,.acct-icon-btn{transition:padding-top .3s ease,top .3s ease}
         body.has-rs-bar{padding-top:100px}
         /* Part of the page: the account button and bell scroll away with the header. */
-        body .acct-icon-btn{position:absolute}
+        body .acct-icon-btn{position:absolute;background:none;color:inherit;box-shadow:none}
+        body .acct-icon-btn.signed-in::after{content:none}
+        body .acct-icon-btn:focus-visible{outline:3px solid #007aff;outline-offset:2px}
         body.has-rs-bar .cn-home,body.has-rs-bar .acct-icon-btn{top:calc(max(16px, env(safe-area-inset-top, 0px)) + 40px)!important}
         @media (prefers-reduced-motion:reduce){.rs-bar,body,.acct-icon-btn{transition:none}}
 

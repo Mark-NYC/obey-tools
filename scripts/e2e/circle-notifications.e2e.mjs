@@ -63,6 +63,9 @@ try{
  check(await bob.evaluate(()=>scrollY>100&&['#circle-bell','.acct-icon-btn'].every(s=>document.querySelector(s).getBoundingClientRect().bottom<0)),'Bell and account button scroll away with the page');
  await go(bob,'/index.html','#circle-bell:not([hidden])');await bob.waitForTimeout(800);
  check(!(await bob.$('.cn-toast'))&&await bob.textContent('.cn-count')==='1','Reloading does not pop it up again, but it stays unread');
+ const guest=await page(null);await go(guest,'/index.html','.acct-icon-btn');await guest.waitForTimeout(600);await shot(guest,'2c-signed-out');
+ check(await guest.evaluate(()=>getComputedStyle(document.querySelector('.acct-icon-btn')).backgroundColor==='rgba(0, 0, 0, 0)')&&!(await guest.isVisible('#circle-bell').catch(()=>false)),'Signed out: a plain person icon and no bell');
+ await guest.click('.acct-icon-btn');check(await guest.isVisible('#auth-section.open'),'It still opens sign-in');await guest.context().close();
  // Tap through to the conversation.
  await bob.click('#circle-bell');await bob.waitForSelector('.cn-panel .cn-item');await shot(bob,'3-panel');
  await bob.click('.cn-panel .cn-item');await bob.waitForSelector('.post.is-focus');
