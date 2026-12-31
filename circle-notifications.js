@@ -28,7 +28,8 @@ const CSS=`.cn-bell{position:relative;display:grid;place-items:center;width:44px
 .cn-bell:focus-visible,.cn-panel a:focus-visible,.cn-toast a:focus-visible,.cn-toast button:focus-visible{outline:3px solid #007aff;outline-offset:2px}
 .cn-count{position:absolute;top:4px;right:3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#c81e1e;color:#fff;font:700 11px/18px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:center}
 .cn-count[hidden]{display:none}
-.cn-home{position:fixed;top:max(16px,env(safe-area-inset-top,0px));right:66px;z-index:1500;width:42px;height:42px;background:#3a3a3c;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+/* Home page: just the bell. It scrolls away, so it never sits on a dark button. */
+.cn-home{position:absolute;top:max(16px,env(safe-area-inset-top,0px));right:64px;z-index:1500}
 .cn-panel,.cn-toast{font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#fff;color:#1c1c1e;border:1px solid #d9d9de;box-shadow:0 16px 40px rgba(0,0,0,.24);text-align:start}
 .cn-panel{position:fixed;z-index:1600;width:min(380px,calc(100vw - 16px));max-height:min(70vh,560px);overflow-y:auto;border-radius:18px;padding:8px}
 .cn-panel h2{font-family:inherit;font-size:17px;font-weight:700;line-height:1.3;margin:8px 10px;letter-spacing:0;color:inherit}
