@@ -59,6 +59,8 @@ try{
  await bob.waitForTimeout(1200);await shot(bob,'2-home');
  const gap=await bob.evaluate(()=>{const b=document.querySelector('#circle-bell').getBoundingClientRect(),a=document.querySelector('.acct-icon-btn')?.getBoundingClientRect();return a?{overlap:b.right>a.left&&b.left<a.right&&b.bottom>a.top&&b.top<a.bottom,level:Math.abs(b.top-a.top)<2}:null});
  check(gap&&!gap.overlap&&gap.level,'Bell sits beside the account button',gap);check(await fits(bob),'Home page has no sideways scroll');
+ await bob.evaluate(()=>scrollTo(0,400));await bob.waitForTimeout(100);await shot(bob,'2b-scrolled');
+ check(await bob.evaluate(()=>scrollY>100&&['#circle-bell','.acct-icon-btn'].every(s=>document.querySelector(s).getBoundingClientRect().bottom<0)),'Bell and account button scroll away with the page');
  await go(bob,'/index.html','#circle-bell:not([hidden])');await bob.waitForTimeout(800);
  check(!(await bob.$('.cn-toast'))&&await bob.textContent('.cn-count')==='1','Reloading does not pop it up again, but it stays unread');
  // Tap through to the conversation.

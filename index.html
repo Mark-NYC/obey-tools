@@ -211,6 +211,8 @@
         @media (prefers-reduced-motion:reduce){.rs-bar.in .rs-sparks i{animation:none;opacity:.52;transform:none}}
         body,.acct-icon-btn{transition:padding-top .3s ease,top .3s ease}
         body.has-rs-bar{padding-top:100px}
+        /* Part of the page: the account button and bell scroll away with the header. */
+        body .acct-icon-btn{position:absolute}
         body.has-rs-bar .cn-home,body.has-rs-bar .acct-icon-btn{top:calc(max(16px, env(safe-area-inset-top, 0px)) + 40px)!important}
         @media (prefers-reduced-motion:reduce){.rs-bar,body,.acct-icon-btn{transition:none}}
 
