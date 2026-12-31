@@ -299,6 +299,7 @@
         .legend-dot.fast { background:rgb(233,186,84); }
         body.theme-dark .following-line { color:#cfd5e0; }
         body.theme-dark .following-line b { color:#fff; }
+        .fast-light { border-radius:50%; background:#ffd36b; border:1.5px solid #9a6a10; box-shadow:0 0 7px 3px rgba(255,205,90,.75); pointer-events:none; }
         .map-glow { border-radius:50%; pointer-events:none; }
 
         /* ── Map legend ────────────────────────────────────────────── */
@@ -1236,10 +1237,6 @@
                         <input type="checkbox" id="toggle-following" checked onchange="renderMap()">
                         <span data-i18n="map_views.following">Following</span>
                     </label>
-                    <label class="layer-toggle" id="layer-lights" hidden>
-                        <input type="checkbox" id="toggle-lights" onchange="toggleLights()">
-                        <span data-i18n="map_views.lights_public">Rise &amp; Shine 2027</span>
-                    </label>
                 </div>
 
                 <div class="filters">
@@ -1385,10 +1382,9 @@
     // fewer than 3 readers never reach the page, so nobody can be singled out.
     // Without either total the page is simply the conversation map.
     const LIGHTS_URL = 'https://mjiswwujcsmayuytoaul.supabase.co/functions/v1/follow-circle-announcements/lights?campaign=fast21'
-    const FOLLOW = '47,111,208', FISH = '232,112,44', LIGHT = '255,221,150'
+    const FOLLOW = '47,111,208', FISH = '232,112,44'
     let following = null, riseLights = null, glowLayer = null
     const isOn = id => document.getElementById(id).checked
-    const lightsOn = () => !!riseLights && isOn('toggle-lights')
 
     function mergedLights(pairs) {
         const at = {}
@@ -1404,7 +1400,7 @@
         following = f; riseLights = l && l.count ? l : null
         const show = (id, on) => { document.getElementById(id).hidden = !on }
         show('following-line', f); show('layer-following', f); show('legend-following', f)
-        show('layer-lights', riseLights); show('legend-lights', riseLights)
+        show('legend-lights', riseLights)
         if (f) {
             setText('following-n', Number(f.people).toLocaleString())
             setText('following-when', sel.options[sel.selectedIndex].textContent.toLowerCase())
@@ -1416,21 +1412,12 @@
         }
         if (document.querySelector('.overlay-panel.sheet-peek')) window.__setSheet('peek')
     }
-    // Turning the lights on darkens the map and steps back to the whole country.
-    function toggleLights() {
-        applyThemeChrome()
-        setBaseLayers()
-        if (lightsOn()) map.fitBounds([[25, -124.5], [49, -67]],
-            window.innerWidth < 768 ? { padding: [8, 8] } : { paddingTopLeft: [10, 10], paddingBottomRight: [350, 10] })
-        renderMap()
-    }
     // Glows are sized in pixels so they read as heat at any zoom, bigger where
     // more is happening.
-    function glow(lat, lng, rgb, size, strength, core) {
-        if (window.innerWidth < 768) size = Math.max(core ? 24 : 26, size * .55)
+    function glow(lat, lng, rgb, size, strength) {
+        if (window.innerWidth < 768) size = Math.max(26, size * .55)
         L.marker([lat, lng], { zIndexOffset: -100000, interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [size, size],
-            html: '<div class="map-glow" style="width:' + size + 'px;height:' + size + 'px;background:radial-gradient(circle,' +
-                (core ? '#fffbe9 0,#fffbe9 ' + core + '%,' : '') + 'rgba(' + rgb + ',' + strength + ') ' + (core || 0) + '%,rgba(' + rgb + ',' + strength * .45 + ') 38%,rgba(' + rgb + ',0) 70%)"></div>' }) }).addTo(glowLayer)
+            html: '<div class="map-glow" style="width:' + size + 'px;height:' + size + 'px;background:radial-gradient(circle,rgba(' + rgb + ',' + strength + ') 0,rgba(' + rgb + ',' + strength * .45 + ') 38%,rgba(' + rgb + ',0) 70%)"></div>' }) }).addTo(glowLayer)
     }
     function renderGlow(conversations) {
         if (!glowLayer) glowLayer = L.layerGroup().addTo(map)
@@ -1439,7 +1426,6 @@
         if (following && isOn('toggle-following') && (!country || country === 'US'))
             mergedLights(Object.entries(following.regions || {}).map(([zip3, n]) => [window.RiseMapZips[zip3], n]))
                 .forEach(p => glow(p.lat, p.lng, FOLLOW, 46 + 15 * Math.sqrt(Math.min(p.n, 40)), .62))
-        if (lightsOn()) mergedLights(riseLights.lights).forEach(p => glow(p.lat, p.lng, LIGHT, 34 + 8 * Math.min(p.n, 6), .85, 9))
         // Closer in, the exact circles take over from the glow.
         if (map.getZoom() < 9) {
             const cells = {}
@@ -1450,6 +1436,10 @@
             })
             Object.values(cells).forEach(c => glow(c.la / c.n, c.lo / c.n, FISH, 34 + 11 * Math.sqrt(Math.min(c.n, 60)), Math.min(.45 + c.n / 60, .8)))
         }
+        // Everyone who fasted together: small steady lights, always on.
+        if (riseLights && (!country || country === 'US')) mergedLights(riseLights.lights).forEach(p =>
+            L.marker([p.lat, p.lng], { zIndexOffset: -50000, interactive: false, keyboard: false,
+                icon: L.divIcon({ className: 'fast-light', iconSize: [9, 9] }) }).addTo(glowLayer))
     }
 
     // ── Map state ────────────────────────────────────────────────────────────
@@ -1488,18 +1478,15 @@
         ]
     }
 
-    // The lights are only lights at night, whatever theme the reader chose.
-    function isDark() { return darkMode || lightsOn() }
-
     function setBaseLayers() {
         if (!map) return
         baseTileLayers.forEach(l => map.removeLayer(l))
-        baseTileLayers = (isDark() ? TILES.dark : TILES.light)
+        baseTileLayers = (darkMode ? TILES.dark : TILES.light)
             .map(t => L.tileLayer(t.url, t.opts).addTo(map))
     }
 
     function applyThemeChrome() {
-        document.body.classList.toggle('theme-dark', isDark())
+        document.body.classList.toggle('theme-dark', darkMode)
         const btn = document.getElementById('theme-toggle')
         if (btn) {
             btn.innerHTML = icon(darkMode ? 'sun' : 'moon')
