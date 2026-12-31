@@ -19,6 +19,7 @@ function verseRange(ref:string):Array<[number,string]>{
 }
 type CircleNote={name:string;shared:number;circleId:string}|null;
 function circleSentence(n:NonNullable<CircleNote>){
+ if(n.replied)return repliedLine(n.replied)+" in "+n.name+" since yesterday. Read it and write back.";
  return n.shared===1?"1 person in "+n.name+" shared a reflection yesterday. Read it and add yours."
   :n.shared>1?n.shared+" people in "+n.name+" shared reflections yesterday. Read them and add yours."
   :n.name+" is reading with you. Be the first to share a reflection today.";

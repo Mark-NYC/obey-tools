@@ -7,6 +7,7 @@
 import {createClient} from "npm:@supabase/supabase-js@2.110.6";
 import {resend,resendKey} from "../_shared/resend.ts";
 import {deliver} from "../_shared/deliver.ts";
+import {repliesToYou,repliedLine} from "../_shared/replies.ts";
 const env=(key:string)=>Deno.env.get(key)||"";
 const keys=JSON.parse(env("SUPABASE_SECRET_KEYS")||"{}");
 const url=env("SUPABASE_URL"),service=keys.default||env("SUPABASE_SERVICE_ROLE_KEY");
@@ -82,7 +83,10 @@ async function weekly(){
    try{
     const r=await recipient(m.user_id,m.circle_id,"digest");
     if(!r){skipped++;continue}
-    await send(r.email,"Your Follow Daily Circle this week",count+" new Circle messages in "+r.circleName+" last week.",appUrl+encodeURIComponent(m.circle_id),"circle-digest-"+m.user_id+"-"+m.circle_id+"-"+week);
+    // Lead with replies to this person. If they can't be counted, the digest still goes.
+    const replied=await repliesToYou(db,m.user_id,m.circle_id,week+"T00:00:00Z",end.toISOString()).catch(()=>0);
+    const news=count+" new Circle message"+(count===1?"":"s")+" in "+r.circleName+" last week.";
+    await send(r.email,replied?repliedLine(replied)+" last week":"Your Follow Daily Circle this week",replied?repliedLine(replied)+" in "+r.circleName+" last week. Open it and write back. "+news:news,appUrl+encodeURIComponent(m.circle_id),"circle-digest-"+m.user_id+"-"+m.circle_id+"-"+week);
     await db.from("follow_circle_digest_deliveries").update({status:"sent",sent_at:new Date().toISOString()}).eq("user_id",m.user_id).eq("circle_id",m.circle_id).eq("week_start",week);sent++;
    }catch(_e){failed++}
   }

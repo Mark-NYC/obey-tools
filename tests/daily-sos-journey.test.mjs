@@ -16,7 +16,8 @@ const readings=Array.from({length:365},(_,i)=>['Title '+(i+1),'Ref '+(i+1)])
 
 test('completion requires all five parts, matching the page definition',()=>{
  assert.equal(J.isComplete(done()),true)
- assert.equal(J.isComplete(done({share:'  '})),false)
+ assert.equal(J.isComplete(done({share:'  '})),true,'sharing is optional')
+ assert.equal(J.isComplete(done({obey:'  '})),false)
  assert.equal(J.isComplete(done({insight:false})),false)
  assert.deepEqual([...J.completedDays({3:done(),1:done(),2:{read:true}})],[1,3])
 })
@@ -113,4 +114,12 @@ test('engagement stays inside existing elements and avoids competitive mechanics
  assert.doesNotMatch(circles,/total\?' · '\+total/)
  assert.match(circles,/'Encouraged by '\+names2\(who\)/)
  assert.doesNotMatch(circles,/state\.entries/,'community code never reads private SOS answers')
+})
+
+test('activity names who replied or encouraged, once each',()=>{
+ assert.equal(J.activitySentence({}),'')
+ assert.equal(J.activitySentence({replied:['Maya','Maya']}),'Maya replied to you')
+ assert.equal(J.activitySentence({encouraged:['Sam','Chris']}),'Sam and Chris encouraged you')
+ assert.equal(J.activitySentence({replied:['Maya'],encouraged:['Maya']}),'Maya replied and encouraged you')
+ assert.equal(J.activitySentence({replied:['Maya'],encouraged:['Sam']}),'Maya replied to you. Sam encouraged you')
 })
