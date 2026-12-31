@@ -23,6 +23,7 @@ const BUCKETED = [
 // Kept on sign-out, with the reason.
 const KEPT = {
     'user-name': 'the person\'s own display name, set without an account',
+    'supabase.gotrue-js.locks.debug': 'debug switch inside the bundled Supabase client, never set by the site',
     'obeytools_lang': 'language', 'onboarding-seen': 'UI flag', 'onboarding-safety-seen': 'UI flag', 'loc-permission-seen': 'UI flag',
     'obeytools_install_banner_dismissed': 'UI flag', 'obeyapp_reminder': 'iOS reminder time',
     'obeytools:daily-sos:milestones:v1': 'reading milestone counts, no content',

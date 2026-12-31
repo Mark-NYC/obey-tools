@@ -22,7 +22,7 @@ await sql(`insert into follow_circles(id,name,owner_id) values('${C}','Morning C
 const log=[],server=await serve(ROOT,PORT,log),browser=await chromium.launch(),errors=[];
 async function page(who,width=390){
  const ctx=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:SHOTS?2:1});
- await ctx.route('**/*',r=>{const u=r.request().url();return u.includes('cdn.jsdelivr.net/npm/@supabase/supabase-js')?r.fulfill({contentType:'text/javascript',body:CLIENT}):u.startsWith(BASE)?r.continue():r.abort()});
+ await ctx.route('**/*',r=>{const u=r.request().url();return /\/supabase-js[-@]/.test(u)?r.fulfill({contentType:'text/javascript',body:CLIENT}):u.startsWith(BASE)?r.continue():r.abort()});
  await ctx.addInitScript(u=>{if(u)localStorage.setItem('__e2e_session',JSON.stringify({user:u,access_token:'e2e'}));localStorage.setItem('obeytools:sos-countdown-seen:v1',new Date().toDateString());localStorage.setItem('onboarding-seen','1');localStorage.setItem('onboarding-safety-seen','1')},who?U[who]:null);
  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(who+': '+e.message));p.on('dialog',d=>d.accept());return p;
 }
@@ -126,7 +126,23 @@ try{
   await eve.waitForLoadState('networkidle');await eve.waitForTimeout(1200);
   const n=k=>asked.filter(b=>(b.rpc||b.table)===k).length;console.log('LOAD requests',asked.length,'messages after',shown,'ms');
   check(n('follow_circle_schedule')===1&&n('follow_circle_notifications_list')===1,'One load of Circles and notifications per visit',[n('follow_circle_schedule'),n('follow_circle_notifications_list')]);
-  await eve.context().close();}
+  // Next visit, on a server that takes 3 seconds per answer: the last messages
+  // and the bell are there at once, then what changed since comes in.
+  const last=k=>eve.evaluate(k=>localStorage.getItem(k),k),DAY='obeytools:following:last:v1',BELL='obeytools:notifications:last:v1';
+  await eve.waitForFunction(k=>JSON.parse(localStorage.getItem(k)||'{}').feed?.posts.length,DAY);
+  const old=await eve.locator('.following-post').first().getAttribute('data-post-id');
+  await sql(`update follow_circle_posts set body='Changed since' where id='${old}'`);
+  await eve.unroute('**/__db');await eve.route('**/__db',async r=>{await new Promise(x=>setTimeout(x,3000));await r.continue()});
+  const t2=Date.now();await eve.goto(eve.url().split('?')[0]);await eve.waitForSelector('.following-post');const again=Date.now()-t2;await eve.waitForSelector('#circle-bell:not([hidden])');const bell=Date.now()-t2;
+  console.log('LOAD return visit: messages after',again,'ms, bell after',bell,'ms');
+  check(again<2500&&bell<2500,'A return visit shows messages and the bell before the server answers',[again,bell]);
+  await eve.waitForSelector('.following-post >> text=Changed since',{timeout:20000});check(await eve.locator('[data-post-id="'+old+'"]').count()===1,'then what changed replaces it, once');
+  // Someone else on this device, or nobody signed in, never sees that copy.
+  await eve.evaluate(([a,b])=>{for(const k of [a,b]){const v=JSON.parse(localStorage.getItem(k));v.user='someone-else';localStorage.setItem(k,JSON.stringify(v))}},[DAY,BELL]);
+  await eve.reload();await eve.waitForTimeout(1500);check(await eve.locator('.following-post').count()===0&&await eve.isHidden('#circle-bell'),'Another account’s copy is never shown');
+  await eve.context().close();
+  const out=await page(null);await go(out,'/daily-sos.html');await out.evaluate(([a,b])=>{localStorage.setItem(a,'{"user":"x"}');localStorage.setItem(b,'{"user":"x"}')},[DAY,BELL]);await out.reload();await out.waitForTimeout(1200);
+  check(await out.evaluate(([a,b])=>localStorage.getItem(a)===null&&localStorage.getItem(b)===null,[DAY,BELL]),'Signed out, the copy is removed');await out.context().close();}
 
  // ── "@all": a leader writes to everyone ───────────────────────────────────
  {await sql(`update follow_circle_notifications set read_at=now(),seen_at=now();update follow_circle_members set notify_muted=true where user_id='${U.dana.id}'`);

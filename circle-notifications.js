@@ -3,7 +3,7 @@
 import {supabase} from './supabase.js';
 import {communityAvatar,loadAvatarMap} from './community-avatars.js';
 import {pushState,turnOn,turnOff} from './circle-push.js';
-const EVERY=30000;
+const EVERY=30000,LAST_KEY='obeytools:notifications:last:v1';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 // Conversations open on Daily SOS, the one place people talk. Only a steward's
 // report goes to the Circles page, where members are managed.
@@ -67,6 +67,7 @@ export function mountNotifications(place,{currentPost=null,line=null}={}){
  function paint(){
   count.hidden=!unread;count.textContent=unread>99?'99+':String(unread);
   bell.setAttribute('aria-label',unread?'Notifications, '+unread+' unread':'Notifications');
+  if(uid&&stamp)keep();
  }
  function row(n,fresh){
   const a=el('a',undefined,'cn-item'+(fresh?' cn-new':''));a.href=linkFor(n);
@@ -146,7 +147,11 @@ export function mountNotifications(place,{currentPost=null,line=null}={}){
    }
   }catch{/* offline: keep what is on screen */}finally{busy=false}
  }
- function account(next){if(next===uid)return;uid=next;stamp=null;items=[];unread=0;faces=new Map();close();toasts.replaceChildren();paint();if(uid)check();else bell.hidden=true}
+ // The bell shows what it had last time at once, then checks. Removed on
+ // sign-out (device-privacy.js).
+ function keep(){try{localStorage.setItem(LAST_KEY,JSON.stringify({user:uid,at:Date.now(),items,unread}))}catch{}}
+ function last(){try{const v=JSON.parse(localStorage.getItem(LAST_KEY));if(v?.user===uid&&Date.now()-v.at<7*86400000){items=v.items;unread=v.unread;bell.hidden=false}else if(v)localStorage.removeItem(LAST_KEY)}catch{}}
+ function account(next){if(!next)try{localStorage.removeItem(LAST_KEY)}catch{}if(next===uid)return;uid=next;stamp=null;items=[];unread=0;last();faces=new Map();close();toasts.replaceChildren();paint();if(uid)check();else bell.hidden=true}
  bell.addEventListener('click',()=>panel?close():open());
  document.addEventListener('click',e=>{if(panel&&e.target.isConnected&&!panel.contains(e.target)&&!bell.contains(e.target)&&!toasts.contains(e.target))close()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel)close(true)});

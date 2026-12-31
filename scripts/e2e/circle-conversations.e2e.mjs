@@ -45,7 +45,7 @@ async function as(who, {width = 390, height = 844, local = {}} = {}) {
   await ctx.addInitScript(() => { try { localStorage.setItem('obeytools:sos-countdown-seen:v1', new Date().toDateString()) } catch {} });
   await ctx.route('**/*', (route) => {
     const url = route.request().url();
-    if (url.includes('cdn.jsdelivr.net/npm/@supabase/supabase-js')) return route.fulfill({contentType: 'text/javascript', body: CLIENT});
+    if (/\/supabase-js[-@]/.test(url)) return route.fulfill({contentType: 'text/javascript', body: CLIENT});
     if (url.startsWith(BASE)) return route.continue();
     return route.abort();
   });
@@ -84,12 +84,14 @@ try {
   await bob.fill('#join-name', 'Bob');
   await bob.click('#join-form button[type=submit]');
   await bob.waitForSelector('#circle-view:not([hidden])');
+  await bob.waitForSelector('[data-tab="conversations"]', {timeout: 15000}).catch(() => {});
   check(await bob.isVisible('[data-tab="conversations"]'), 'Conversations tab appears once the migration is live');
 
   // ── Alice works her Conversation Box and shares steps ───────────────────
   const cb = await as('alice', {local: {conversations: {casual: [{name: 'Maria', date: ''}, {name: 'James', date: ''}], meaningful: [{name: 'Lena', date: ''}], spiritual: [{name: 'Jonah Kim', date: ''}], discovery: []}}});
   await cb.goto(BASE + '/conversation-box.html');
   await cb.waitForTimeout(1200);
+  await cb.waitForSelector('#cb-circles-link', {timeout: 15000}).catch(() => {});
   check(await cb.isVisible('#cb-circles-link'), 'Conversation Box links to your Circles when you have one');
   check(Number(await sql(`select count(*) from public.conversation_people where user_id='${USERS.alice.id}'`)) === 4, 'Conversation Box synced to the account first');
 

@@ -23,7 +23,7 @@ await sql(`insert into follow_circles(id,name,owner_id) values('${C}','Morning C
 const log=[],server=await serve(ROOT,PORT,log),browser=await chromium.launch({channel:'chromium'}),errors=[];
 async function page(who,width=390){
  const ctx=await browser.newContext({permissions:['notifications'],viewport:{width,height:844},deviceScaleFactor:SHOTS?2:1});
- await ctx.route('**/*',r=>{const u=r.request().url();return u.includes('cdn.jsdelivr.net/npm/@supabase/supabase-js')?r.fulfill({contentType:'text/javascript',body:CLIENT}):u.startsWith(BASE)?r.continue():r.abort()});
+ await ctx.route('**/*',r=>{const u=r.request().url();return /\/supabase-js[-@]/.test(u)?r.fulfill({contentType:'text/javascript',body:CLIENT}):u.startsWith(BASE)?r.continue():r.abort()});
  await ctx.addInitScript(u=>{if(u)localStorage.setItem('__e2e_session',JSON.stringify({user:u,access_token:'e2e'}));localStorage.setItem('obeytools:sos-countdown-seen:v1',new Date().toDateString());localStorage.setItem('onboarding-seen','1');localStorage.setItem('onboarding-safety-seen','1')},who?U[who]:null);
  await ctx.addInitScript(()=>{if(!window.PushManager)return;let sub=JSON.parse(localStorage.getItem('__sub')||'null');
   const wrap=s=>s&&{endpoint:s,toJSON:()=>({keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}}),unsubscribe:async()=>{localStorage.removeItem('__sub');sub=null;return true}};

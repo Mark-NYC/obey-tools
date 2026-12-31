@@ -57,6 +57,23 @@ function markSeen(ids){
  try{localStorage.setItem(SEEN_KEY,JSON.stringify([...seen].slice(-600)))}catch{}
 }
 const firstVisit=!localStorage.getItem(SEEN_KEY);
+// What this account saw last on this device, shown at once while the real answer
+// is on its way. Removed on sign-out (device-privacy.js).
+const LAST_KEY='obeytools:following:last:v1';
+function lastSeen(){
+ try{const v=JSON.parse(localStorage.getItem(LAST_KEY));return v&&v.user===user?.id&&Date.now()-v.at<7*86400000?v:null}catch{return null}
+}
+function keepLast(part){
+ if(!user)return;
+ try{localStorage.setItem(LAST_KEY,JSON.stringify({...lastSeen(),...part,user:user.id,at:Date.now()}))}catch{}
+}
+function forgetLast(){try{localStorage.removeItem(LAST_KEY)}catch{}}
+// Messages with everything a card needs, as plain data and back.
+const pack=(posts,{names,replyCounts,reactions})=>({posts,names:[...names],replies:[...replyCounts],reactions:[...reactions]});
+const unpack=p=>({names:Object.assign(new Map(p.names),{avatars:new Map()}),replyCounts:new Map(p.replies),reactions:new Map(p.reactions)});
+// Never redraw what someone is reading or typing into just to show the same thing.
+let shownDay='',shownTop='';
+const busyIn=box=>!!box.querySelector('details[open],.following-replies:not([hidden])')||[...box.querySelectorAll('textarea')].some(t=>t===document.activeElement||t.value.trim());
 const myName=()=>primaryCircle()?.display_name||user?.user_metadata?.full_name||user?.email||'';
 const circleLabel=id=>circles.find(c=>c.circle_id===id)?.circle_name||'Circle';
 const allowedIds=()=>circles.map(c=>c.circle_id);
@@ -303,20 +320,27 @@ let forAll=[],allSerial=0;
 const onTop=post=>!!post.to_all_at&&Date.now()-Date.parse(post.to_all_at)<ALL_FOR;
 async function updateForAll(){
  const serial=++allSerial,box=$('following-all');
- if(!user||!circles.length){forAll=[];box.replaceChildren();return}
+ if(!user||!circles.length){forAll=[];shownTop='';box.replaceChildren();return}
  try{
   const {data,error}=await supabase.from('follow_circle_posts').select(COLUMNS+',to_all_at')
    .in('circle_id',allowedIds()).gt('to_all_at',new Date(Date.now()-ALL_FOR).toISOString())
    .order('to_all_at',{ascending:false}).limit(10);
   if(error)throw error;
-  const posts=data||[],[{names,replyCounts,reactions},...led]=await Promise.all([aboutPosts(posts),...posts.map(leads)]);
+  const posts=data||[],[about,...led]=await Promise.all([aboutPosts(posts),...posts.map(leads)]);
   if(serial!==allSerial)return;
+  const top={...pack(posts,about),led},same=JSON.stringify(top);
+  keepLast({top});
+  const copy=shownTop;shownTop='';
+  if(!copy||!busyIn(box)&&(about.names.avatars?.size||same!==copy))drawForAll(top,about);
+ }catch{if(serial===allSerial){forAll=[];box.replaceChildren()}}
+}
+function drawForAll({posts,led},{names,replyCounts,reactions}){
+  const box=$('following-all');
   forAll=posts;
   // It stays in its own day too, so it isn't shown twice there.
   for(const p of posts)$('following-posts').querySelector('[data-post-id="'+p.id+'"]')?.remove();
   box.replaceChildren(...posts.map((p,i)=>postCard(p,names,replyCounts.get(p.id)||0,reactions.get(p.id),led[i]?[['Take down from top',()=>takeDown(p)]]:[])));
   markSeen(posts.map(p=>p.id));
- }catch{if(serial===allSerial){forAll=[];box.replaceChildren()}}
 }
 const leads=post=>circlePeople(post.circle_id).then(l=>l.some(p=>p.id===user?.id&&p.leader),()=>false);
 async function takeDown(post){
@@ -324,7 +348,8 @@ async function takeDown(post){
  if(error)return message(error.message,true);
  message('Taken down. It’s still under its reading.');await refreshPosts();
 }
-const refreshPosts=async()=>{await updateForAll();await fetchPosts(true)};
+// After the reader did something, always draw the result.
+const refreshPosts=async()=>{shownDay=shownTop='';await updateForAll();await fetchPosts(true)};
 const COLUMNS='id,circle_id,author_id,body,created_at,updated_at,parent_id,reading_day,mentioned_user_ids';
 // Names, reply counts and encouragement for these messages, asked for together.
 async function aboutPosts(posts){
@@ -339,7 +364,9 @@ async function aboutPosts(posts){
 async function fetchPosts(reset=true){
  if(loading&&!reset)return;
  const requestedDay=day(),serial=++requestId;
- if(reset){offset=0;$('following-posts').replaceChildren()}
+ // The copy from last time stays up until the answer is here.
+ const copy=reset&&shownDay&&feedDay===requestedDay?shownDay:'';shownDay='';
+ if(reset){offset=0;if(!copy)$('following-posts').replaceChildren()}
  if(!user||!circles.length){
   $('following-posts').replaceChildren(user
    ?emptyState('Read with friends','Start a Circle and you’ll read the same passage each day and encourage one another here.',['Start a Circle','/follow-circles.html?day='+day()])
@@ -358,19 +385,37 @@ async function fetchPosts(reset=true){
   const {data,error,count}=await query.range(offset,offset+size-1);
   if(error)throw error;
   if(serial!==requestId||requestedDay!==day())return;
-  const posts=data||[],{names,replyCounts,reactions}=await aboutPosts(posts);
+  const posts=data||[],about=await aboutPosts(posts),{names,replyCounts,reactions}=about;
   if(serial!==requestId||requestedDay!==day())return;
-  for(const p of posts)if(!cardFor(p.id)&&!forAll.some(x=>x.id===p.id))$('following-posts').append(postCard(p,names,replyCounts.get(p.id)||0,reactions.get(p.id)));
+  const packed=pack(posts,about);
+  if(reset&&!expanded&&!filter)keepLast({day:requestedDay,feed:packed});
+  const box=$('following-posts'),same=copy&&(busyIn(box)||!names.avatars?.size&&copy===JSON.stringify(packed)&&posts.every(p=>cardFor(p.id)));
+  if(copy&&!same)box.replaceChildren();
+  if(!same)for(const p of posts)if(!cardFor(p.id)&&!forAll.some(x=>x.id===p.id))$('following-posts').append(postCard(p,names,replyCounts.get(p.id)||0,reactions.get(p.id)));
   markSeen(posts.map(p=>p.id));
   feedDay=expanded||filter||offset?0:requestedDay;feedAt=Date.now();
   offset+=posts.length;
   $('following-expand').hidden=expanded||offset>=(count||0);
   $('following-more').hidden=!expanded||offset>=(count||0);
-  if(reset&&!posts.length)$('following-posts').append(emptyState('No reflections on this passage yet',bridge()?.completed?.()?'You finished today. A sentence about what stood out could encourage someone.':'When someone in your Circles shares about this passage, it will appear here.'));
+  if(reset&&!posts.length&&!same)$('following-posts').append(emptyState('No reflections on this passage yet',bridge()?.completed?.()?'You finished today. A sentence about what stood out could encourage someone.':'When someone in your Circles shares about this passage, it will appear here.'));
   await showChat(()=>serial===requestId&&requestedDay===day());
  }catch(e){
   if(serial===requestId)message('Conversations are unavailable right now. Your personal reading still works. '+e.message,true);
  }finally{loading=false}
+}
+// Straight away on a return visit: your Circles and this day's messages from last
+// time. Everything is asked for again right after, and replaced if it changed.
+function showLast(){
+ const last=lastSeen();if(!last?.circles?.length||root.querySelector('[data-post-id]'))return;
+ circles=last.circles;setContext();updateTargetOptions();
+ if(last.top?.posts.some(onTop)){
+  const keep=last.top.posts.map((p,i)=>[p,last.top.led[i]]).filter(([p])=>onTop(p));
+  drawForAll({posts:keep.map(k=>k[0]),led:keep.map(k=>k[1])},unpack(last.top));shownTop=JSON.stringify(last.top);
+ }
+ if(last.day!==day()||!last.feed?.posts.length)return;
+ const {names,replyCounts,reactions}=unpack(last.feed);
+ $('following-posts').replaceChildren(...last.feed.posts.filter(p=>!forAll.some(x=>x.id===p.id)).map(p=>postCard(p,names,replyCounts.get(p.id)||0,reactions.get(p.id))));
+ feedDay=last.day;shownDay=JSON.stringify(last.feed);
 }
 // "Friends are here": real reflections on this passage by other members of
 // the reader's Circles. Membership-scoped by RLS; no presence is implied.
@@ -592,7 +637,8 @@ async function reloadAccount(){
   const next=session?.user;accountId=next?.id||null;
   user=next||null;circles=[];myPhoto=null;
   window.sosAccountEmail=user?.email||''; // prefills the daily-email prompt
-  if(!user)bridge()?.setSchedule?.(null);
+  if(!user){bridge()?.setSchedule?.(null);forgetLast();shownDay=shownTop=''}
+  else if(!linkedChat)showLast();
   if(user){
    communityProfilesReady(supabase).then(ok=>{if(profileLink){profileLink.hidden=!ok;profileLink.style.display=ok?'':'none'}});
    const id=user.id;loadAvatarMap(supabase,[id]).then(photos=>{
@@ -600,7 +646,7 @@ async function reloadAccount(){
    });
    const {data,error}=await supabase.rpc('follow_circle_schedule');
    if(error)throw error;
-   circles=data||[];circlesLoaded=true;
+   circles=data||[];circlesLoaded=true;keepLast({circles});
    if(viewing&&viewing!=='own'&&!circles.some(c=>c.circle_id===viewing))viewing=null; // not one of your reading Circles
    if(isDailyView())viewing=null;
    if(!initialScheduleApplied)applyPrimarySchedule();else applyView(false);

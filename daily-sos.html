@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="dark light">
 <script>try{if(localStorage.getItem('obeytools:theme:v1')==='light'){document.documentElement.dataset.theme='light';document.querySelector('meta[name=theme-color]').content='#f7f3ea'}}catch{}</script>
 <link rel="icon" href="assets/images/favicons/favicon.ico">
-<link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/buttons.css"><link rel="stylesheet" href="/grow/grow.css">
+<link rel="preconnect" href="https://mjiswwujcsmayuytoaul.supabase.co" crossorigin><link rel="modulepreload" href="/vendor/supabase-js-2.110.6.js"><link rel="modulepreload" href="/supabase.js"><link rel="modulepreload" href="/daily-sos-circles.js"><link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/buttons.css"><link rel="stylesheet" href="/grow/grow.css">
 <title>Following Jesus’ Way | Follow Daily | OBEY.TOOLS</title>
 <style>
 /* FOLLOW DAILY: a home screen with one Start button, then one screen at a
@@ -560,7 +560,7 @@ html[data-theme=light] #theme-btn .moon{display:block}
 <div class="dialog-actions"><button id="dialog-cancel" type="button" class="secondary">Close</button><button id="dialog-confirm" type="button" class="primary" hidden>Confirm</button></div>
 </div></div>
 
-<script src="/daily-sos-scripture.js"></script>
+<script async id="scripture-data" src="/daily-sos-scripture.js" onerror="this.dataset.failed=1"></script>
 <script src="/daily-sos-readings.js"></script>
 <script src="/daily-sos-insights-first30.js"></script>
 <script src="/daily-sos-insights-days31-110.js"></script>
@@ -665,9 +665,17 @@ function parseReadingReference(ref){
  if(endChapter<startChapter||(endChapter===startChapter&&endVerse<startVerse))return null;
  return {book:m[1],startChapter,startVerse,endChapter,endVerse};
 }
+let scriptureWanted=null;
 function showScripture(ref){
  const target=$('scripture-copy'),parsed=parseReadingReference(ref);
- target.replaceChildren();
+ target.replaceChildren();scriptureWanted=ref;
+ // The whole text is large, so the page doesn't wait for it.
+ const data=$('scripture-data');
+ if(!window.OBEY_WEBU&&data&&!data.dataset.failed){
+  const wait=document.createElement('p');wait.textContent='Loading the passage…';target.append(wait);
+  const again=()=>{if(scriptureWanted===ref)showScripture(ref)};
+  data.addEventListener('load',again,{once:true});data.addEventListener('error',again,{once:true});return;
+ }
  if(!parsed||!window.OBEY_WEBU?.[parsed.book]){
   const error=document.createElement('p');error.className='scripture-error';error.textContent='Scripture text is temporarily unavailable. The reference above is still available.';target.append(error);return;
  }

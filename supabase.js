@@ -1,6 +1,7 @@
-// Pinned version: an unpinned @2 import silently upgrades on every CDN refresh,
-// which can change auth behavior (e.g. default flow type) under our users.
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.6/+esm'
+// Pinned version: an unpinned import silently upgrades, which can change auth
+// behavior (e.g. default flow type) under our users. Bundled here, so signing in
+// doesn't wait on a chain of files from another site.
+import { createClient } from '/vendor/supabase-js-2.110.6.js'
 import { clearAccountDeviceData } from './device-privacy.js'
 
 export const SUPABASE_URL = 'https://mjiswwujcsmayuytoaul.supabase.co'
