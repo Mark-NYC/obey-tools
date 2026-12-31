@@ -51,12 +51,16 @@ export function mentionNodes(text,people){
  out.push(document.createTextNode(text.slice(at)));return out;
 }
 
+// "@all" writes to the whole Circle. Only leaders can: the database decides, this
+// is just the suggestion and the highlight.
+export const EVERYONE={id:'all',name:'all',everyone:true};
+
 const cache=new Map();
 export async function circlePeople(circleId){
  const hit=cache.get(circleId);if(hit&&Date.now()-hit.at<120000)return hit.people;
- const {data,error}=await supabase.from('follow_circle_members').select('user_id,display_name').eq('circle_id',circleId).order('display_name').limit(1000);
+ const {data,error}=await supabase.from('follow_circle_members').select('user_id,display_name,role').eq('circle_id',circleId).order('display_name').limit(1000);
  if(error)throw error;
- const people=(data||[]).map(m=>({id:m.user_id,name:m.display_name.trim()}));
+ const people=(data||[]).map(m=>({id:m.user_id,name:m.display_name.trim(),leader:m.role==='steward'}));
  cache.set(circleId,{at:Date.now(),people});return people;
 }
 
@@ -72,15 +76,19 @@ function styles(){if(document.getElementById('mention-css'))return;const s=docum
 if(typeof document!=='undefined')styles();
 
 // box: the textarea. circles(): the Circle ids this message is going to.
+// everyone: offer "@all" to a Circle's leader (new messages, not replies).
 // me(): the writer's id. onPick(circleId): someone from that Circle was chosen.
-export function attachMentions(box,{circles,me,onPick}){
+export function attachMentions(box,{circles,me,onPick,everyone=false}){
  const picked=new Set(),id='mention-list-'+(++serial);
  let list=null,options=[],index=0,query=null,run=0;
  const live=document.createElement('span');live.className='mention-live';live.setAttribute('role','status');box.after(live);
  box.setAttribute('aria-autocomplete','list');
  const people=async()=>{
   const seen=new Map();
-  for(const c of circles())for(const p of await circlePeople(c))if(p.id!==me()&&!seen.has(p.id))seen.set(p.id,{...p,circle:c});
+  for(const c of circles())for(const p of await circlePeople(c)){
+   if(p.id!==me()){if(!seen.has(p.id))seen.set(p.id,{...p,circle:c})}
+   else if(everyone&&p.leader&&!seen.has('all'))seen.set('all',{...EVERYONE,circle:c});
+  }
   return [...seen.values()];
  };
  function close(){run++;list?.remove();list=null;query=null;live.textContent='';box.removeAttribute('aria-activedescendant');box.removeAttribute('aria-controls')}
@@ -111,7 +119,7 @@ export function attachMentions(box,{circles,me,onPick}){
    document.body.append(list)}
   const faces=new Map();
   list.replaceChildren(...options.map((p,i)=>{const li=document.createElement('li');li.id=id+'-'+i;li.setAttribute('role','option');
-   const face=communityAvatar(p.name,'mention-avatar');faces.set(p.id,face);li.append(face,document.createTextNode(p.name));li.addEventListener('click',()=>pick(p));return li}));
+   const face=communityAvatar(p.name,'mention-avatar');if(!p.everyone)faces.set(p.id,face);li.append(face,document.createTextNode(p.everyone?'all · everyone in this Circle':p.name));li.addEventListener('click',()=>pick(p));return li}));
   box.setAttribute('aria-controls',id);live.textContent=options.length+(options.length===1?' suggestion':' suggestions');place();mark();
   const shown=run;loadAvatarMap(supabase,[...faces.keys()]).then(m=>{if(shown===run)for(const [pid,photo] of m){const f=faces.get(pid);f?.replaceWith(communityAvatar(options.find(o=>o.id===pid)?.name,'mention-avatar',photo))}}).catch(()=>{});
  }

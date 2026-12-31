@@ -103,3 +103,6 @@
 .activity-close{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer}
 /* The message a notification opened. */
 .following-post.is-focus,.following-reply.is-focus{--tint:color-mix(in srgb,var(--ink,currentColor) 7%,transparent);background:var(--tint);box-shadow:0 0 0 8px var(--tint);border-radius:6px;border-color:transparent}
+
+/* A leader's "@all", above the day's messages. */
+#following-all:not(:empty){margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}

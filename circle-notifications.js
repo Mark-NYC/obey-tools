@@ -9,7 +9,7 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefine
 // report goes to the Circles page, where members are managed.
 export const linkFor=n=>n.kind==='report'?'/follow-circles.html?circle='+encodeURIComponent(n.circle_id)+'&tab=members'
  :'/daily-sos.html?chat='+encodeURIComponent(n.root)+(n.post&&n.post!==n.root?'&at='+encodeURIComponent(n.post):'');
-const WORDS={mention:' mentioned you',reply:' replied to you',thread:' also replied',encourage:' encouraged you',pray:' prayed with you',report:' was reported'};
+const WORDS={mention:' mentioned you',reply:' replied to you',thread:' also replied',encourage:' encouraged you',pray:' prayed with you',report:' was reported',all:' wrote to everyone'};
 export const sentence=n=>WORDS[n.kind]||' wrote to you';
 // Several people encouraging one message is one line, not five.
 export function group(list){

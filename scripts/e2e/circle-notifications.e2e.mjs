@@ -16,7 +16,7 @@ let failures=0;
 const check=(ok,label,extra)=>{console.log((ok?'PASS ':'FAIL ')+label+(ok||extra===undefined?'':' '+JSON.stringify(extra)));if(!ok)failures++};
 const sql=async s=>{const r=await psql(s);if(r.error)throw Error(r.error.message);return r.out};
 const as=(who,s)=>psql(`set role authenticated;set request.jwt.claim.sub='${U[who].id}';${s}`);
-for(const f of ['scripts/circles-test-bootstrap.sql',...['20261122120000_follow_multiplying_circles','20261122190000_follow_circle_shared_schedules','20261123090000_follow_circle_conversations','20261124090000_follow_circle_activities','20261211120000_follow_circle_announcements','20261211180000_follow_circle_guests','20261211200000_follow_circle_guest_lights','20261211220000_follow_circle_column_guards','20261231090000_circle_notifications','20261231120000_circle_social','20261231220000_circle_notifications_clear'].map(x=>'supabase/migrations/'+x+'.sql'),'scripts/e2e/fixtures.sql'])await sql(fs.readFileSync(path.join(ROOT,f),'utf8'));
+for(const f of ['scripts/circles-test-bootstrap.sql',...['20261122120000_follow_multiplying_circles','20261122190000_follow_circle_shared_schedules','20261123090000_follow_circle_conversations','20261124090000_follow_circle_activities','20261211120000_follow_circle_announcements','20261211180000_follow_circle_guests','20261211200000_follow_circle_guest_lights','20261211220000_follow_circle_column_guards','20261231090000_circle_notifications','20261231120000_circle_social','20261231220000_circle_notifications_clear','20261231230000_circle_all'].map(x=>'supabase/migrations/'+x+'.sql'),'scripts/e2e/fixtures.sql'])await sql(fs.readFileSync(path.join(ROOT,f),'utf8'));
 await sql(`insert into follow_circles(id,name,owner_id) values('${C}','Morning Crew','${U.alice.id}');
  insert into follow_circle_members(circle_id,user_id,display_name,role) values('${C}','${U.alice.id}','Alice Lee','steward'),('${C}','${U.bob.id}','Bob','member'),('${C}','${U.dana.id}','Bobby Tan','member') on conflict do nothing;`);
 const log=[],server=await serve(ROOT,PORT,log),browser=await chromium.launch(),errors=[];
@@ -127,6 +127,49 @@ try{
   const n=k=>asked.filter(b=>(b.rpc||b.table)===k).length;console.log('LOAD requests',asked.length,'messages after',shown,'ms');
   check(n('follow_circle_schedule')===1&&n('follow_circle_notifications_list')===1,'One load of Circles and notifications per visit',[n('follow_circle_schedule'),n('follow_circle_notifications_list')]);
   await eve.context().close();}
+
+ // ── "@all": a leader writes to everyone ───────────────────────────────────
+ {await sql(`update follow_circle_notifications set read_at=now(),seen_at=now();update follow_circle_members set notify_muted=true where user_id='${U.dana.id}'`);
+ const all=who=>sql(`select count(*) from follow_circle_notifications where kind='all' and user_id='${U[who].id}'`);
+ const top=()=>sql('select count(*) from follow_circle_posts where to_all_at is not null');
+ // Members can type it, but it does nothing, even with a hand-made request.
+ await as('bob',`insert into follow_circle_posts(circle_id,author_id,body,to_all_at) values('${C}','${U.bob.id}','Hey @all',now())`);
+ check(await top()==='0'&&await all('alice')==='0','A member writing @all reaches nobody extra');
+ await go(bob,'/daily-sos.html?day=4','#following-share-toggle:not([hidden])');await bob.waitForLoadState('networkidle');
+ await bob.click('#following-share-toggle');await bob.click('#following-body');await bob.keyboard.type('@al');await bob.waitForSelector('.mention-list li');
+ check(!/everyone/.test(await bob.textContent('.mention-list')),'Members are not offered @all');await bob.keyboard.press('Escape');
+ await go(alice,'/daily-sos.html?day=9','#following-share-toggle:not([hidden])');await alice.waitForLoadState('networkidle');
+ await alice.click('#following-share-toggle');await alice.click('#following-body');await alice.keyboard.type('@al');await alice.waitForSelector('.mention-list li');
+ check(/all · everyone in this Circle/.test(await alice.textContent('.mention-list')),'The leader is');await shot(alice,'15-all-suggest');
+ await alice.click('.mention-list li >> text=everyone');await alice.keyboard.type('we meet at 7 tonight');await alice.click('#following-submit');
+ await alice.waitForSelector('#following-all .following-post');await alice.waitForFunction(()=>/top of the chat for 24 hours/.test(document.querySelector('#following-notice').textContent));
+ check(await alice.locator('.following-post',{hasText:'we meet at 7'}).count()===1,'It shows once on its own day');
+ check(await all('bob')==='1'&&await all('dana')==='0'&&await all('alice')==='0','Everyone is notified, except the writer and people who muted the Circle',[await all('bob'),await all('dana'),await all('alice')]);
+ await go(bob,'/index.html','.cn-toast');check(/Alice Lee wrote to everyone/.test(await bob.textContent('.cn-toast')),'The pop-up says who wrote to everyone',await bob.textContent('.cn-toast'));
+ await bob.click('.cn-toast .cn-item');await spot(bob,'#following-all .following-post.is-focus');
+ check(await bob.evaluate(()=>window.sosCircleBridge.day())!==9,'Opening it keeps you on your own reading');
+ await go(bob,'/daily-sos.html?day=4','#following-all .following-post');await bob.waitForLoadState('networkidle');
+ check(/To everyone/.test(await bob.textContent('#following-all'))&&/@all/.test(await bob.textContent('#following-all .circle-mention')),'A member on another day sees it at the top');
+ await bob.locator('#following-together').scrollIntoViewIfNeeded();await bob.evaluate(()=>document.getElementById('following-together').scrollIntoView());await shot(bob,'16-all-top');check(await fits(bob),'with no sideways scroll');
+ check(!/Take down/.test(await bob.textContent('#following-all')),'Members cannot take it down');
+ const pid=await sql('select id from follow_circle_posts where to_all_at is not null');
+ check(!!(await as('bob',`select follow_circle_take_down('${pid}')`)).error&&!!(await as('bob',`update follow_circle_posts set to_all_at=null where id='${pid}'`)).error&&await top()==='1','not even by asking the database directly');
+ // Each gets its own 24 hours, newest first; editing doesn't notify again; taking down; 24 hours.
+ await as('alice',`insert into follow_circle_posts(circle_id,author_id,body,reading_day) values('${C}','${U.alice.id}','Moved to 8 @all',9)`);
+ check(await top()==='2','A second @all does not cut the first one short');
+ await as('alice',`update follow_circle_posts set body='Moved to 9 @all',mentioned_user_ids='{}' where body='Moved to 8 @all'`);
+ check(await top()==='2'&&await all('bob')==='2','Fixing a typo keeps it up and does not notify again',await all('bob'));
+ await go(alice,'/daily-sos.html?day=3','#following-all .following-post');await alice.waitForLoadState('networkidle');
+ check(/Moved to 9/.test(await alice.locator('#following-all .following-post').first().textContent()),'Newest first');await alice.click('#following-all .cm-more>summary');await shot(alice,'17-all-menu');await alice.click('#following-all .cm-menu >> text=Take down from top');await alice.waitForFunction(()=>document.querySelectorAll('#following-all .following-post').length===1);
+ check(await top()==='1'&&await sql(`select count(*) from follow_circle_posts where body='Moved to 9 @all' and to_all_at is null`)==='1','The leader can take it down; the message stays under its day');
+ await as('alice',`insert into follow_circle_posts(circle_id,author_id,body,reading_day) values('${C}','${U.alice.id}','Old news @all',9)`);
+ await sql(`update follow_circle_posts set to_all_at=now()-interval '25 hours' where to_all_at is not null`);
+ await go(bob,'/daily-sos.html?day=4','#following-share-toggle:not([hidden])');await bob.waitForLoadState('networkidle');await bob.waitForTimeout(500);
+ check(await bob.locator('#following-all .following-post').count()===0,'After 24 hours it is gone from the top');
+ await as('alice',`insert into follow_circle_posts(circle_id,author_id,body) values('${C}','${U.alice.id}','Hi @Allison and me@all.example')`);
+ check(await sql(`select to_all_at is null from follow_circle_posts where body like 'Hi @Allison%'`)==='t','@Allison and email addresses are not @all');
+ // Leave things as they were: one unread for Bob, and Alice clear of the messages-per-minute limit.
+ await sql(`update follow_circle_members set notify_muted=false;update follow_circle_notifications set read_at=now(),seen_at=now();update follow_circle_notifications set read_at=null where id=(select id from follow_circle_notifications where user_id='${U.bob.id}' order by created_at desc limit 1);update follow_circle_posts set created_at=created_at-interval '2 minutes'`);}
 
  // ── Dark mode lives in the three-dot menu ─────────────────────────────────
  await go(alice,'/daily-sos.html','#circle-bell:not([hidden])');await alice.waitForLoadState('networkidle');

@@ -1,7 +1,7 @@
 import {supabase} from './supabase.js';
 import {communityAvatar,paintAvatar,loadAvatarMap,communityProfilesReady} from './community-avatars.js';
 import {mountGoogleSignIn} from './google-profile-auth.js';
-import {attachMentions,mentionNodes} from './circle-mentions.js';
+import {attachMentions,mentionNodes,circlePeople,EVERYONE} from './circle-mentions.js';
 import {messageMenu,editedTag} from './circle-actions.js';
 
 // Community is optional: Daily SOS must remain fully usable if this module fails.
@@ -152,10 +152,10 @@ async function getNames(posts){
  keys.avatars=avatars;return keys;
 }
 const withTags=posts=>posts.flatMap(p=>[p,...(p.mentioned_user_ids||[]).map(id=>({circle_id:p.circle_id,author_id:id}))]);
-const menuFor=(post,text,done)=>messageMenu({post,me:user.id,text,done,say:message});
+const menuFor=(post,text,done,more)=>messageMenu({post,me:user.id,text,done,say:message,more});
 function messageText(post,names){
  const p=element('p');
- p.append(...mentionNodes(post.body,(post.mentioned_user_ids||[]).map(id=>({id,name:names.get(post.circle_id+':'+id)})).filter(x=>x.name)));
+ p.append(...mentionNodes(post.body,[...(post.mentioned_user_ids||[]).map(id=>({id,name:names.get(post.circle_id+':'+id)})).filter(x=>x.name),...post.to_all_at?[EVERYONE]:[]]));
  return p;
 }
 function labelOf(names,post){return names.get(post.circle_id+':'+post.author_id)||'Member'}
@@ -175,14 +175,14 @@ async function loadReplies(post,container){
   const who=element('div',undefined,'following-reply-meta');
   who.append(element('strong',labelOf(names,reply)),element('span',when(reply.created_at),'following-time'),editedTag(reply));
   const words=messageText(reply,names);
-  text.append(who,words,menuFor(reply,words,change=>change==='hide'?fetchPosts(true):loadReplies(post,container)));
+  text.append(who,words,menuFor(reply,words,change=>change==='hide'?refreshPosts():loadReplies(post,container)));
   item.append(avatar(labelOf(names,reply),'following-avatar following-avatar-sm',names.avatars?.get(reply.author_id)),text);
   container.append(item);
  }
  if(items.length===200)container.append(element('p','More replies are in the Circle.','following-muted'));
  return items.length;
 }
-function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
+function postCard(post,names,replyCount=0,reactions={mine:false,names:[]},more){
  const card=element('article',undefined,'following-post');card.dataset.postId=post.id;
  const name=labelOf(names,post);
  const head=element('div',undefined,'following-post-meta');
@@ -192,7 +192,8 @@ function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
  const time=when(post.created_at);
  who.append(sub);if(time)who.append(element('span',time,'following-time'));
  who.append(editedTag(post));
- if(!firstVisit&&!seen.has(post.id)&&post.author_id!==user?.id){const n=element('span','New','following-new');who.append(n)}
+ if(onTop(post))who.append(element('span','To everyone','following-new'));
+ else if(!firstVisit&&!seen.has(post.id)&&post.author_id!==user?.id){const n=element('span','New','following-new');who.append(n)}
  head.append(avatar(name,'following-avatar',names.avatars?.get(post.author_id)),who);
  const body=element('div',undefined,'following-post-body');
  const words=messageText(post,names);body.append(words);
@@ -248,7 +249,7 @@ function postCard(post,names,replyCount=0,reactions={mine:false,names:[]}){
   }catch(err){mine=was;paint();message(err.message,true)}
   finally{busy=false}
  });
- controls.append(replyToggle,encourage,menuFor(post,words,()=>fetchPosts(true)));
+ controls.append(replyToggle,encourage,menuFor(post,words,()=>refreshPosts(),more));
  const sent=element('p','','following-sent');sent.setAttribute('role','status');
  body.append(controls,encouraged,replies,form,sent);
  card.append(head,body);
@@ -294,7 +295,47 @@ function emptyState(title,text,link){
  if(link){const a=element('a',link[0],'following-link');a.href=link[1];box.append(a)}
  return box;
 }
-const cardFor=id=>[...$('following-posts').querySelectorAll('[data-post-id]')].find(c=>c.dataset.postId===id)||null;
+const cardFor=id=>[...root.querySelectorAll('[data-post-id]')].find(c=>c.dataset.postId===id)||null;
+// A leader's "@all": above the day's messages on every reading, for 24 hours or
+// until a leader takes it down. Newest first.
+const ALL_FOR=24*3600000;
+let forAll=[],allSerial=0;
+const onTop=post=>!!post.to_all_at&&Date.now()-Date.parse(post.to_all_at)<ALL_FOR;
+async function updateForAll(){
+ const serial=++allSerial,box=$('following-all');
+ if(!user||!circles.length){forAll=[];box.replaceChildren();return}
+ try{
+  const {data,error}=await supabase.from('follow_circle_posts').select(COLUMNS+',to_all_at')
+   .in('circle_id',allowedIds()).gt('to_all_at',new Date(Date.now()-ALL_FOR).toISOString())
+   .order('to_all_at',{ascending:false}).limit(10);
+  if(error)throw error;
+  const posts=data||[],[{names,replyCounts,reactions},...led]=await Promise.all([aboutPosts(posts),...posts.map(leads)]);
+  if(serial!==allSerial)return;
+  forAll=posts;
+  // It stays in its own day too, so it isn't shown twice there.
+  for(const p of posts)$('following-posts').querySelector('[data-post-id="'+p.id+'"]')?.remove();
+  box.replaceChildren(...posts.map((p,i)=>postCard(p,names,replyCounts.get(p.id)||0,reactions.get(p.id),led[i]?[['Take down from top',()=>takeDown(p)]]:[])));
+  markSeen(posts.map(p=>p.id));
+ }catch{if(serial===allSerial){forAll=[];box.replaceChildren()}}
+}
+const leads=post=>circlePeople(post.circle_id).then(l=>l.some(p=>p.id===user?.id&&p.leader),()=>false);
+async function takeDown(post){
+ const {error}=await supabase.rpc('follow_circle_take_down',{p_post:post.id});
+ if(error)return message(error.message,true);
+ message('Taken down. It’s still under its reading.');await refreshPosts();
+}
+const refreshPosts=async()=>{await updateForAll();await fetchPosts(true)};
+const COLUMNS='id,circle_id,author_id,body,created_at,updated_at,parent_id,reading_day,mentioned_user_ids';
+// Names, reply counts and encouragement for these messages, asked for together.
+async function aboutPosts(posts){
+ const replyCounts=new Map();
+ const [names,replies,reactions]=await Promise.all([getNames(withTags(posts)),
+  posts.length?supabase.from('follow_circle_posts').select('parent_id').in('parent_id',posts.map(p=>p.id)).limit(1000):{},
+  reactionsFor(posts)]);
+ if(replies.error)throw replies.error;
+ for(const row of replies.data||[])replyCounts.set(row.parent_id,(replyCounts.get(row.parent_id)||0)+1);
+ return {names,replyCounts,reactions};
+}
 async function fetchPosts(reset=true){
  if(loading&&!reset)return;
  const requestedDay=day(),serial=++requestId;
@@ -317,14 +358,9 @@ async function fetchPosts(reset=true){
   const {data,error,count}=await query.range(offset,offset+size-1);
   if(error)throw error;
   if(serial!==requestId||requestedDay!==day())return;
-  const posts=data||[],replyCounts=new Map();
-  const [names,replyResult,reactions]=await Promise.all([getNames(withTags(posts)),
-   posts.length?supabase.from('follow_circle_posts').select('parent_id').in('parent_id',posts.map(p=>p.id)).limit(1000):{},
-   reactionsFor(posts)]);
-  if(replyResult.error)throw replyResult.error;
-  for(const row of replyResult.data||[])replyCounts.set(row.parent_id,(replyCounts.get(row.parent_id)||0)+1);
+  const posts=data||[],{names,replyCounts,reactions}=await aboutPosts(posts);
   if(serial!==requestId||requestedDay!==day())return;
-  for(const p of posts)if(!cardFor(p.id))$('following-posts').append(postCard(p,names,replyCounts.get(p.id)||0,reactions.get(p.id)));
+  for(const p of posts)if(!cardFor(p.id)&&!forAll.some(x=>x.id===p.id))$('following-posts').append(postCard(p,names,replyCounts.get(p.id)||0,reactions.get(p.id)));
   markSeen(posts.map(p=>p.id));
   feedDay=expanded||filter||offset?0:requestedDay;feedAt=Date.now();
   offset+=posts.length;
@@ -415,6 +451,8 @@ let linkedChat=uuid(startParams.get('chat')),linkedReply=uuid(startParams.get('a
 for(const e of ['wheel','touchmove','keydown','pointerdown'])addEventListener(e,()=>{chatMoved=true},{passive:true});
 async function openActivity(post,reply=null){
  if(!post)return;
+ // A message to everyone is on every day: open it on this one.
+ if(forAll.some(p=>p.id===post.id))post={...post,reading_day:null};
  chat={...post,reply};chatMoved=false;
  if(Number.isInteger(post.reading_day)){
   // In the address too, so account sync doesn't move the page to another day.
@@ -567,14 +605,14 @@ async function reloadAccount(){
    if(isDailyView())viewing=null;
    if(!initialScheduleApplied)applyPrimarySchedule();else applyView(false);
   }
-  ready();setContext();updateTargetOptions();window.dispatchEvent(new Event('sos:circles-ready'));updateFriends();updateActivity();if(!await openLinkedChat())await fetchPosts(true);
+  ready();setContext();updateTargetOptions();window.dispatchEvent(new Event('sos:circles-ready'));updateFriends();updateActivity();const top=updateForAll();if(linkedChat)await top;if(!await openLinkedChat())await fetchPosts(true);
  }catch(e){
   accountAt=0; // the next event tries again
   message('Circle activity could not load. Daily SOS is still available. '+e.message,true);
  }finally{ready()}
 }
 if(root){
- shareTags=attachMentions($('following-body'),{me:()=>user?.id,circles:()=>[...$('following-targets').querySelectorAll('input:checked')].map(x=>x.value)});
+ shareTags=attachMentions($('following-body'),{everyone:true,me:()=>user?.id,circles:()=>[...$('following-targets').querySelectorAll('input:checked')].map(x=>x.value)});
  const login=$('sos-sync-login'),loggedIn=$('sos-sync-logged-in');
  if(login){const note=element('p','','following-muted');note.setAttribute('role','status');login.append(note);mountGoogleSignIn(login,error=>{note.textContent=error})}
  if(loggedIn){const profile=element('a','My profile','secondary');profile.href='/my-profile.html';profile.hidden=true;profile.style.display='none';loggedIn.append(profile);profileLink=profile}
@@ -616,8 +654,8 @@ if(root){
    if(error)throw error;
    resetShareForm();
    $('following-share-form').hidden=true;$('following-share-toggle').hidden=false;
-   message('Shared with '+targets.map(circleLabel).join(', ')+'. Your friends will see it under this passage.');
-   await fetchPosts(true);
+   await refreshPosts();
+   message('Shared with '+targets.map(circleLabel).join(', ')+(forAll.some(p=>p.author_id===user.id&&p.body===body)?'. Everyone will see it at the top of the chat for 24 hours.':'. Your friends will see it under this passage.'));
   }catch(err){message(err.message,true)}finally{submit.disabled=false}
  });
  window.addEventListener('sos:day-rendered',()=>{

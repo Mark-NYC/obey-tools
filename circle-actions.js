@@ -23,12 +23,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 export const editedTag=post=>post.updated_at&&Date.parse(post.updated_at)-Date.parse(post.created_at)>1000?el('span','Edited','cm-edited'):'';
 
 // post: {id,circle_id,author_id,body}. text: the element showing the message.
+// more: extra choices as [label, action], shown first.
 // done(change): 'edit' | 'delete' | 'hide'. say(message,isError).
-export function messageMenu({post,me,steward=false,text,done,say}){
+export function messageMenu({post,me,steward=false,more=[],text,done,say}){
  const box=el('details',undefined,'cm-more'),sum=el('summary','•••');sum.setAttribute('aria-label','More actions');
  const menu=el('div',undefined,'cm-menu');box.append(sum,menu);
  const add=(label,fn,danger)=>{const b=el('button',label,danger?'cm-danger':'');b.type='button';b.addEventListener('click',()=>{box.open=false;fn()});menu.append(b)};
  const mine=post.author_id===me;
+ for(const [label,fn] of more)add(label,fn);
  if(mine)add('Edit',edit);
  if(mine||steward)add('Delete',remove,true);
  if(!mine){add('Report',report);add('Hide this person',hide)}
@@ -37,7 +39,7 @@ export function messageMenu({post,me,steward=false,text,done,say}){
   if(text.hidden)return;
   const form=el('form',undefined,'cm-edit'),input=el('textarea');input.maxLength=post.kind==='prayer'?280:3000;input.required=true;input.value=post.body;input.setAttribute('aria-label','Edit your message');
   const save=el('button','Save'),cancel=el('button','Cancel');save.type='submit';cancel.type='button';form.append(input,save,cancel);
-  const tags=attachMentions(input,{circles:()=>[post.circle_id],me:()=>me});(post.mentioned_user_ids||[]).forEach(tags.keep);
+  const tags=attachMentions(input,{circles:()=>[post.circle_id],me:()=>me,everyone:!post.parent_id&&post.kind!=='prayer'});(post.mentioned_user_ids||[]).forEach(tags.keep);
   text.hidden=true;text.after(form);input.focus();input.setSelectionRange(input.value.length,input.value.length);
   const close=()=>{tags.reset();form.remove();text.hidden=false};cancel.addEventListener('click',close);
   form.addEventListener('submit',async e=>{
