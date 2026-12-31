@@ -458,6 +458,7 @@
   "stories_of_hope": {
     "title": "Stories of Hope",
     "subtitle": "Real stories. Real change.",
+    "audience": "Start here with <span class=\"audience\">seekers</span>: people open to learning more who have not yet trusted Jesus as King. Then use these stories to train new believers to reach the lost around them.",
     "story_1_title": "Hope For The Rejected",
     "story_1_sub": "Repentant Woman — Luke 7:36-50",
     "story_1_name": "Repentant Woman",
@@ -490,6 +491,7 @@
   "commands_of_christ": {
     "title": "Commands of Christ",
     "subtitle": "Obey everything he commanded.",
+    "audience": "For <span class=\"audience\">believers, new or existing,</span> who are learning to practice the basic commands of Christ and train others to do the same.",
     "cmd_1_title": "Repent & Believe",
     "cmd_1_ref": "Mk 1:15 / Lk 19:1-10 (Zacchaeus)",
     "cmd_2_title": "Be Baptized",

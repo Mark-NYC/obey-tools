@@ -454,6 +454,7 @@
   "stories_of_hope": {
     "title": "Historias de Esperanza",
     "subtitle": "Historias reales. Cambio real.",
+    "audience": "Comienza aquí con <span class=\"audience\">buscadores</span>: personas dispuestas a aprender más que aún no han confiado en Jesús como Rey. Luego usa estas historias para entrenar a nuevos creyentes a alcanzar a los perdidos a su alrededor.",
     "story_1_title": "Esperanza Para el Rechazado",
     "story_1_sub": "Mujer Arrepentida — Lucas 7:36-50",
     "story_1_name": "Mujer Arrepentida",
@@ -486,6 +487,7 @@
   "commands_of_christ": {
     "title": "Mandamientos de Cristo",
     "subtitle": "Obedece todo lo que ordenó.",
+    "audience": "Para <span class=\"audience\">creyentes, nuevos o con más tiempo en la fe,</span> que están aprendiendo a practicar los mandamientos básicos de Cristo y a entrenar a otros para que hagan lo mismo.",
     "cmd_1_title": "Arrepentirse y Creer",
     "cmd_1_ref": "Mr 1:15 / Lc 19:1-10 (Zaqueo)",
     "cmd_2_title": "Bautizarse",
