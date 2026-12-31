@@ -72,8 +72,8 @@ test.before(()=>{
  psql(strip('supabase/migrations/20261213130000_participation_emails.sql').split('-- Hourly.')[0])
  psql(`insert into public.follow_circles(id,name,owner_id) values('${CIRCLE}','Follow & Fish 2027','11111111-1111-4111-8111-111111111111')`)
  file('supabase/migrations/20261226130954_fast21_reading_track.sql')
- file('supabase/migrations/20261230160000_email_platform.sql')
- file('supabase/migrations/20261230160000_email_platform.sql') // safe to run twice
+ file('supabase/migrations/20261231000858_email_platform.sql')
+ file('supabase/migrations/20261231000858_email_platform.sql') // safe to run twice
  psql(`update public.sos_email_runtime set enabled=true;
  delete from public.follow_circle_members where circle_id='${CIRCLE}';
  insert into public.follow_circle_members(circle_id,user_id,display_name,role,joined_at) values('${CIRCLE}','11111111-1111-4111-8111-111111111111','Alice <b>{{{x}}}','steward',now()-interval '9 days'),('${CIRCLE}','22222222-2222-4222-8222-222222222222','Bob','member',now()-interval '9 days');

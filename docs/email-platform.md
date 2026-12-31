@@ -24,7 +24,7 @@ Shared email goes out as Resend Broadcasts. Everything personal goes one-to-one 
 
 Do steps 1–4 after 00:00 UTC on a day with allowance left, or new sign-up emails wait for the reset.
 
-1. Apply `supabase/migrations/20261230160000_email_platform.sql`. Broadcasts stay off.
+1. Apply `supabase/migrations/20261231000858_email_platform.sql`. Broadcasts stay off.
 2. Deploy `email-ops`, `follow-circle-announcements`, `follow-circle-notifications`, `participation-emails` with their `../_shared` files. All use `verify_jwt=false`; confirm that against each live function first. Don't redeploy `daily-sos-delivery`.
 3. Call `email-ops/probe` with the `x-sos-cron-secret` header. All five entries must be ok. `restricted_api_key` means the key can only send: create a full-access key in Resend and store it as `SOS_RESEND_API_KEY`.
 4. `select email_plan_broadcasts();`, then `email-ops/test` with `{"to":"<your address>","key":"<key from email_broadcasts>"}` for one announcement and one reading. Check the inbox and `email-ops/inspect`: name, links, both stop links, no leftover merge tags (triple curly braces).
