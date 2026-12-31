@@ -242,6 +242,13 @@
             color: var(--ot-nav-green-deep-ink);
         }
 
+        /* Who each tool is for. Faded so the tool name leads; the darker green
+           needs less fade for the three labels to look equally soft. */
+        .btn:has(.btn-for) { padding-top: 8px; padding-bottom: 8px; line-height: 1.25; }
+        .btn-for { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; opacity: .62; }
+        .btn-questions .btn-for { opacity: .7; }
+        .btn-commands .btn-for { opacity: .85; }
+
         /* Daily SOS shares Commands green but has a distinct class for app navigation tests. */
         .btn-sos { background: var(--ot-nav-green-deep); color: var(--ot-nav-green-deep-ink); }
 
@@ -283,6 +290,7 @@
         @media (max-width: 480px) {
             h1 { font-size: 82px; letter-spacing: -1px; margin-bottom: 48px; }
             .btn { font-size: 16px; padding: 14px 28px; }
+            .btn:has(.btn-for) { padding-top: 7px; padding-bottom: 7px; }
         }
 
         /* Auth feedback toasts */
@@ -416,13 +424,13 @@
         <a href="conversation-box" class="btn btn-conversation" data-i18n="index.conversation_box">Conversation Box</a>
 
         <!-- PLACEHOLDER: page not yet created -->
-        <a href="stories-of-hope" class="btn btn-stories" data-i18n="index.stories_of_hope">Stories of Hope</a>
+        <a href="stories-of-hope" class="btn btn-stories"><span data-i18n="index.stories_of_hope">Stories of Hope</span><small class="btn-for" data-i18n="index.stories_of_hope_for">For seekers</small></a>
 
         <!-- PLACEHOLDER: page not yet created -->
-        <a href="4-questions" class="btn btn-questions" aria-label="4-1-1 (4 Questions)" data-i18n-aria-label="index.four_questions">4-1-1 <span class="btn-paren" data-i18n="four_questions.title_paren">(4 Questions)</span></a>
+        <a href="4-questions" class="btn btn-questions" aria-label="4-1-1 (4 Questions)" aria-describedby="four-questions-for" data-i18n-aria-label="index.four_questions">4-1-1 <span class="btn-paren" data-i18n="four_questions.title_paren">(4 Questions)</span><small class="btn-for" id="four-questions-for" data-i18n="index.four_questions_for">For believers · start here</small></a>
 
         <!-- LIVE: links to commands-of-christ.html -->
-        <a href="commands-of-christ" class="btn btn-commands" data-i18n="index.commands_of_christ">Commands of Christ</a>
+        <a href="commands-of-christ" class="btn btn-commands"><span data-i18n="index.commands_of_christ">Commands of Christ</span><small class="btn-for" data-i18n="index.commands_of_christ_for">For believers · next</small></a>
 
         <!-- PLACEHOLDER: no church-circle.html found; swap href when page is ready -->
         <a href="church-assessment" class="btn btn-church" data-i18n="index.church_circle">Church Circle</a>
