@@ -145,3 +145,11 @@ test('the first three days in a row are celebrated, and a missed day is never me
  assert.equal(J.celebration({day:7,count:7,newMilestone:7,row:3}).title,'7 readings completed','a milestone comes first')
  assert.equal(J.celebration({day:4,count:4,row:0}).line,'That’s 4 readings so far.')
 })
+
+test('together today is a count with no names, hidden until enough people have read',()=>{
+ const circles=read('daily-sos-circles.js'),sql=read('supabase/migrations/20261231180000_sos_together_today.sql')
+ assert.match(circles,/rpc\('sos_together_today',\{p_day:n\}\)/)
+ assert.match(circles,/if\(error\|\|!\(data>=4\)/)
+ assert.match(sql,/case when count\(\*\)>=4/)
+ assert.match(sql,/returns integer/,'one number, never who')
+})
