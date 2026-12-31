@@ -553,8 +553,10 @@
             var btn = document.querySelector('a.btn-stories');
             if (!btn) return;
             btn.href = 'signs-of-john.html';
-            btn.removeAttribute('data-i18n');
-            btn.textContent = (window.t && window.t('signs_of_john.title')) || 'Signs of John';
+            // Only the name changes; the "For seekers" label stays.
+            var name = btn.querySelector('[data-i18n="index.stories_of_hope"]') || btn.firstElementChild;
+            name.removeAttribute('data-i18n');
+            name.textContent = (window.t && window.t('signs_of_john.title')) || 'Signs of John';
         }
 
         window.addEventListener('i18n:ready', function () {
