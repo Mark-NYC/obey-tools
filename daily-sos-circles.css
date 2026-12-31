@@ -92,7 +92,6 @@
 /* Ready-to-send reflection after finishing the day: one clear button first. */
 .following-form-actions:has(#following-else:not([hidden])){flex-wrap:wrap;justify-content:space-between}
 .following-form-actions:has(#following-else:not([hidden])) #following-submit{order:-1;flex:1 0 100%}
-.circle-safety{font-size:14px}.circle-safety[open]{flex:1 0 100%}.circle-safety summary{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:40px;color:inherit;opacity:.7;cursor:pointer;list-style:none}.circle-safety summary::-webkit-details-marker{display:none}.circle-safety button{min-height:40px;padding:8px 12px;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 
 /* Replies and encouragement for you, above today's reading until opened. */
 .activity-line{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 14px;border-radius:22px;background:var(--card);color:var(--ink)}

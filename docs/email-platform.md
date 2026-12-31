@@ -6,8 +6,9 @@ Shared email goes out as Resend Broadcasts. Everything personal goes one-to-one 
 | --- | --- |
 | Rise & Shine announcements, Days 1–21 shared readings | Broadcast |
 | Sign-up/confirmation (`follow-circle-announcements/signup`) | One-to-one, essential |
-| Circle replies and mentions, missed-day and leader reminders | One-to-one, normal |
-| Weekly digest, invitations | One-to-one, bulk |
+| Missed-day and leader reminders | One-to-one, normal |
+| Invitations | One-to-one, bulk |
+| Circle replies, mentions, encouragement, weekly digest | No email. On screen and phone notifications only (`20261231120000_circle_social.sql`) |
 | Personal Daily SOS, readings after Day 21 | One-to-one, own sender, budget enforced in `sos_claim_due` / `fast21_reading_claim` |
 | Passwords and sign-in links | Supabase Auth. Counted in the budget, not controlled by it |
 
