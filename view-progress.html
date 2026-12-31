@@ -1197,7 +1197,7 @@
 
             <!-- ── Views ───────────────────────────────────────────── -->
             <div id="progress-views" hidden>
-                <div class="view-tabs" id="view-tabs" role="group" aria-label="Show on the map"></div>
+                <div class="view-tabs" id="view-tabs" role="group" aria-label="Show on the map" data-i18n-aria-label="map_views.group"></div>
                 <div class="view-card" id="view-card" aria-live="polite"></div>
                 <div class="view-key" id="view-key"></div>
             </div>
@@ -1481,7 +1481,7 @@
             return
         }
         if (progressView === 'all' || progressView === 'following')
-            mergedLights(following && following.regions).forEach(p => glow(p.lat, p.lng, FOLLOW, 46 + 15 * Math.sqrt(Math.min(p.n, 40)), .62))
+            mergedLights(Object.entries(following && following.regions || {}).map(([zip3, n]) => [window.RiseMapZips[zip3], n])).forEach(p => glow(p.lat, p.lng, FOLLOW, 46 + 15 * Math.sqrt(Math.min(p.n, 40)), .62))
         // Closer in, the exact circles take over from the glow.
         if ((progressView === 'all' || progressView === 'fishing') && map.getZoom() < 9) {
             const cells = {}

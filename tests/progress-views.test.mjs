@@ -7,6 +7,10 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
 test('every ZIP region the server can light has a place on the real map',()=>{
  const ctx={window:{}};vm.runInNewContext(read('rise-map-places.js'),ctx)
  const places=ctx.window.RiseMapPlaces
+ const zips=ctx.window.RiseMapZips
+ const server=[...read('supabase/functions/follow-circle-announcements/zip3.ts').matchAll(/"(\d{3})":(\d+)/g)]
+ assert.equal(Object.keys(zips).length,server.length)
+ for(const [,z,d] of server)assert.equal(zips[z],+d,'same table as the server: '+z)
  const dots=[...read('supabase/functions/follow-circle-announcements/zip3.ts').matchAll(/"\d{3}":(\d+)/g)].map(m=>m[1])
  assert.ok(dots.length>800)
  for(const d of dots){const p=places[d];assert.ok(p,'dot '+d);assert.ok(p[0]>18&&p[0]<72&&p[1]>-180&&p[1]<-66,'dot '+d+' '+p)}
@@ -17,4 +21,13 @@ test('the map keeps working without the new totals, and never ranks people',()=>
  assert.match(page,/if \(!has\[progressView\]\)/)
  assert.match(page,/hidden = tabs\.children\.length < 2/)
  assert.doesNotMatch(page.slice(page.indexOf('// ── Views ──'),page.indexOf('// ── Map state ──')),/streak|leaderboard|user_id/i)
+})
+
+test('Following needs three people who said yes, and saved lights never change',()=>{
+ const sql=read('supabase/migrations/20261231210000_progress_map_views.sql')
+ assert.match(sql,/from public\.sos_map_regions r join readers/);assert.match(sql,/having count\(\*\)>=3/)
+ assert.match(sql,/on conflict do nothing/);assert.match(sql,/from public,anon;/)
+})
+test('the public page shows the fast lights without inventing any',()=>{
+ assert.match(read('progress.html'),/actualOnly: true, spread: false, sky: false/)
 })

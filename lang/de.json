@@ -1159,5 +1159,19 @@
     "cta_map": "Angemeldet? Zur Live-Karte →",
     "share_text": "Fortschritt weltweit",
     "load_error": "Fortschritt konnte gerade nicht geladen werden."
+  },
+  "map_views": {
+    "group": "Auf der Karte zeigen",
+    "all": "Alle",
+    "following": "Nachfolgen",
+    "fishing": "Fischen",
+    "lights": "Rise & Shine",
+    "all_line": "Menschen folgten nach oder fischten",
+    "following_line": "Menschen lesen das Daily SOS",
+    "following_note": "Eine Region leuchtet auf, sobald 3 Menschen dort ihre Postleitzahl angeben.",
+    "fishing_line": "Menschen führen geistliche Gespräche",
+    "lights_line": "von uns fasten gemeinsam",
+    "lights_note": "1.–21. Januar 2027. Lichter an {n} Orten.",
+    "lights_public": "Rise & Shine 2027"
   }
 }
