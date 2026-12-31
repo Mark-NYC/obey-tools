@@ -17,7 +17,7 @@ let failures=0;
 const check=(ok,label,extra)=>{console.log((ok?'PASS ':'FAIL ')+label+(ok||extra===undefined?'':' '+JSON.stringify(extra)));if(!ok)failures++};
 const sql=async s=>{const r=await psql(s);if(r.error)throw Error(r.error.message);return r.out};
 const as=(who,s)=>psql(`set role authenticated;set request.jwt.claim.sub='${U[who].id}';${s}`);
-for(const f of ['scripts/circles-test-bootstrap.sql',...['20261122120000_follow_multiplying_circles','20261122190000_follow_circle_shared_schedules','20261123090000_follow_circle_conversations','20261124090000_follow_circle_activities','20261211120000_follow_circle_announcements','20261211180000_follow_circle_guests','20261211200000_follow_circle_guest_lights','20261211220000_follow_circle_column_guards','20261231090000_circle_notifications','20261231120000_circle_social'].map(x=>'supabase/migrations/'+x+'.sql'),'scripts/e2e/fixtures.sql'])await sql(fs.readFileSync(path.join(ROOT,f),'utf8'));
+for(const f of ['scripts/circles-test-bootstrap.sql',...['20261122120000_follow_multiplying_circles','20261122190000_follow_circle_shared_schedules','20261123090000_follow_circle_conversations','20261124090000_follow_circle_activities','20261211120000_follow_circle_announcements','20261211180000_follow_circle_guests','20261211200000_follow_circle_guest_lights','20261211220000_follow_circle_column_guards','20261231090000_circle_notifications','20261231120000_circle_social','20261231220000_circle_notifications_clear'].map(x=>'supabase/migrations/'+x+'.sql'),'scripts/e2e/fixtures.sql'])await sql(fs.readFileSync(path.join(ROOT,f),'utf8'));
 await sql(`insert into follow_circles(id,name,owner_id) values('${C}','Morning Crew','${U.alice.id}');
  insert into follow_circle_members(circle_id,user_id,display_name,role) values('${C}','${U.alice.id}','Alice Lee','steward'),('${C}','${U.bob.id}','Bob','member'),('${C}','${U.dana.id}','Bobby Tan','member') on conflict do nothing;`);
 const log=[],server=await serve(ROOT,PORT,log),browser=await chromium.launch({channel:'chromium'}),errors=[];
@@ -42,7 +42,7 @@ const menu=async(p,row,what)=>{await row.locator('.cm-more>summary').first().cli
 try{
  const root=await post('bob','First post'),reply=await post('dana','Rude reply',root);
  // ── Every reply has a menu ────────────────────────────────────────────────
- const bob=await page('bob');await go(bob,circle+'&post='+root,'.post.is-focus .reply');
+ const bob=await page('bob');await go(bob,circle+'&tab=messages','.post .reply');
  const labels=l=>l.locator('.cm-menu button').allTextContents();
  check((await labels(bob.locator('.reply').first())).join()==='Report,Hide this person','A reply from someone else can be reported or hidden',await labels(bob.locator('.reply').first()));
  await bob.locator('.reply .cm-more>summary').click();await shot(bob,'s1-reply-menu');check(await fits(bob),'The menu fits on a phone');await bob.keyboard.press('Escape');
@@ -57,13 +57,13 @@ try{
  await alice.click('.cn-toast .cn-item');await alice.waitForSelector('#reports-list .report');
  const rep=await alice.textContent('#reports-list');check(/Bobby Tan/.test(rep)&&/Rude reply/.test(rep)&&/Unkind words/.test(rep),'It opens the report: who wrote it, the original words, the reason',rep);
  await shot(alice,'s2-report');
- await go(alice,circle+'&post='+root,'.reply');check((await labels(alice.locator('.reply').first())).includes('Delete')&&!(await labels(alice.locator('.reply').first())).includes('Edit'),'A steward can delete a reply but never rewrite it');
+ await go(alice,circle+'&tab=messages','.reply');check((await labels(alice.locator('.reply').first())).includes('Delete')&&!(await labels(alice.locator('.reply').first())).includes('Edit'),'A steward can delete a reply but never rewrite it');
  await menu(alice,alice.locator('.reply').first(),'Delete');await alice.waitForFunction(()=>!document.querySelector('.reply'));
  check(await sql(`select count(*) from follow_circle_posts where id='${reply}'`)==='0'&&await sql('select post_body from follow_circle_reports')==='Rude reply','Deleted; the evidence stays');
  check((await as('bob',`with d as(delete from follow_circle_posts where author_id<>'${U.bob.id}' returning 1) select count(*) from d`)).out==='0','A member cannot delete other people’s messages');
 
  // ── Editing ───────────────────────────────────────────────────────────────
- await go(bob,circle+'&post='+root,'.post.is-focus');await menu(bob,bob.locator('.post').first(),'Edit');
+ await go(bob,circle+'&tab=messages','.post');await menu(bob,bob.locator('.post').first(),'Edit');
  await bob.fill('.cm-edit textarea','First post, fixed @Al');await bob.press('.cm-edit textarea','End');await bob.type('.cm-edit textarea','i');await bob.waitForSelector('.mention-list li');await bob.click('.mention-list li');
  await shot(bob,'s3-edit');await bob.click('.cm-edit button[type=submit]');await bob.waitForSelector('.post .cm-edited');
  check(/First post, fixed @Alice Lee/.test(await bob.textContent('.post'))&&/Edited/.test(await bob.textContent('.post')),'Editing saves and shows "Edited"');
@@ -75,7 +75,7 @@ try{
  check(await sql(`select updated_at from follow_circle_posts where id='${root}'`)===old,'"Edited" cannot be hidden');
 
  // ── Encouragement ─────────────────────────────────────────────────────────
- await go(alice,circle+'&post='+root,'.post.is-focus');await alice.locator('.post .act',{hasText:/encourag/i}).click();await alice.waitForTimeout(500);
+ await go(alice,'/daily-sos.html?chat='+root,'.following-post.is-focus');await alice.waitForTimeout(800);await alice.click('.is-focus .following-encourage');await alice.waitForTimeout(500);
  await as('dana',`insert into follow_circle_reactions(post_id,circle_id,user_id) values('${root}','${C}','${U.dana.id}')`);
  check((await kinds('bob')).split('|').filter(x=>x.startsWith('encourage')).length===2&&(await items('bob')).unread===1,'Two people encouraging one message counts once',await kinds('bob'));
  await go(bob,'/index.html','.cn-toast');check(/and .* encouraged you/.test(await bob.textContent('.cn-toast')),'and shows as one line',await bob.textContent('.cn-toast'));await shot(bob,'s4-encouraged');

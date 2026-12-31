@@ -37,6 +37,8 @@ const CSS=`.cn-bell{position:relative;display:grid;place-items:center;width:44px
 .cn-panel{position:fixed;z-index:1600;width:min(380px,calc(100vw - 16px));max-height:min(70vh,560px);overflow-y:auto;border-radius:18px;padding:8px}
 .cn-panel h2{font-family:inherit;font-size:17px;font-weight:700;line-height:1.3;margin:8px 10px;letter-spacing:0;color:inherit}
 .cn-panel p{margin:4px 10px 14px;color:#6b6b72}
+.cn-top{display:flex;align-items:center;justify-content:space-between}
+.cn-clear{min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:#5c5c63;font:inherit;font-weight:600;cursor:pointer}.cn-clear:hover{background:#f4f4f5}
 .cn-item{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;padding:10px;border-radius:12px;color:inherit;text-decoration:none}
 .cn-item:hover{background:#f4f4f5}.cn-item.cn-new{background:#e6f5ee}
 .cn-push{padding:10px;margin-top:4px;border-top:1px solid #e7e7ea;font-size:14px;color:#5c5c63}
@@ -76,9 +78,11 @@ export function mountNotifications(place,{currentPost=null,line=null}={}){
  function close(focus){if(!panel)return;panel.remove();panel=null;bell.setAttribute('aria-expanded','false');if(focus)bell.focus()}
  function open(){
   toasts.replaceChildren();
-  panel=el('section',undefined,'cn-panel');panel.setAttribute('aria-label','Notifications');panel.append(el('h2','Notifications'));
-  if(items.length)panel.append(...group(items).map(n=>row(n,!n.read)));
-  else panel.append(el('p','Nothing yet. When someone mentions you or replies to you in a Circle, it shows here.'));
+  panel=el('section',undefined,'cn-panel');panel.setAttribute('aria-label','Notifications');const top=el('div',undefined,'cn-top');top.append(el('h2','Notifications'));panel.append(top);
+  if(items.length){
+   const wipe=el('button','Clear','cn-clear');wipe.type='button';wipe.setAttribute('aria-label','Clear all notifications');wipe.addEventListener('click',()=>clear(wipe));
+   top.append(wipe);panel.append(...group(items).map(n=>row(n,!n.read)));
+  }else panel.append(el('p','Nothing yet. When someone mentions you or replies to you in a Circle, it shows here.'));
   document.body.append(panel);phone(panel);
   const r=bell.getBoundingClientRect();panel.style.top=r.bottom+6+'px';panel.style.right=Math.max(8,document.documentElement.clientWidth-r.right)+'px';
   if(panel.getBoundingClientRect().left<8){panel.style.right='8px'}
@@ -86,6 +90,15 @@ export function mountNotifications(place,{currentPost=null,line=null}={}){
   if(line&&!line.hidden)line.querySelector('.activity-close')?.click();
   if(unread){mark(null,true);items=items.map(n=>({...n,read:true,seen:true}));unread=0;paint()}
   (panel.querySelector('a')||bell).focus();
+ }
+ async function clear(b){
+  const before=items.reduce((a,n)=>Date.parse(n.at)>Date.parse(a)?n.at:a,items[0].at);b.disabled=true;
+  const {error}=await supabase.rpc('follow_circle_notifications_clear',{p_before:before});
+  if(error){b.disabled=false;b.textContent='Try again';return}
+  items=[];unread=0;stamp=null;paint();
+  if(!panel)return;
+  panel.querySelectorAll('.cn-item,.cn-clear').forEach(x=>x.remove());
+  panel.querySelector('.cn-top').after(el('p','You’re all caught up.'));bell.focus();
  }
  async function phone(root){
   const box=el('div',undefined,'cn-push');let state;try{state=await pushState()}catch{return}

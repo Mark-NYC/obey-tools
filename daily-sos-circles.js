@@ -65,7 +65,7 @@ const allowedIds=()=>circles.map(c=>c.circle_id);
 function updateShareEmphasis(){
  const b=$('following-share-toggle'),done=!!bridge()?.completed?.();
  b.classList.toggle('following-featured',done);
- $('following-share-label').textContent=done?'Today is complete. Share what stood out with your Circle?':'Share a reflection on this passage';
+ $('following-share-label').textContent=done?'Today is complete. Share what stood out with your Circle?':'Share a reflection or prayer request';
 }
 const primaryCircle=()=>circles.find(c=>c.is_primary)||null;
 const viewingOwn=()=>viewing==='own'||(!viewing&&!primaryCircle());

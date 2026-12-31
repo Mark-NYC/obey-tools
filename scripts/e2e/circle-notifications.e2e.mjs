@@ -16,7 +16,7 @@ let failures=0;
 const check=(ok,label,extra)=>{console.log((ok?'PASS ':'FAIL ')+label+(ok||extra===undefined?'':' '+JSON.stringify(extra)));if(!ok)failures++};
 const sql=async s=>{const r=await psql(s);if(r.error)throw Error(r.error.message);return r.out};
 const as=(who,s)=>psql(`set role authenticated;set request.jwt.claim.sub='${U[who].id}';${s}`);
-for(const f of ['scripts/circles-test-bootstrap.sql',...['20261122120000_follow_multiplying_circles','20261122190000_follow_circle_shared_schedules','20261123090000_follow_circle_conversations','20261124090000_follow_circle_activities','20261211120000_follow_circle_announcements','20261211180000_follow_circle_guests','20261211200000_follow_circle_guest_lights','20261211220000_follow_circle_column_guards','20261231090000_circle_notifications','20261231120000_circle_social'].map(x=>'supabase/migrations/'+x+'.sql'),'scripts/e2e/fixtures.sql'])await sql(fs.readFileSync(path.join(ROOT,f),'utf8'));
+for(const f of ['scripts/circles-test-bootstrap.sql',...['20261122120000_follow_multiplying_circles','20261122190000_follow_circle_shared_schedules','20261123090000_follow_circle_conversations','20261124090000_follow_circle_activities','20261211120000_follow_circle_announcements','20261211180000_follow_circle_guests','20261211200000_follow_circle_guest_lights','20261211220000_follow_circle_column_guards','20261231090000_circle_notifications','20261231120000_circle_social','20261231220000_circle_notifications_clear'].map(x=>'supabase/migrations/'+x+'.sql'),'scripts/e2e/fixtures.sql'])await sql(fs.readFileSync(path.join(ROOT,f),'utf8'));
 await sql(`insert into follow_circles(id,name,owner_id) values('${C}','Morning Crew','${U.alice.id}');
  insert into follow_circle_members(circle_id,user_id,display_name,role) values('${C}','${U.alice.id}','Alice Lee','steward'),('${C}','${U.bob.id}','Bob','member'),('${C}','${U.dana.id}','Bobby Tan','member') on conflict do nothing;`);
 const log=[],server=await serve(ROOT,PORT,log),browser=await chromium.launch(),errors=[];
@@ -33,24 +33,23 @@ const circle='/follow-circles.html?circle='+C;
 const kinds=who=>sql(`select coalesce(string_agg(n.kind||':'||left(p.body,12),'|' order by n.created_at),'') from follow_circle_notifications n join follow_circle_posts p on p.id=n.post_id where n.user_id='${U[who].id}'`);
 try{
  // ── Suggestions while typing ──────────────────────────────────────────────
- const alice=await page('alice');await go(alice,circle,'#circle-view:not([hidden])');
- await alice.click('#composer summary');await alice.click('#post-body');
+ const alice=await page('alice');await go(alice,'/daily-sos.html','#following-share-toggle:not([hidden])');await alice.waitForLoadState('networkidle');
+ await alice.click('#following-share-toggle');await alice.click('#following-body');
  await alice.keyboard.type('Morning @bo');await alice.waitForSelector('.mention-list li');
  check((await alice.$$eval('.mention-list li',l=>l.map(x=>x.lastChild.textContent))).join()==='Bob,Bobby Tan','Typing @bo suggests the two people it could be');
  await shot(alice,'1-suggestions');
  await alice.keyboard.press('ArrowDown');await alice.keyboard.press('Enter');
- check(await alice.inputValue('#post-body')==='Morning @Bobby Tan ','Arrow and Enter insert the name',await alice.inputValue('#post-body'));
- check(await alice.isChecked('#post-target-list input[value="'+C+'"]'),'Picking someone selects their Circle');
+ check(await alice.inputValue('#following-body')==='Morning @Bobby Tan ','Arrow and Enter insert the name',await alice.inputValue('#following-body'));
  await alice.keyboard.type('and @bob, email me at a@bob');await alice.keyboard.press('Escape');
- await alice.click('#post-form button[type=submit]');await alice.waitForSelector('.post .circle-mention');
- check((await alice.$$eval('.post .circle-mention',l=>l.map(x=>x.textContent))).join()==='@Bobby Tan,@bob','Tagged names are highlighted; an email address is not');
+ await alice.click('#following-submit');await alice.waitForSelector('.following-post .circle-mention');
+ check((await alice.$$eval('.following-post .circle-mention',l=>l.map(x=>x.textContent))).join()==='@Bobby Tan,@bob','Tagged names are highlighted; an email address is not');
  check(await kinds('bob')==='mention:Morning @Bob'&&await kinds('dana')==='mention:Morning @Bob','Both people were notified once',[await kinds('bob'),await kinds('dana')]);
  check(await kinds('alice')==='','The writer is not notified');
  // Keyboard-free: tapping a suggestion.
- await alice.click('.post .act >> text=Reply');await alice.fill('.reply-form textarea','');await alice.type('.reply-form textarea','@');await alice.waitForSelector('.mention-list li');
+ await alice.click('.following-post .following-act >> text=Reply');await alice.fill('.following-reply-form textarea','');await alice.type('.following-reply-form textarea','@');await alice.waitForSelector('.mention-list li');
  check(!(await alice.$$eval('.mention-list li',l=>l.map(x=>x.lastChild.textContent))).includes('Alice Lee'),'You are not suggested to yourself');
- await alice.click('.mention-list li >> text=Bobby Tan');check(await alice.inputValue('.reply-form textarea')==='@Bobby Tan ','Tapping a suggestion works too');
- await alice.fill('.reply-form textarea','');
+ await alice.click('.mention-list li >> text=Bobby Tan');check(await alice.inputValue('.following-reply-form textarea')==='@Bobby Tan ','Tapping a suggestion works too');
+ await alice.fill('.following-reply-form textarea','');
 
  // ── Home page ─────────────────────────────────────────────────────────────
  const bob=await page('bob');await go(bob,'/index.html','.cn-toast');
@@ -73,14 +72,22 @@ try{
  check(bob.url().startsWith(BASE+'/daily-sos.html')&&await bob.isVisible('.following-post.is-focus .following-reply-form'),'A tag opens that conversation on Daily SOS, ready to reply',bob.url());
  await bob.waitForTimeout(1200);await shot(bob,'9-tag-opens-sos');
  check(await bob.isHidden('.cn-count'),'Opened means read');
- await go(bob,circle+'&post='+await sql("select id from follow_circle_posts where parent_id is null limit 1"),'.post.is-focus');
- check(await bob.isVisible('#circle-bell')&&await fits(bob),'Circles page shows the bell on a phone, no sideways scroll');await shot(bob,'7-conversation');
+ // The Circles page is for people and settings; conversations are read there, not written.
+ await go(bob,circle,'.member');await bob.waitForTimeout(300);await shot(bob,'11-circle-members');
+ check(await bob.isVisible('#circle-bell')&&await fits(bob),'Circles page opens on members with the bell, no sideways scroll');
+ await bob.click('[data-tab=feed]');await bob.waitForSelector('.post');
+ check(await bob.locator('#tab-feed textarea,#tab-feed form').count()===0&&/Morning @Bobby Tan/.test(await bob.textContent('#feed-items')),'Past messages can be read but not written there');
+ await shot(bob,'7-conversation');check(await fits(bob),'Past messages has no sideways scroll');
+ await bob.click('.post >> text=Reply on Daily SOS');await spot(bob,'.following-post.is-focus');
+ check(/daily-sos/.test(bob.url()),'Reply on Daily SOS opens that conversation');
+ await bob.goto(BASE+circle+'&post='+await sql("select id from follow_circle_posts where parent_id is null limit 1"));await spot(bob,'.following-post.is-focus');
+ check(/daily-sos/.test(bob.url()),'Phone alerts already received go to Daily SOS too');
 
  // ── A reply, live, on the daily reading page ──────────────────────────────
  // Let the page's own "replied to you" line load first: if it loads after the reply, it
  // announces the reply itself and the pop-up rightly stays away.
  await go(alice,'/daily-sos.html','#circle-bell:not([hidden])');await alice.waitForLoadState('networkidle');
- await bob.fill('.post .reply-form textarea','Praying for you');await bob.click('.reply-form .send');await bob.waitForSelector('.reply');
+ await bob.fill('.is-focus .following-reply-form textarea','Praying for you');await bob.click('.is-focus .following-send');await bob.waitForSelector('.following-reply');
  check(await kinds('alice')==='reply:Praying for','The author is notified of a reply');
  await alice.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await alice.waitForSelector('.cn-toast');
  check(/Bob replied to you/.test(await alice.textContent('.cn-toast')),'It pops up on an already open page');
@@ -110,6 +117,27 @@ try{
  await sql(`update follow_circle_notifications set read_at=now(),seen_at=now() where user_id='${U.bob.id}' and post_id='${nine}'`);
  await go(bob,'/daily-sos.html?chat=99999999-9999-4999-8999-999999999999');await bob.waitForFunction(()=>/no longer available/.test(document.querySelector('#following-notice').textContent));
  check(true,'A deleted message says so');
+
+ // ── Dark mode lives in the three-dot menu ─────────────────────────────────
+ await go(alice,'/daily-sos.html','#circle-bell:not([hidden])');await alice.waitForLoadState('networkidle');
+ check((await alice.$$eval('.top-r button',l=>l.filter(b=>b.checkVisibility()).map(b=>b.id))).join()==='circle-bell,menu','Only the bell sits beside the menu');
+ const light=()=>alice.evaluate(()=>document.documentElement.dataset.theme||'dark');const was=await light();
+ await alice.click('#menu');await shot(alice,'14-menu');await alice.click('#theme-btn');check(await light()!==was&&await alice.isHidden('#plan-menu'),'It switches the theme and closes the menu');
+ await alice.reload();await alice.waitForLoadState('networkidle');check(await light()!==was,'The choice is remembered');
+ await alice.click('#menu');check((await alice.textContent('#theme-btn')).trim()===(was==='dark'?'Dark mode':'Light mode'),'The label offers the other one');await alice.click('#theme-btn');
+
+ // ── Clear ─────────────────────────────────────────────────────────────────
+ await go(alice,'/index.html','#circle-bell:not([hidden])');await alice.waitForTimeout(800);await alice.click('#circle-bell');await alice.waitForSelector('.cn-item');await shot(alice,'12-clear');
+ await as('bob',`insert into follow_circle_posts(circle_id,author_id,body,mentioned_user_ids) values('${C}','${U.bob.id}','Just arrived @Alice Lee',array['${U.alice.id}']::uuid[])`);
+ const danaHad=JSON.parse((await as('dana','select follow_circle_notifications_list()')).out).items.length;
+ await alice.click('.cn-clear');await alice.waitForFunction(()=>/all caught up/.test(document.querySelector('.cn-panel').textContent));await alice.waitForTimeout(200);await shot(alice,'13-cleared');
+ check(await alice.locator('.cn-panel .cn-item').count()===0&&!(await alice.$('.cn-clear')),'Clear empties the list');
+ const left=JSON.parse((await as('alice','select follow_circle_notifications_list()')).out);
+ check(left.items.length===1&&/Just arrived/.test(left.items[0].snippet)&&left.unread===1,'Something that arrived meanwhile is kept',left.items.length);
+ check(danaHad>0&&JSON.parse((await as('dana','select follow_circle_notifications_list()')).out).items.length===danaHad,'Nobody else’s list is touched');
+ check(!!(await psql('set role anon;select follow_circle_notifications_clear(now())')).error,'Signed-out visitors cannot call it');
+ await as('alice','select follow_circle_notifications_clear(now())');await go(alice,'/index.html','#circle-bell:not([hidden])');await alice.waitForTimeout(800);await alice.click('#circle-bell');await alice.waitForSelector('.cn-panel');
+ check(await alice.locator('.cn-panel .cn-item').count()===0&&!(await alice.$('.cn-clear')),'Cleared stays cleared after a reload, and an empty list has no button');await alice.keyboard.press('Escape');
 
  // ── Cost: an unchanged check is tiny ──────────────────────────────────────
  const full=(await as('bob',"select octet_length(follow_circle_notifications_list()::text)")).out,stamp=JSON.parse((await as('bob','select follow_circle_notifications_list()')).out).stamp;

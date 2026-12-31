@@ -51,21 +51,11 @@
    <button type="button" class="secondary" id="make-primary">Make this my daily reading</button>
    <button type="button" class="textbtn" id="read-independent">Read at my own pace instead</button>
   </div>
-  <div class="row actions-row"><a class="primary linkbtn" id="circle-today-link" href="/daily-sos.html">Open this Circle’s reading</a><a class="primary linkbtn" id="circle-box-link" href="/conversation-box.html" hidden>Open your Conversation Box</a><button id="invite-top" class="secondary" type="button"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>Invite friends</button></div>
-  <nav class="tabs" aria-label="Circle sections"><button type="button" data-tab="feed" aria-current="page">Prayer &amp; plans</button><button type="button" data-tab="conversations" id="tabs-conversations">Conversations</button><button type="button" data-tab="members">Members</button><button type="button" data-tab="about">Settings</button></nav>
-  <div id="tab-feed">
-   <div id="focus-bar" class="focus-bar" hidden><button id="focus-clear" class="textbtn" type="button">See all messages</button></div>
-   <p class="muted tab-intro">Passage reflections appear under each day’s reading. Use this space for prayer requests and plans.</p>
-   <details class="composer" id="composer"><summary><span class="avatar me" aria-hidden="true"></span><span>Write to your Circle</span></summary>
-   <form id="post-form" class="stack">
-    <label for="post-body" class="sr-only">Your message</label><textarea id="post-body" maxlength="3000" rows="4" required placeholder="A prayer request, an encouragement, or a plan to meet"></textarea>
-    <fieldset id="post-targets"><legend>Share with</legend><div id="post-target-list" class="chips"></div></fieldset>
-    <details class="more-options"><summary>More options</summary>
-     <label for="post-day">About a reading</label><select id="post-day"><option value="">No specific reading</option></select>
-    </details>
-    <p class="hint">Type @ to mention someone. Your SOS answers are never copied here.</p>
-    <button class="primary" type="submit">Share</button></form></details>
-   <div class="row filter-row"><label for="feed-filter" class="sr-only">Show</label><select id="feed-filter" aria-label="Filter posts"><option value="general">Prayer &amp; plans</option><option value="passage">Reflections by day</option><option value="recent">Everything recent</option></select>
+  <div class="row actions-row"><a class="primary linkbtn" id="circle-today-link" href="/daily-sos.html">Read and talk on Daily SOS</a><a class="primary linkbtn" id="circle-box-link" href="/conversation-box.html" hidden>Open your Conversation Box</a><button id="invite-top" class="secondary" type="button"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>Invite friends</button></div>
+  <nav class="tabs" aria-label="Circle sections"><button type="button" data-tab="members" aria-current="page">Members</button><button type="button" data-tab="conversations" id="tabs-conversations">Conversations</button><button type="button" data-tab="feed">Past messages</button><button type="button" data-tab="about">Settings</button></nav>
+  <div id="tab-feed" hidden>
+   <p class="muted tab-intro">Your Circle talks on Daily SOS now, under each day’s reading. Everything already said is here.</p>
+   <div class="row filter-row"><label for="feed-filter" class="sr-only">Show</label><select id="feed-filter" aria-label="Filter posts"><option value="recent">Newest first</option><option value="general">Prayer &amp; plans</option><option value="passage">Reflections by day</option></select>
    <span id="passage-filter" class="row" hidden><label for="passage-day" class="sr-only">Day</label><input type="number" id="passage-day" min="1" max="365" value="1" aria-label="Reading day"><button id="passage-go" class="secondary" type="button">Show</button></span></div>
    <div id="feed-items"></div><button id="more-posts" class="secondary wide" hidden type="button">Load more</button>
   </div>
@@ -110,7 +100,7 @@
     <div class="row wrap huddle-actions"><button id="huddle-commit" class="primary" type="button">Commit</button><a class="textbtn" href="/conversation-box.html">Open your Conversation Box</a></div>
    </section>
   </div>
-  <div id="tab-members" hidden><div id="moderation-reports" hidden class="callout"><h3>Reports to review</h3><div id="reports-list"></div></div><div id="members-list"></div><button id="more-members" type="button" class="secondary wide" hidden>Load more</button><p class="hint">Progress shows only for members who choose to share it.</p></div>
+  <div id="tab-members"><div id="moderation-reports" hidden class="callout"><h3>Reports to review</h3><div id="reports-list"></div></div><div id="members-list"></div><button id="more-members" type="button" class="secondary wide" hidden>Load more</button><p class="hint">Progress shows only for members who choose to share it.</p></div>
   <div id="tab-about" hidden>
    <section id="activities-setting" class="setting" hidden><h3>What you do together</h3>
     <form id="activities-form" class="stack activities">
