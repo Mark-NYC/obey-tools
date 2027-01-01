@@ -61,7 +61,8 @@ async function dispatch(req:Request){
 
 // ---- Public signup (email only, no account) ----
 const WAYS=["","Fast as you feel led","Fast + read and respond daily"];
-const cors={"Access-Control-Allow-Origin":"https://obey.tools","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"};
+// "*": the iPhone app's pages come from capacitor://localhost. Nothing here relies on cookies.
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type"};
 const cjson=(d:unknown,status=200)=>Response.json(d,{status,headers:{"Cache-Control":"no-store",...cors}});
 const emailCheck=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 async function fingerprint(input:string){

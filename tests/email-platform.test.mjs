@@ -166,9 +166,8 @@ test('the stop link in a broadcast stops reminders and removes the contact from 
 })
 test('shared readings go out as one broadcast and are recorded per reader',async()=>{
  psql(`insert into public.fast21_reading_subscriptions(guest_id) select id from public.follow_circle_guests where email='late@example.test'`)
- // Only readings still ahead are planned, so what is planned depends on today's date: set up day 1 alone.
- psql(`delete from public.email_broadcasts where day_no is not null;
- insert into public.email_broadcasts(key,audience,day_no,subject,send_at) select 'fast21-reading-1',key,1,'Day 1 reading',now()-interval '1 minute' from public.email_audiences where source='fast21_readings'`)
+ // Day 1 is only planned ahead of time, so after January 1 the test adds it itself.
+ psql("insert into public.email_broadcasts(key,audience,day_no,subject,send_at) select 'fast21-reading-1',key,1,'Day 1 reading',now()-interval '1 minute' from public.email_audiences where source='fast21_readings' on conflict(key) do update set send_at=excluded.send_at")
  assert.equal(rows("select * from public.fast21_reading_claim('2027-01-01 12:05Z',12)").length,0)
  assert.equal((await B.sendDue(db,S.call)).sent,1)
  const d=S.delivered.find(d=>d.key==='fast21-reading-1');assert.match(d.html,/fast-reading\.html\?stop=[0-9a-f-]{36}/);assert.match(d.html,/In the beginning/);assert.doesNotMatch(d.html,/\{\{\{|READTOKEN/)

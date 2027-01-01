@@ -41,6 +41,8 @@ html.oa-has-bar .top-nav { padding: 10px 12px 9px !important; }
    spot belongs to the status bar and the Account / Settings buttons. */
 html.oa-has-bar .rs-bar { top: var(--oa-top); z-index: 1300; padding-top: 0; }
 html.oa-home body.has-rs-bar { padding-top: 56px !important; }
+/* Home's notification bell sits in the bar, left of Account and Settings. */
+html.oa-has-bar.oa-home body .cn-home { position: fixed; top: calc(var(--oa-sat) + 2px) !important; right: calc(8px + var(--oa-sar) + 96px); }
 /* Reading-plan headers are a 3-column grid whose first cell is the Home link
    hidden below: keep the title and menu in their own columns. */
 html.oa-has-bar .top:has(> .oa-dup-home) > .wordmark { grid-column: 2; }
