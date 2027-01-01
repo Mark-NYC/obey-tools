@@ -1,0 +1,32 @@
+# Tells the owner when sign-in or the database stops answering. See scripts/uptime-check.mjs.
+# GitHub may start scheduled runs late. It pauses them after 60 days without repository activity.
+name: Down alert
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        description: Send a test alert
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: down-alert
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /supabase.js
+            /scripts/uptime-check.mjs
+          sparse-checkout-cone-mode: false
+      - run: node scripts/uptime-check.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TEST_ALERT: ${{ inputs.test_alert }}
