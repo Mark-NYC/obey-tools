@@ -139,7 +139,8 @@ function makeServer(root) {
   return http.createServer((req, res) => {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname)
     if (p === '/__mock/q') {
-      let body = ''; req.on('data', (c) => (body += c)); req.on('end', () => {
+      let body = ''; req.setEncoding('utf8') // a character can be split across two chunks
+      req.on('data', (c) => (body += c)); req.on('end', () => {
         res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(exec(JSON.parse(body))))
       }); return
     }
