@@ -268,7 +268,7 @@ async function loadMembers(reset){
   details.append(el('strong',p.display_name+(p.user_id===user.id?' (you)':'')));
   if(p.role==='steward')details.append(el('span','Steward','tag'));
   const stats=progress.get(p.user_id);
-  details.append(el('small',stats?'Day '+stats.current_day+' · '+(stats.current_day_done?'Done today':'Reading')+' · '+stats.completed_days+' days completed':'Progress private'));
+  details.append(el('small',stats?'Day '+stats.current_day+' · '+(stats.current_day_done?'Done today':'Reading')+' · '+stats.completed_days+(stats.completed_days===1?' day':' days')+' completed':'Progress private'));
   box.append(avatar(p.display_name,'avatar',photos.get(p.user_id)),details);
   if(selected.role==='steward'&&p.user_id!==user.id)box.append(button('Remove',()=>removeMember(p),'textbtn danger-text'));
   $('members-list').append(box)

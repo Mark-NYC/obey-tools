@@ -71,9 +71,18 @@ async function loadVersions(bundleId) {
 }
 
 async function findBuild(appId, version, buildNumber) {
-  const b = (await api('GET', `/builds?filter[app]=${appId}&filter[version]=${encodeURIComponent(buildNumber)}&filter[preReleaseVersion.version]=${encodeURIComponent(version)}`)).data[0]
-  if (!b) die(`Build ${version} (${buildNumber}) is not in App Store Connect yet.`)
-  if (b.attributes.processingState !== 'VALID') die(`Build ${buildNumber} is ${b.attributes.processingState}. Try again in a few minutes.`)
+  // Apple needs 5–15 minutes to process an upload, so wait for it here.
+  const find = async () => (await api('GET', `/builds?filter[app]=${appId}&filter[version]=${encodeURIComponent(buildNumber)}&filter[preReleaseVersion.version]=${encodeURIComponent(version)}`)).data[0]
+  const minutes = Number(process.env.ASC_WAIT_MINUTES ?? 25)
+  const until = Date.now() + minutes * 60000
+  let b = await find()
+  while ((!b || b.attributes.processingState === 'PROCESSING') && Date.now() < until) {
+    console.log(`Apple is still processing build ${buildNumber}. Checking again in 30 seconds.`)
+    await new Promise((r) => setTimeout(r, 30000))
+    b = await find()
+  }
+  if (!b) die(`Build ${version} (${buildNumber}) is not in App Store Connect after ${minutes} minutes. Check the build number.`)
+  if (b.attributes.processingState !== 'VALID') die(`Build ${buildNumber} is ${b.attributes.processingState}.`)
   return b
 }
 

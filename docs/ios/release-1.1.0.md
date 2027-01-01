@@ -1,5 +1,7 @@
 # iOS 1.1.0 release
 
+> Released December 31, 2026. Use `release-1.2.0.md`.
+
 Store text lives in `app/store/` and screenshots in `app/store/screenshots-6.9/` (1320 × 2868) and `screenshots-6.3/` (1206 × 2622).
 This replaces the November draft in `app-store-release-packet.md`.
 

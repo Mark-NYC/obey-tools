@@ -198,6 +198,16 @@ for (const cls of ['btn#btn-follow-daily', 'btn-conversation:not(#btn-follow-dai
   check(onTool && atHome(), `${cls}: opens from Home, Home button returns`)
 }
 
+// Home's notification bell sits inside the app bar, clear of the other buttons.
+await page.goto(`${BASE}/index.html`)
+check(await page.evaluate(() => {
+  document.querySelectorAll('.cn-home').forEach((b) => b.remove())
+  const bell = document.createElement('button'); bell.className = 'cn-bell cn-home'; bell.style.cssText = 'width:44px;height:44px;padding:0'
+  document.body.classList.add('has-rs-bar'); document.body.append(bell); scrollTo(0, 200)
+  const b = bell.getBoundingClientRect(), bar = document.querySelector('#oa-bar').getBoundingClientRect(), a = document.querySelector('#oa-account').getBoundingClientRect()
+  return b.top >= 0 && b.bottom <= bar.bottom + 1 && b.right <= a.left
+}), 'Home notification bell stays in the app bar')
+
 // Nested screen: Commands → Be Baptized → in-tool pill → Commands → Home.
 await page.goto(`${BASE}/commands-of-christ.html`)
 await page.click('a[href*="be-baptized"]')
