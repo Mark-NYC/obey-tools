@@ -49,6 +49,10 @@ test('hidden people are read for filtering',async()=>{
 });
 test('every place that shows Circle posts offers report and hide',async()=>{
  const {readFile}=await import('node:fs/promises');
- for(const f of ['daily-sos-circles.js','proverbs-circles.js','navigators-community.js'])
-  assert.match(await readFile(new URL('../'+f,import.meta.url),'utf8'),/safetyMenu\(/,f);
+ const read=f=>readFile(new URL('../'+f,import.meta.url),'utf8');
+ for(const f of ['proverbs-circles.js','navigators-community.js'])assert.match(await read(f),/safetyMenu\(/,f);
+ // These have the fuller menu (circle-actions.js): the same two, plus edit and delete.
+ for(const f of ['daily-sos-circles.js','follow-circles.js'])assert.match(await read(f),/messageMenu\(/,f);
+ const menu=await read('circle-actions.js');
+ assert.match(menu,/if\(!mine\)\{add\('Report',report\);add\('Hide this person',hide\)\}/);
 });

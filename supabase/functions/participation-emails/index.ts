@@ -8,12 +8,13 @@
 // Resend idempotency key repeats that identity, so a rerun never double-sends.
 // POST ?dry=1 lists what would be sent without sending anything.
 import {createClient} from "npm:@supabase/supabase-js@2.110.6";
+import {resend,resendKey} from "../_shared/resend.ts";
+import {deliver} from "../_shared/deliver.ts";
 
 const env=(k:string)=>Deno.env.get(k)||"";
 const keys=JSON.parse(env("SUPABASE_SECRET_KEYS")||"{}");
 const projectUrl=env("SUPABASE_URL"),service=keys.default||env("SUPABASE_SERVICE_ROLE_KEY");
 const db=createClient(projectUrl,service,{auth:{persistSession:false,autoRefreshToken:false}});
-const from="Follow Daily <daily@obey.tools>";
 const fnUrl=projectUrl.replace(/\/$/,"")+"/functions/v1/participation-emails";
 const SITE="https://obey.tools";
 const FAST_CIRCLE=SITE+"/follow-circles.html?invite=8c58288b3b8543a9b4fe158d88c24d2edae8f0741cfe429fb7042aa4b23aa1e9";
@@ -23,12 +24,6 @@ const INVITES:Record<string,string>={"2026-12-22":"invite-1","2026-12-30":"invit
 const LEADER_DAYS=[3,7,14];
 
 const safe=(v:string)=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]||c));
-async function resendKey(){
- const k=env("SOS_RESEND_API_KEY")||env("RESEND_API_KEY")||env("sos_resend_api_key");
- if(k)return k;
- const {data,error}=await db.rpc("sos_resend_token");
- return error?"":String(data||"");
-}
 function nyDate(d=new Date()){
  const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:ZONE,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(d).map(x=>[x.type,x.value]));
  return {date:p.year+"-"+p.month+"-"+p.day,hour:Number(p.hour)};
@@ -184,7 +179,8 @@ async function run(dry:boolean){
  if(dry)return {today:now.date,fastDay:fastDay(now.date),enabledKinds:kinds,wouldSend:jobs.length,
   byKind:jobs.reduce((a,j)=>(a[j.kind]=(a[j.kind]||0)+1,a),{} as Record<string,number>),
   sample:jobs.slice(0,3).map(j=>({kind:j.kind,subject:j.mail.subject,lines:j.mail.lines}))};
- const key=await resendKey();if(!key)throw Error("Sender not configured");
+ const key=await resendKey(db);if(!key)throw Error("Sender not configured");
+ const call=resend({key});
  let sent=0,failed=0,skipped=0;
  for(const job of jobs){
   if(sent+failed>=PER_RUN)break;
@@ -193,11 +189,10 @@ async function run(dry:boolean){
   try{
    const unsub=await unsubLink(job.user.id);
    const {html,text}=render(job.mail,unsub);
-   const res=await fetch("https://api.resend.com/emails",{method:"POST",
-    headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":identity},
-    body:JSON.stringify({from,to:[job.mail.to],subject:job.mail.subject,html,text,
-     headers:{"List-Unsubscribe":"<"+unsub+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})});
-   if(!res.ok)throw Error("Resend "+res.status);
+   const outcome=await deliver(db,call,{key:identity,flow:"participation-"+job.kind,priority:job.kind==="invite"?"bulk":"normal",ttlHours:24,to:job.mail.to,subject:job.mail.subject,html,text,
+    headers:{"List-Unsubscribe":"<"+unsub+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}});
+   // Queued: the ledger sends it. The next hourly run finds it sent and records that.
+   if(outcome!=="sent")throw Error("Email ledger: "+outcome);
    await db.from("participation_email_sends").upsert({kind:job.kind,user_id:job.user.id,period:job.period,status:"sent",sent_at:new Date().toISOString(),error:null});
    sent++;
   }catch(e){

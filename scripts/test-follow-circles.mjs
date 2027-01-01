@@ -14,7 +14,9 @@ for(const [,id] of js.matchAll(/\$\('([^']+)'\)/g))assert(identifiers.includes(i
 assert(js.includes("from './supabase.js'"),'reuses existing auth client');
 assert(js.includes("follow_circle_join"),'missing instant join');
 assert(js.includes("follow_circle_new_invite"),'missing member invitations');
-assert(js.includes("renderTargets"),'missing explicit multi-circle selection');
+// Talking happens on Daily SOS only; the Circles page is for people, settings and past messages.
+assert(sos.includes('id="following-targets"'),'missing explicit multi-circle selection');
+assert(!/id="(post-form|composer)"/.test(html)&&!js.includes('reply-form')&&js.includes("'/daily-sos.html?chat='"),'Circle chat belongs on Daily SOS');
 assert(js.includes("follow_circle_progress"),'missing approved progress read');
 assert(js.includes("status("),'missing error/status feedback');
 assert(!js.includes("sos_daily_progress"),'client must not read private SOS rows for group progress');

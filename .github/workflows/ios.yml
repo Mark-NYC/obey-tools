@@ -40,6 +40,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults: { run: { working-directory: app } }
+    # tests/email-platform.test.mjs creates throwaway databases here.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: testpassword
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env: { PGHOST: localhost, PGPORT: 5432, PGUSER: postgres, PGPASSWORD: testpassword }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

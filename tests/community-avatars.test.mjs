@@ -26,3 +26,7 @@ test('large lists are fetched in bounded batches',async()=>{
   const calls=[];const client={from(){return {select(){return {in(_key,ids){calls.push(ids);return Promise.resolve({data:[]})}}}}}};
   await loadAvatarMap(client,Array.from({length:63},(_,i)=>String(i)));assert.deepEqual(calls.map(a=>a.length),[30,30,3]);
 });
+test('a missing photo table is asked about once, not on every message',async()=>{
+  let asked=0;const client={from(){return {select(){return {in(){asked++;return Promise.resolve({data:null,error:{code:'PGRST205'}})}}}}}};
+  await loadAvatarMap(client,['a']);await loadAvatarMap(client,['b']);assert.equal(asked,1);
+});

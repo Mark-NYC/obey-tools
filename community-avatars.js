@@ -36,14 +36,22 @@ export function communityAvatar(name, cls, photo, options) {
 // hidden until then, so nobody is sent to a page that cannot save anything.
 let readyPromise;
 export function communityProfilesReady(client) {
+  if(gone)return Promise.resolve(false);
   if(!readyPromise) readyPromise=(async()=>{
-    try { const {error}=await client.from('community_avatars').select('user_id').limit(1); if(!error)return true; } catch {}
+    try { const {error}=await client.from('community_avatars').select('user_id').limit(1); if(!error)return true; noteMissing(error); } catch {}
     readyPromise=null; return false;
   })();
   return readyPromise;
 }
+// Until the photo table exists, ask once per page instead of on every message.
+// Remembered for a day, so a page without photos doesn't ask at all.
+const OFF_KEY='obeytools:photos-off:v1';
+let gone=(()=>{try{return Date.now()-Number(localStorage.getItem(OFF_KEY)||0)<86400000}catch{return false}})();
+function noteMissing(error){if(['PGRST205','42P01'].includes(error?.code)){gone=true;try{localStorage.setItem(OFF_KEY,String(Date.now()))}catch{}}}
 export async function loadAvatarMap(client, ids) {
   const keys = [...new Set(ids.filter(Boolean))], found = new Map();
+  if(readyPromise&&!gone)await readyPromise; // the page is already finding out
+  if(!keys.length||gone)return found;
   // Photo lookup is optional. Existing Circle feeds work if an older database,
   // offline device or RLS denial returns no photo.
   for(let start=0;start<keys.length;start+=30) {
@@ -52,7 +60,8 @@ export async function loadAvatarMap(client, ids) {
         .select('user_id,image_data').in('user_id',keys.slice(start,start+30));
       if(typeof query.abortSignal==='function'&&typeof AbortSignal.timeout==='function')query=query.abortSignal(AbortSignal.timeout(2000));
       const {data,error} = await query;
-      if(!error) for(const row of data||[]) if(keys.includes(row.user_id)&&validAvatar(row.image_data)) found.set(row.user_id,row.image_data);
+      if(error)noteMissing(error);
+      else for(const row of data||[]) if(keys.includes(row.user_id)&&validAvatar(row.image_data)) found.set(row.user_id,row.image_data);
     } catch { /* initials are the fallback */ }
   }
   return found;

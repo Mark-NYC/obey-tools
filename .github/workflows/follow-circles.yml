@@ -7,6 +7,11 @@ on:
       - 'supabase/migrations/*follow*.sql'
       - 'scripts/test-follow-circles.mjs'
       - 'daily-sos-circles.*'
+      - 'circle-*.js'
+      - 'supabase/functions/circle-push/**'
+      - 'service-worker.js'
+      - 'supabase.js'
+      - 'supabase/migrations/*circle*.sql'
       - 'scripts/circles-*.sql'
       - 'scripts/test-following-together.mjs'
       - '.github/workflows/follow-circles.yml'
@@ -19,9 +24,15 @@ on:
       - 'scripts/cb-transactional-sync-*'
   push:
     paths:
+      - '.github/workflows/follow-circles.yml'
       - 'follow-circles.*'
       - 'daily-sos.html'
       - 'daily-sos-circles.*'
+      - 'circle-*.js'
+      - 'supabase/functions/circle-push/**'
+      - 'service-worker.js'
+      - 'supabase.js'
+      - 'supabase/migrations/*circle*.sql'
       - 'supabase/migrations/*follow*.sql'
       - 'scripts/circles-*.sql'
       - 'scripts/test-follow-circles.mjs'
@@ -153,12 +164,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: npm i --no-save playwright@1.63.0 http_ece@1.2.3 && npx playwright install --with-deps chromium
       - run: node scripts/e2e/circle-conversations.e2e.mjs e2e-shots
       - name: Unified Circles E2E on a second empty database
         run: |
           psql -v ON_ERROR_STOP=1 -c "create database circles_unified"
           PGDATABASE=circles_unified node scripts/e2e/circles-unified.e2e.mjs e2e-shots/unified
+      - name: Mentions and notifications E2E on its own empty database
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "create database circle_notifications"
+          PGDATABASE=circle_notifications node scripts/e2e/circle-notifications.e2e.mjs e2e-shots/notifications
+      - name: Editing, reports, muting and phone notifications E2E on its own empty database
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "create database circle_social"
+          PGDATABASE=circle_social node scripts/e2e/circle-social.e2e.mjs e2e-shots/social
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Phone notification function, encryption included
+        run: node scripts/e2e/circle-push.e2e.mjs
       - name: Conversation Box sync integrity E2E on a third empty database
         run: |
           psql -v ON_ERROR_STOP=1 -c "create database cb_sync_e2e"

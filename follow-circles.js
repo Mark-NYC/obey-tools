@@ -1,11 +1,16 @@
 import {supabase} from './supabase.js';
 import {communityAvatar,paintAvatar,loadAvatarMap,communityProfilesReady} from './community-avatars.js';
 import {mountGoogleSignIn} from './google-profile-auth.js';
+import {attachMentions,mentionNodes} from './circle-mentions.js';
+import {mountNotifications} from './circle-notifications.js';
+import {messageMenu,editedTag} from './circle-actions.js';
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
-let user=null,memberships=[],selected=null,activeTab='feed',offset=0,memberOffset=0,cbReady=false,actReady=false,annReady=false,churchNames=new Map();
-const PAGE=20,mentions=new Map();
-let searchTimer=null;
+let user=null,memberships=[],selected=null,activeTab='members',offset=0,memberOffset=0,cbReady=false,actReady=false,annReady=false,muteReady=false,churchNames=new Map();
+const PAGE=20;
+// Conversations live on Daily SOS. Older links to one here go straight there.
+const chatLink=id=>'/daily-sos.html?chat='+encodeURIComponent(id);
+if(/^[0-9a-f-]{36}$/i.test(params.get('post')||''))location.replace(chatLink(params.get('post')));
 const val=id=>$(id).value.trim();
 function status(message,error=false){$('notice').textContent=message;$('notice').classList.toggle('error',error)}
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
@@ -17,7 +22,7 @@ async function invoke(name,args){const {data,error}=await supabase.rpc(name,args
 const profileLink=el('a','My profile','textbtn');profileLink.href='/my-profile.html';profileLink.hidden=true;$('overview').prepend(profileLink);
 async function loadAuth(){
  $('loading').hidden=false;
- try{const result=await supabase.auth.getUser();user=result.data?.user||null;
+ try{const result=await supabase.auth.getSession();user=result.data?.session?.user||null;
  $('loading').hidden=true;$('auth-needed').hidden=!!user;$('app').hidden=!user;
  if(!user){if(params.get('invite')){const preview=await invoke('follow_circle_invite_preview',{p_token:params.get('invite')});if(preview){$('auth-needed').querySelector('h1').textContent='Join '+preview.circle_name;$('auth-needed').querySelector('p').textContent='Sign in with OBEY.TOOLS to join this Circle. Return to your invitation link afterward.'}}return;}
  communityProfilesReady(supabase).then(ok=>{profileLink.hidden=!ok});
@@ -33,14 +38,12 @@ async function loadAuth(){
 // Conversation Box sharing needs the 20261123 migration. Until it is applied
 // the page keeps working exactly as before and the new parts stay hidden.
 async function detectConversations(){
- const r=await supabase.from('follow_circle_members').select('share_conversations').eq('user_id',user.id).limit(1);
- cbReady=!r.error;
- // Circle activities (FOLLOW DAILY / Conversations) need the 20261124 migration.
- const a=await supabase.from('follow_circles').select('uses_reading').limit(1);
- actReady=cbReady&&!a.error;
- // Steward reminder emails need the 20261211 migration.
- const n=await supabase.from('follow_circle_members').select('email_announcements').eq('user_id',user.id).limit(1);
- annReady=!n.error;
+ // Which migrations the database has: conversations, activities (20261124),
+ // steward reminders (20261211), muting and report evidence (20261231).
+ const mine=c=>supabase.from('follow_circle_members').select(c).eq('user_id',user.id).limit(1);
+ const [r,a,n,mu]=await Promise.all([supabase.from('follow_circle_members').select('share_conversations').eq('user_id',user.id).limit(1),supabase.from('follow_circles').select('uses_reading').limit(1),mine('email_announcements'),mine('notify_muted')]);
+ cbReady=!r.error;actReady=cbReady&&!a.error;annReady=!n.error;
+ muteReady=!mu.error;$('mute-row').hidden=!muteReady;
  $('email-announcements-row').hidden=!annReady;
  document.querySelectorAll('[data-tab="conversations"]').forEach(b=>b.hidden=!cbReady);
 }
@@ -55,7 +58,7 @@ function purposeText(m){
  return parts.join('  ·  ');
 }
 async function loadCircles(){
- const memberCols='circle_id,user_id,display_name,role,progress_visible,email_replies,email_mentions,email_digest'+(cbReady?',share_conversations':'')+(annReady?',email_announcements':'');
+ const memberCols='circle_id,user_id,display_name,role,progress_visible'+(muteReady?',notify_muted':'')+(cbReady?',share_conversations':'')+(annReady?',email_announcements':'');
  const {data,error}=await supabase.from('follow_circle_members').select(memberCols).eq('user_id',user.id);
  if(error)throw error;
  const ids=(data||[]).map(x=>x.circle_id);let circles=[];
@@ -133,7 +136,7 @@ function showInvitation(token){
 }
 async function showCircle(id,tab){
  const m=memberships.find(x=>x.circle_id===id);if(!m)return status('Not a member of that Circle',true);
- selected=m;mentions.clear();renderMentions();$('overview').hidden=true;$('invite-preview').hidden=true;$('circle-view').hidden=false;
+ selected=m;$('overview').hidden=true;$('invite-preview').hidden=true;$('circle-view').hidden=false;
  const reading=usesReading(m),conv=usesConversations(m);
  $('circle-name').textContent=m.circle.name;
  $('circle-subtitle').textContent=reading
@@ -149,23 +152,22 @@ async function showCircle(id,tab){
  for(const x of memberships)if(x.circle_id!==id){const o=el('option',x.circle.name);o.value=x.circle_id;sw.append(o)}
  sw.value='';$('circle-switch-wrap').hidden=memberships.length<2;
  $('reading-choice').hidden=!reading;$('circle-today-link').hidden=!reading;$('circle-box-link').hidden=reading||!conv;
- $('composer').open=false;
  const myId=user.id;document.querySelectorAll('.avatar.me').forEach(a=>paintAvatar(a,m.display_name,null));
  loadAvatarMap(supabase,[myId]).then(myPhotos=>{
   if(user?.id===myId&&selected?.circle_id===id)document.querySelectorAll('.avatar.me').forEach(a=>paintAvatar(a,m.display_name,myPhotos.get(myId)));
  });
  $('circle-today-link').href=m.schedule?.is_primary?'/daily-sos.html':'/daily-sos.html?circle='+encodeURIComponent(id);
  const primary=memberships.find(x=>x.schedule?.is_primary);
- $('primary-context').textContent=m.schedule?.is_primary?'Your daily reading follows this Circle. Follow Daily opens on its current day.':primary?'Your daily reading follows '+primary.circle.name+'. You can still talk with this Circle about any passage.':'You’re reading at your own pace. You can still talk with this Circle about any passage.';
+ $('primary-context').textContent=m.schedule?.is_primary?'Your daily reading follows this Circle. Follow Daily opens on its current day.':primary?'Your daily reading follows '+primary.circle.name+'. You can still talk with this Circle on Daily SOS.':'You’re reading at your own pace. You can still talk with this Circle on Daily SOS.';
  $('primary-context').parentElement.classList.toggle('is-primary',!!m.schedule?.is_primary);
  $('make-primary').hidden=!!m.schedule?.is_primary;
  $('read-independent').hidden=!m.schedule?.is_primary;
  $('display-name').value=m.display_name;$('show-progress').checked=m.progress_visible;
  $('share-conversations').checked=!!m.share_conversations;$('share-conversations').closest('label').hidden=!cbReady;
- $('email-replies').checked=m.email_replies;$('email-mentions').checked=m.email_mentions;$('email-digest').checked=m.email_digest;if(annReady)$('email-announcements').checked=m.email_announcements!==false;
+ $('notify-muted').checked=!!m.notify_muted;if(annReady)$('email-announcements').checked=m.email_announcements!==false;
  history.replaceState(null,'','/follow-circles.html?circle='+encodeURIComponent(id));
  $('tabs-conversations').hidden=!conv;
- renderTargets();await setTab(conv&&(tab==='conversations'||!reading)?'conversations':'feed');
+ await setTab(tab==='messages'?'feed':conv&&(tab==='conversations'||!reading&&tab!=='members')?'conversations':'members');
 }
 async function setTab(tab){
  activeTab=tab;
@@ -177,31 +179,6 @@ async function setTab(tab){
  if(tab==='members'){await loadMembers(true);if(selected.role==='steward')await loadReports();}
  if(tab==='about'){renderAbout();renderChurchSetting();renderActivities();$('steward-controls').hidden=selected.role!=='steward';if(selected.role==='steward')await renderTransferMembers();}
 }
-function renderMentions(){
- const root=$('mention-selected');root.replaceChildren();
- for(const [id,name] of mentions){root.append(button('× '+name,()=>{mentions.delete(id);renderMentions()}))}
-}
-async function findMentions(){
- const root=$('mention-options');root.replaceChildren();const term=val('mention-search');
- if(term.length<2||!selected)return;
- const {data,error}=await supabase.from('follow_circle_members').select('user_id,display_name')
-  .eq('circle_id',selected.circle_id).ilike('display_name','%'+term+'%').limit(10);
- if(error)return status(error.message,true);
- for(const m of data||[]){if(m.user_id===user.id||mentions.has(m.user_id))continue;
-  root.append(button('+ '+m.display_name,()=>{
-   if(mentions.size>=10)return status('Maximum 10 mentions per post.',true);
-   mentions.set(m.user_id,m.display_name);renderMentions();root.replaceChildren();$('mention-search').value='';
-  }));
- }
-}
-function renderTargets(){
- const root=$('post-target-list');root.replaceChildren();
- for(const m of memberships){
-  const label=el('label',undefined,'chip-check');
-  const cb=document.createElement('input');cb.type='checkbox';cb.value=m.circle_id;cb.checked=false;
-  label.append(cb,el('span',m.circle.name));root.append(label)
- }
-}
 async function renderTransferMembers(){
  const root=$('steward-transfer');root.replaceChildren(el('option','Choose a member'));
  root.firstChild.value='';
@@ -212,10 +189,13 @@ async function renderTransferMembers(){
 async function loadReports(){
  $('moderation-reports').hidden=false;
  const root=$('reports-list');root.replaceChildren();
- const {data,error}=await supabase.from('follow_circle_reports').select('id,reason,post_id,created_at').eq('circle_id',selected.circle_id).order('created_at',{ascending:false}).limit(30);
+ const {data,error}=await supabase.from('follow_circle_reports').select('id,reason,post_id,created_at'+(muteReady?',post_body,post_author_id':'')).eq('circle_id',selected.circle_id).order('created_at',{ascending:false}).limit(30);
  if(error)return status(error.message,true);
  if(!(data||[]).length){root.append(el('p','No reports','muted'));return}
- for(const report of data){const box=el('div',undefined,'reply');box.append(el('p',report.reason),el('small',new Date(report.created_at).toLocaleString()));
+ const who=await fetchNames(data.map(r=>r.post_author_id)).catch(()=>new Map());
+ for(const report of data){const box=el('div',undefined,'report');
+ if(report.post_body)box.append(el('strong',who.get(report.post_author_id)||'Former member'),el('p',report.post_body,'report-body'));
+ box.append(el('p','Reason: '+report.reason),el('small',new Date(report.created_at).toLocaleString()));
  if(report.post_id)box.append(button('Remove reported post',async()=>{
   if(!confirm('Remove the reported post?'))return;
   const r=await supabase.from('follow_circle_posts').delete().eq('circle_id',selected.circle_id).eq('id',report.post_id);
@@ -244,67 +224,35 @@ async function loadFeed(reset){
  const circle=selected?.circle_id,viewer=user?.id;if(!circle||!viewer)return;
  const stillCurrent=()=>selected?.circle_id===circle&&user?.id===viewer;
  if(reset){offset=0;$('feed-items').replaceChildren()}
- const filter=val('feed-filter');let query=supabase.from('follow_circle_posts').select('id,circle_id,author_id,reading_day,body,parent_id,created_at'+(cbReady?',kind,prayer_initials,prayer_stage':''), {count:'exact'}).eq('circle_id',selected.circle_id).is('parent_id',null).order('created_at',{ascending:false}).range(offset,offset+PAGE-1);
+ const filter=val('feed-filter');let query=supabase.from('follow_circle_posts').select('id,circle_id,author_id,reading_day,body,parent_id,created_at,updated_at,mentioned_user_ids'+(cbReady?',kind,prayer_initials,prayer_stage':''), {count:'exact'}).eq('circle_id',selected.circle_id).is('parent_id',null).order('created_at',{ascending:false}).range(offset,offset+PAGE-1);
  if(filter==='general')query=query.is('reading_day',null);
  if(filter==='passage'){const day=Number(val('passage-day'));if(!Number.isInteger(day)||day<1||day>365)return status('Choose a day between 1 and 365',true);query=query.eq('reading_day',day)}
  const {data,error,count}=await query;if(error)return status(error.message,true);
- const posts=data||[],names=await fetchNames(posts.map(p=>p.author_id),circle);if(!stillCurrent())return;
- let replies=[];if(posts.length){const r=await supabase.from('follow_circle_posts').select('id,author_id,body,parent_id,created_at,circle_id').eq('circle_id',circle).in('parent_id',posts.map(p=>p.id)).order('created_at',{ascending:true}).limit(300);if(!r.error)replies=r.data||[]}
- const replyNames=await fetchNames(replies.map(p=>p.author_id),circle);if(!stillCurrent())return;
- for(const post of posts)$('feed-items').append(renderPost(post,names.get(post.author_id)||'Member',replies.filter(r=>r.parent_id===post.id),replyNames,names.avatars?.get(post.author_id)));
+ const posts=data||[],names=await fetchNames(posts.flatMap(p=>[p.author_id,...(p.mentioned_user_ids||[])]),circle);if(!stillCurrent())return;
+ let replies=[];if(posts.length){const r=await supabase.from('follow_circle_posts').select('id,author_id,body,parent_id,created_at,updated_at,circle_id,mentioned_user_ids').eq('circle_id',circle).in('parent_id',posts.map(p=>p.id)).order('created_at',{ascending:true}).limit(300);if(!r.error)replies=r.data||[]}
+ const replyNames=await fetchNames(replies.flatMap(p=>[p.author_id,...(p.mentioned_user_ids||[])]),circle);if(!stillCurrent())return;
+ for(const post of posts){$('feed-items').append(renderPost(post,names.get(post.author_id)||'Member',replies.filter(r=>r.parent_id===post.id),replyNames,names.avatars?.get(post.author_id),names))}
  offset+=posts.length;$('more-posts').hidden=offset>=(count||0);
- if(reset&&!posts.length)$('feed-items').append(el('p','Nothing here yet. Share a prayer request or plan with your Circle.','empty'));
+ if(reset&&!posts.length)$('feed-items').append(el('p','Nothing here yet. Your Circle talks on Daily SOS, under each day’s reading.','empty'));
 }
-function renderPost(post,name,replies,names,photo){
+// Names tagged in a message, for highlighting.
+const tagged=(post,names)=>(post.mentioned_user_ids||[]).map(id=>({id,name:names?.get(id)})).filter(p=>p.name);
+// Edit, delete, report and hide, the same on every message.
+const menuFor=(post,text,done)=>messageMenu({post,me:user.id,steward:selected.role==='steward',text,say:status,done});
+function messageText(post,names,cls){const p=el('p',undefined,cls);p.append(...mentionNodes(post.body,tagged(post,names)));return p}
+function renderPost(post,name,replies,names,photo,postNames){
  const article=el('article',undefined,'post');
  const meta=el('div',undefined,'meta');
- const who=el('div');who.append(el('strong',name),el('span',post.kind==='prayer'?'Pray for '+post.prayer_initials+' · '+STAGE_LABEL[post.prayer_stage]:post.reading_day?'Day '+post.reading_day:'Prayer & plans','tag'),el('span',when(post.created_at),'time'));
+ const who=el('div');who.append(el('strong',name),el('span',post.kind==='prayer'?'Pray for '+post.prayer_initials+' · '+STAGE_LABEL[post.prayer_stage]:post.reading_day?'Day '+post.reading_day:'Prayer & plans','tag'),el('span',when(post.created_at),'time'),editedTag(post));
  meta.append(avatar(name,'avatar',photo),who);
- const body=el('div',undefined,'post-body');body.append(el('p',post.body));
+ const body=el('div',undefined,'post-body');const text=messageText(post,postNames);body.append(text);
  const thread=el('div',undefined,'replies');
- for(const r of replies){const box=el('div',undefined,'reply'),t=el('div');t.append(el('strong',names.get(r.author_id)||'Member'),el('p',r.body));box.append(avatar(names.get(r.author_id)||'Member','avatar sm',names.avatars?.get(r.author_id)),t);thread.append(box)}
- const form=el('form',undefined,'reply-form');form.hidden=true;
- const input=el('textarea');input.rows=1;input.maxLength=3000;input.required=true;input.placeholder='Reply to '+name+'…';input.setAttribute('aria-label','Reply to '+name);
- const send=el('button','Send','send');send.type='submit';form.append(input,send);
- form.addEventListener('submit',async e=>{e.preventDefault();await replyTo(post.id,input.value,send)});
+ for(const r of replies){const box=el('div',undefined,'reply'),t=el('div'),words=messageText(r,names);t.append(el('strong',names.get(r.author_id)||'Member'),editedTag(r),words,menuFor(r,words,()=>loadFeed(true)));box.append(avatar(names.get(r.author_id)||'Member','avatar sm',names.avatars?.get(r.author_id)),t);thread.append(box)}
  const actions=el('div',undefined,'actions');
- actions.append(button(replies.length?'Reply · '+replies.length:'Reply',()=>{form.hidden=!form.hidden;if(!form.hidden)input.focus()},'act'));
- actions.append(button('Encourage',()=>reactTo(post),'act'));
- const more=el('details',undefined,'more');const sum=el('summary');sum.setAttribute('aria-label','More actions');sum.textContent='•••';more.append(sum);
- const menu=el('div',undefined,'more-menu');
- if(post.author_id===user.id||selected.role==='steward')menu.append(button('Delete',()=>deletePost(post),'menu-item danger-text'));
- menu.append(button('Report',()=>reportPost(post),'menu-item'));
- if(post.author_id!==user.id)menu.append(button('Hide this person',()=>blockMember(post),'menu-item'));
- more.append(menu);actions.append(more);
- body.append(actions,thread,form);
+ const open=el('a','Reply on Daily SOS','act');open.href=chatLink(post.id);actions.append(open);
+ actions.append(menuFor(post,text,()=>loadFeed(true)));
+ body.append(thread,actions);
  article.append(meta,body);return article
-}
-async function replyTo(id,text,btn){
- const body=String(text||'').trim();
- if(!body)return;if(body.length>3000)return status('Reply is too long.',true);
- if(btn)btn.disabled=true;
- try{const r=await supabase.from('follow_circle_posts').insert({circle_id:selected.circle_id,author_id:user.id,parent_id:id,body});if(r.error)throw r.error;await loadFeed(true)}
- catch(e){status(e.message,true)}finally{if(btn)btn.disabled=false}
-}
-async function reactTo(post){
- try{const r=await supabase.from('follow_circle_reactions').insert({circle_id:selected.circle_id,post_id:post.id,user_id:user.id});if(r.error&&r.error.code!=='23505')throw r.error;status('Encouragement sent')}
- catch(e){status(e.message,true)}
-}
-async function reportPost(post){
- const reason=prompt('Briefly describe the concern (4–500 characters):');
- if(!reason)return;if(reason.trim().length<4||reason.length>500)return status('Please describe the concern in 4–500 characters.',true);
- const r=await supabase.from('follow_circle_reports').insert({circle_id:selected.circle_id,post_id:post.id,reporter_id:user.id,reason:reason.trim()});
- status(r.error?r.error.message:'Report submitted.',!!r.error)
-}
-async function blockMember(post){
- if(!confirm('Hide this person’s posts from your feed?'))return;
- const r=await supabase.from('follow_circle_blocks').insert({user_id:user.id,blocked_user_id:post.author_id});
- if(r.error&&r.error.code!=='23505')status(r.error.message,true);else{status('Member blocked');loadFeed(true)}
-}
-async function deletePost(post){
- if(!confirm('Delete this post and its replies?'))return;
- const r=await supabase.from('follow_circle_posts').delete().eq('id',post.id).eq('circle_id',selected.circle_id);
- if(r.error)status(r.error.message,true);else loadFeed(true)
 }
 async function loadMembers(reset){
  const circle=selected?.circle_id,viewer=user?.id;if(!circle||!viewer)return;
@@ -384,23 +332,23 @@ async function loadActivity(circle){
 async function loadPrayers(circle){
  const root=$('prayer-list');root.replaceChildren();
  const since=new Date(Date.now()-30*864e5).toISOString();
- const {data,error}=await supabase.from('follow_circle_posts').select('id,author_id,body,created_at,prayer_initials,prayer_stage').eq('circle_id',circle).eq('kind','prayer').gte('created_at',since).order('created_at',{ascending:false}).limit(30);
+ const {data,error}=await supabase.from('follow_circle_posts').select('id,circle_id,author_id,body,created_at,updated_at,kind,prayer_initials,prayer_stage,mentioned_user_ids').eq('circle_id',circle).eq('kind','prayer').gte('created_at',since).order('created_at',{ascending:false}).limit(30);
  if(error)return status(error.message,true);
  if(selected?.circle_id!==circle)return;
  const posts=data||[];
  if(!posts.length){root.append(el('p','No prayer requests yet. Ask your Circle to pray for someone you’re talking with, using their initials.','empty'));return}
- const names=await fetchNames(posts.map(p=>p.author_id),circle);if(selected?.circle_id!==circle||!user)return;
+ const names=await fetchNames(posts.flatMap(p=>[p.author_id,...(p.mentioned_user_ids||[])]),circle);if(selected?.circle_id!==circle||!user)return;
  const r=await supabase.from('follow_circle_reactions').select('post_id,user_id').eq('circle_id',circle).in('post_id',posts.map(p=>p.id));
  const reactions=r.error?[]:r.data||[];
  const list=el('div',undefined,'prayer-list');
- for(const post of posts)list.append(renderPrayer(post,names.get(post.author_id)||'Member',reactions.filter(x=>x.post_id===post.id),names.avatars?.get(post.author_id)));
+ for(const post of posts)list.append(renderPrayer(post,names.get(post.author_id)||'Member',reactions.filter(x=>x.post_id===post.id),names.avatars?.get(post.author_id),names));
  root.append(list);
 }
-function renderPrayer(post,name,reactions,photo){
+function renderPrayer(post,name,reactions,photo,names){
  const row=el('div',undefined,'prayer');
  const text=el('div',undefined,'prayer-text');
  const head=el('p',undefined,'prayer-head');head.append(el('strong',post.prayer_initials),el('span',' · '+(STAGES.indexOf(post.prayer_stage)+1)+' '+STAGE_LABEL[post.prayer_stage],'tag'));
- text.append(head,el('p',post.body,'prayer-body'),el('small','Shared by '+name+' · '+when(post.created_at)));
+ const words=messageText(post,names,'prayer-body');text.append(head,words,el('small','Shared by '+name+' · '+when(post.created_at)+(editedTag(post)?' · Edited':'')));
  let mine=reactions.some(x=>x.user_id===user.id),count=reactions.length;
  const btn=el('button',undefined,'pray-btn');btn.type='button';
  const paint=()=>{btn.textContent=mine?'Praying · '+count:count?'Pray · '+count:'Pray';btn.setAttribute('aria-pressed',String(mine));btn.classList.toggle('on',mine)};
@@ -413,15 +361,7 @@ function renderPrayer(post,name,reactions,photo){
   }catch(e){status(e.message,true)}finally{btn.disabled=false}
  });
  paint();
- const more=el('details',undefined,'more');const sum=el('summary');sum.setAttribute('aria-label','More actions');sum.textContent='•••';more.append(sum);
- const menu=el('div',undefined,'more-menu');
- if(post.author_id===user.id||selected.role==='steward')menu.append(button('Delete',async()=>{
-  if(!confirm('Delete this prayer request?'))return;
-  const r=await supabase.from('follow_circle_posts').delete().eq('id',post.id).eq('circle_id',selected.circle_id);
-  if(r.error)status(r.error.message,true);else loadPrayers(selected.circle_id);
- },'menu-item danger-text'));
- menu.append(button('Report',()=>reportPost(post),'menu-item'));
- more.append(menu);
+ const more=menuFor(post,words,()=>loadPrayers(post.circle_id));
  const actions=el('div',undefined,'prayer-actions');actions.append(btn,more);
  row.append(avatar(name,'avatar',photo),text,actions);return row;
 }
@@ -579,21 +519,10 @@ $('feed-filter').addEventListener('change',()=>{$('passage-filter').hidden=val('
 $('passage-go').addEventListener('click',()=>loadFeed(true));
 $('more-posts').addEventListener('click',()=>loadFeed(false));
 $('more-members').addEventListener('click',()=>loadMembers(false));
-$('mention-search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(findMentions,250)});
-$('post-form').addEventListener('submit',async e=>{
- e.preventDefault();const b=e.submitter;const targets=[...$('post-target-list').querySelectorAll('input:checked')].map(x=>x.value);
- if(!targets.length)return status('Select at least one Circle.',true);
- if(mentions.size&&targets.length!==1)return status('Choose one Circle when mentioning members.',true);
- const day=val('post-day')?Number(val('post-day')):null,body=val('post-body');b.disabled=true;
- try{
-  const records=targets.map(circle_id=>({circle_id,author_id:user.id,body,reading_day:day,mentioned_user_ids:[...mentions.keys()]}));
-  const r=await supabase.from('follow_circle_posts').insert(records);
-  if(r.error)throw r.error;
-  $('post-body').value='';$('composer').open=false;$('post-target-list').querySelectorAll('input').forEach(x=>x.checked=false);mentions.clear();renderMentions();$('mention-options').replaceChildren();status('Shared with '+targets.length+' Circle'+(targets.length===1?'':'s'));await loadFeed(true);
- }catch(err){status(err.message,true)}finally{b.disabled=false}
-});
+const prayerMentions=attachMentions($('prayer-body'),{me:()=>user?.id,circles:()=>selected?[selected.circle_id]:[]});
+mountNotifications(bell=>$('bell-slot').append(bell));
 $('member-settings').addEventListener('submit',async e=>{
- e.preventDefault();const r=await supabase.from('follow_circle_members').update({display_name:val('display-name'),progress_visible:$('show-progress').checked,email_replies:$('email-replies').checked,email_mentions:$('email-mentions').checked,email_digest:$('email-digest').checked,...(cbReady?{share_conversations:$('share-conversations').checked}:{}),...(annReady?{email_announcements:$('email-announcements').checked}:{})}).eq('circle_id',selected.circle_id).eq('user_id',user.id);
+ e.preventDefault();const r=await supabase.from('follow_circle_members').update({display_name:val('display-name'),progress_visible:$('show-progress').checked,...(muteReady?{notify_muted:$('notify-muted').checked}:{}),...(cbReady?{share_conversations:$('share-conversations').checked}:{}),...(annReady?{email_announcements:$('email-announcements').checked}:{})}).eq('circle_id',selected.circle_id).eq('user_id',user.id);
  if(r.error)return status(r.error.message,true);await loadCircles();selected=memberships.find(x=>x.circle_id===selected.circle_id);status('Settings saved')
 });
 $('transfer-circle').addEventListener('click',async()=>{
@@ -620,9 +549,9 @@ $('prayer-form').addEventListener('submit',async e=>{
  if(!/^[^\s\d.]{1,2}\.?( [^\s\d.]{1,2}\.?){0,2}$/u.test(initials))return status('Use initials only, like J. K.',true);
  b.disabled=true;
  try{
-  const r=await supabase.from('follow_circle_posts').insert({circle_id:selected.circle_id,author_id:user.id,kind:'prayer',prayer_initials:initials,prayer_stage:val('prayer-stage'),body:val('prayer-body')});
+  const r=await supabase.from('follow_circle_posts').insert({circle_id:selected.circle_id,author_id:user.id,kind:'prayer',prayer_initials:initials,prayer_stage:val('prayer-stage'),body:val('prayer-body'),mentioned_user_ids:await prayerMentions.ids(selected.circle_id)});
   if(r.error)throw r.error;
-  $('prayer-form').reset();$('prayer-form').hidden=true;$('prayer-toggle').setAttribute('aria-expanded','false');status('Your Circle can pray now.');await loadPrayers(selected.circle_id);
+  $('prayer-form').reset();prayerMentions.reset();$('prayer-form').hidden=true;$('prayer-toggle').setAttribute('aria-expanded','false');status('Your Circle can pray now.');await loadPrayers(selected.circle_id);
  }catch(err){status(err.message,true)}finally{b.disabled=false}
 });
 $('huddle-commit').addEventListener('click',commitHuddle);
@@ -631,7 +560,8 @@ $('church-unlink').addEventListener('click',async()=>{
  try{await invoke('follow_church_unlink',{p_circle:selected.circle_id});const id=selected.circle_id;await loadCircles();selected=memberships.find(x=>x.circle_id===id);renderChurchSetting();status('Unlinked')}
  catch(e){status(e.message,true)}
 });
-for(let day=1;day<=365;day++){const option=el('option','Day '+day);option.value=String(day);$('post-day').append(option)}
-const preselected=Number(params.get('day'));if(Number.isInteger(preselected)&&preselected>=1&&preselected<=365)$('post-day').value=String(preselected);
-supabase.auth.onAuthStateChange((_event,session)=>{if(user?.id!==session?.user?.id){queueMicrotask(()=>loadAuth())}});
-loadAuth();
+// Both of these answer on every visit; load once per account, not once per answer.
+let accountId;
+const accountIs=session=>{const id=session?.user?.id||null;if(id===accountId)return;accountId=id;loadAuth()};
+supabase.auth.onAuthStateChange((_event,session)=>queueMicrotask(()=>accountIs(session)));
+supabase.auth.getSession().then(r=>accountIs(r.data?.session),()=>accountIs(null));

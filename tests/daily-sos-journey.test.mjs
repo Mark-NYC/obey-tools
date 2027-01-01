@@ -16,7 +16,8 @@ const readings=Array.from({length:365},(_,i)=>['Title '+(i+1),'Ref '+(i+1)])
 
 test('completion requires all five parts, matching the page definition',()=>{
  assert.equal(J.isComplete(done()),true)
- assert.equal(J.isComplete(done({share:'  '})),false)
+ assert.equal(J.isComplete(done({share:'  '})),true,'sharing is optional')
+ assert.equal(J.isComplete(done({obey:'  '})),false)
  assert.equal(J.isComplete(done({insight:false})),false)
  assert.deepEqual([...J.completedDays({3:done(),1:done(),2:{read:true}})],[1,3])
 })
@@ -113,4 +114,64 @@ test('engagement stays inside existing elements and avoids competitive mechanics
  assert.doesNotMatch(circles,/total\?' · '\+total/)
  assert.match(circles,/'Encouraged by '\+names2\(who\)/)
  assert.doesNotMatch(circles,/state\.entries/,'community code never reads private SOS answers')
+})
+
+test('activity names who replied or encouraged, once each',()=>{
+ assert.equal(J.activitySentence({}),'')
+ assert.equal(J.activitySentence({replied:['Maya','Maya']}),'Maya replied to you')
+ assert.equal(J.activitySentence({encouraged:['Sam','Chris']}),'Sam and Chris encouraged you')
+ assert.equal(J.activitySentence({replied:['Maya'],encouraged:['Maya']}),'Maya replied and encouraged you')
+ assert.equal(J.activitySentence({replied:['Maya'],encouraged:['Sam']}),'Maya replied to you. Sam encouraged you')
+})
+
+test('the first three days in a row are celebrated, and a missed day is never mentioned',()=>{
+ const now=new Date(2027,0,3,8).getTime(),full={read:true,insight:true,say:'a',obey:'b'}
+ const on=(index,at)=>Object.fromEntries(['read','insight','say','obey'].map((f,n)=>[(index+1)+':'+f,at+n*1000]))
+ const at=back=>new Date(2027,0,3-back,21).getTime()
+ const row=(backs,when=now)=>J.daysInARow({index:9,now:when,
+  entries:Object.fromEntries([...backs.map((_,i)=>[i,full]),[9,full]]),
+  revisions:Object.assign({},...backs.map((b,i)=>on(i,at(b))))})
+ assert.equal(row([]),1);assert.equal(row([1]),2);assert.equal(row([1,2]),3)
+ assert.equal(row([1,2,3]),0,'nothing counts past three')
+ assert.equal(row([2]),1,'a gap simply starts again')
+ assert.equal(row([1,2,0],new Date(2027,0,3,22).getTime()),0,'a second reading the same day is not another day')
+ const imported={entries:{0:full,1:full,9:full},revisions:{...on(0,at(1)),...on(1,at(1))},index:9,now}
+ assert.equal(J.daysInARow(imported),1,'a bulk import says nothing about when someone read')
+ assert.equal(J.daysInARow({entries:{0:full},revisions:{...on(0,at(1)),'1:share':now},index:9,now}),2,'sharing later does not move the day')
+ assert.equal(J.celebration({day:1,count:1,row:1}).title,'You started')
+ assert.equal(J.celebration({day:5,count:5,row:1}).title,'Day 5 complete','no fresh start message after time away')
+ assert.equal(J.celebration({day:2,count:2,row:2}).title,'Two days in a row')
+ assert.equal(J.celebration({day:3,count:3,row:3}).encourage,true)
+ assert.equal(J.celebration({day:7,count:7,newMilestone:7,row:3}).title,'7 readings completed','a milestone comes first')
+ assert.equal(J.celebration({day:4,count:4,row:0}).line,'That’s 4 readings so far.')
+})
+
+test('together today is a count with no names, hidden until enough people have read',()=>{
+ const circles=read('daily-sos-circles.js'),sql=read('supabase/migrations/20261231180000_sos_together_today.sql')
+ assert.match(circles,/rpc\('sos_together_today',\{p_day:n\}\)/)
+ assert.match(circles,/total\.data>=4\?total\.data:0/)
+ assert.match(sql,/case when count\(\*\)>=4/)
+ assert.match(sql,/returns integer/,'one number, never who')
+})
+
+test('the finish-screen map shows only real lights and leaves the page colors alone',()=>{
+ const circles=read('daily-sos-circles.js'),map=read('rise-map.js')
+ assert.match(circles,/RiseMap\(canvas,\{actualOnly:true,spread:false,sky:false,/)
+ assert.match(map,/else if\(!spread\)d\.on=1e9/,'places without a signup stay dark')
+ assert.match(map,/if\(!sky\);else if\(reduce\)paintSky\(1\)/)
+ assert.match(circles,/fasted together, from/,'stays up after the fast, in the past tense')
+})
+
+test('faces come only from the reader’s own Circles',()=>{
+ const circles=read('daily-sos-circles.js'),sql=read('supabase/migrations/20261231190000_sos_together_faces.sql')
+ assert.match(circles,/user\?supabase\.rpc\('sos_together_faces'/,'guests never ask for faces')
+ assert.match(sql,/m\.progress_visible/);assert.match(sql,/follow_circle_blocks/)
+ assert.match(sql,/from public,anon;/)
+})
+
+test('a light is added only by saying yes, keeps three digits and can be undone',()=>{
+ const circles=read('daily-sos-circles.js'),sql=read('supabase/migrations/20261231200000_sos_map_regions.sql'),policy=read('privacy.html')
+ assert.match(circles,/if\(user\)await askForLight/);assert.match(circles,/remove_map_light/)
+ assert.match(circles,/first 3 digits/);assert.match(policy,/first three digits/)
+ assert.match(sql,/zip3 ~ '\^\[0-9\]\{3\}\$'/);assert.match(sql,/revoke all on public\.sos_map_regions from public,anon,authenticated/)
 })

@@ -28,6 +28,9 @@ The iOS app is the person's own phone, so it **keeps** device data on sign-out a
 | `conversations-synced`, `cbMarks-synced`, `churchAssessment-synced`, `obey-local-owner` | Sync bookkeeping | Copies of the above, account ID |
 | `obey-sync-recovery` | Sync bookkeeping | **Full people records and notes** from sync conflicts |
 | `obeytools:following:seen:v1` | Follow Daily Circles | Post IDs seen |
+| `obeytools:following:last:v1` | Follow Daily Circles | **Account ID, your Circles and the last messages shown**, so they appear at once on the next visit. Ignored after 7 days or for another account. |
+| `obeytools:notifications:last:v1` | Follow Daily Circles | **Account ID and the last notifications shown**, for the same reason |
+| `obeytools:following:activity-seen:v1` | Follow Daily Circles | Account ID and when replies were last seen |
 | `obey-follow-fish-2027-pending` | Follow & Fish 2027 invitation | Name and email, until the emailed link is used (24 hours) |
 | `mawl_last_network`, `mawl_last_checklist` | MAWL | Network and checklist IDs |
 | `live-host-*` | Live sessions | Host tokens |

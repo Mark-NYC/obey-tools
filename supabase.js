@@ -1,6 +1,7 @@
-// Pinned version: an unpinned @2 import silently upgrades on every CDN refresh,
-// which can change auth behavior (e.g. default flow type) under our users.
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.6/+esm'
+// Pinned version: an unpinned import silently upgrades, which can change auth
+// behavior (e.g. default flow type) under our users. Bundled here, so signing in
+// doesn't wait on a chain of files from another site.
+import { createClient } from '/vendor/supabase-js-2.110.6.js'
 import { clearAccountDeviceData } from './device-privacy.js'
 
 export const SUPABASE_URL = 'https://mjiswwujcsmayuytoaul.supabase.co'
@@ -35,7 +36,15 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 // The iOS app keeps device data; clearAccountDeviceData() is a no-op there.
 if (supabase.auth && typeof supabase.auth.signOut === 'function') {
     const signOut = supabase.auth.signOut.bind(supabase.auth)
+    // Phone notifications name other people: stop them on this device too. The
+    // push service then rejects it and the server forgets it. Never delays long.
+    const stopPush = async () => {
+        if (typeof navigator === 'undefined' || !navigator.serviceWorker) return
+        const reg = await navigator.serviceWorker.getRegistration('/')
+        await (await reg?.pushManager?.getSubscription())?.unsubscribe()
+    }
     supabase.auth.signOut = async function (options) {
+        await Promise.race([stopPush().catch(() => {}), new Promise(r => setTimeout(r, 1500))])
         clearAccountDeviceData()
         try {
             return await signOut(options)

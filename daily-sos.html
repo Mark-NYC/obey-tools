@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="dark light">
 <script>try{if(localStorage.getItem('obeytools:theme:v1')==='light'){document.documentElement.dataset.theme='light';document.querySelector('meta[name=theme-color]').content='#f7f3ea'}}catch{}</script>
 <link rel="icon" href="assets/images/favicons/favicon.ico">
-<link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/buttons.css"><link rel="stylesheet" href="/grow/grow.css">
+<link rel="preconnect" href="https://mjiswwujcsmayuytoaul.supabase.co" crossorigin><link rel="modulepreload" href="/vendor/supabase-js-2.110.6.js"><link rel="modulepreload" href="/supabase.js"><link rel="modulepreload" href="/daily-sos-circles.js"><link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/buttons.css"><link rel="stylesheet" href="/grow/grow.css">
 <title>Following Jesus’ Way | Follow Daily | OBEY.TOOLS</title>
 <style>
 /* FOLLOW DAILY: a home screen with one Start button, then one screen at a
@@ -345,15 +345,14 @@ html[data-theme=light] #theme-btn .moon{display:block}
 .fast21-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:3px;background:#cbb894;color:#16140f;font-weight:800;font-size:13px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none}
 .fast21-x{min-height:44px;padding:0 16px;border-radius:3px;border:1px solid rgba(203,184,148,.5);background:transparent;color:#eeece6}
 @media (max-width:720px){.fast21{margin:10px 12px 6px}}
-</style><link rel="stylesheet" href="/daily-sos-circles.css"><link rel="stylesheet" href="/daily-sos-flow.css"><script type="module" src="/i18n.js"></script>
+</style><link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="/daily-sos-circles.css"><link rel="stylesheet" href="/daily-sos-flow.css"><script type="module" src="/i18n.js"></script>
 </head>
 <body><div class="shell">
 <header class="top">
  <a class="site-logo" href="/" aria-label="OBEY.TOOLS home">OBEY.TOOLS</a>
  <a class="round back" href="/" aria-label="Home"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a>
  <div class="wordmark"><h1>FOLLOWING JESUS’ WAY</h1></div>
- <div class="top-r"><button class="round" id="theme-btn" type="button" aria-label="Switch to light mode" aria-pressed="false"><svg class="ui-icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ui-icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
- <button class="round" id="menu" type="button" aria-label="Plan options"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+ <div class="top-r"> <button class="round" id="menu" type="button" aria-label="Plan options"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
 </header>
 <nav id="days" class="days" aria-label="Swipe left or right to choose a reading day"></nav>
 <aside id="fast21" class="fast21" hidden aria-labelledby="fast21-h">
@@ -385,6 +384,7 @@ html[data-theme=light] #theme-btn .moon{display:block}
 }</script>
 <main class="content">
 <div class="col day-head">
+ <div id="activity-line" class="activity-line" role="status" hidden></div>
  <div class="hero-day">
   <p class="hero-meta"><span id="day-label">Day 1</span></p>
   <h2 class="daytitle" id="title"></h2>
@@ -404,10 +404,6 @@ html[data-theme=light] #theme-btn .moon{display:block}
  <button id="all-readings" class="home-row" type="button" aria-haspopup="dialog"><svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-bg" cx="18" cy="18" r="15"/><circle class="ring-fg" id="journey-ring" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg><span>All readings<small id="progress">0 of 365 done</small></span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
  <aside id="rs-banner" class="rs-banner" hidden aria-label="Rise and Shine 2027"><p><b id="rs-banner-h">Rise &amp; Shine 2027</b><span id="rs-banner-t">21 days of fasting together · January 1–21</span></p><a href="/21-day-fast">Join the fast</a></aside>
 <script>{
- // Theme: dark by default; the light choice is remembered on this device.
- const root=document.documentElement,btn=document.getElementById('theme-btn'),meta=document.querySelector('meta[name=theme-color]');
- const show=()=>{const light=root.dataset.theme==='light';btn.setAttribute('aria-pressed',String(light));btn.setAttribute('aria-label',light?'Switch to dark mode':'Switch to light mode');meta.content=light?'#f7f3ea':'#0e0d0c'};
- btn.onclick=()=>{const light=root.dataset.theme!=='light';if(light)root.dataset.theme='light';else delete root.dataset.theme;try{localStorage.setItem('obeytools:theme:v1',light?'light':'dark')}catch{}show()};show();
  // Join-the-fast banner, until the fast ends (shown through January 21, 2027, local time).
  const now=new Date(),start=new Date(2027,0,1),end=new Date(2027,0,22);let joined=false;try{joined=!!localStorage.getItem('obeytools:fast21:level:v1')}catch{}
  if(now<end&&!joined&&!/[?&]fast21=/.test(location.search)){const b=document.getElementById('rs-banner');
@@ -473,15 +469,16 @@ html[data-theme=light] #theme-btn .moon{display:block}
   <button id="following-independent" type="button" class="following-small">Continue on my own</button>
   <a href="/follow-circles.html" class="following-small following-action-link">Start or choose a Circle</a>
  </div>
- <button id="following-share-toggle" class="following-compose-prompt" type="button" hidden><span class="following-avatar following-avatar-me" aria-hidden="true"></span><span id="following-share-label">Share a reflection on this passage</span></button>
+ <button id="following-share-toggle" class="following-compose-prompt" type="button" hidden><span class="following-avatar following-avatar-me" aria-hidden="true"></span><span id="following-share-label">Share a reflection or prayer request</span></button>
  <form id="following-share-form" hidden>
   <label for="following-body" class="sr-only">Your reflection</label>
-  <textarea id="following-body" rows="3" maxlength="3000" required placeholder="What stood out? What are you putting into practice?"></textarea>
+  <textarea id="following-body" rows="3" maxlength="3000" required placeholder="What stood out? How can we pray for you?"></textarea>
   <fieldset><legend>Share with</legend><div id="following-targets"></div></fieldset>
   <p class="following-muted" id="following-privacy">Only what you write here is shared. Your SOS answers stay private.</p>
   <div class="following-form-actions"><button id="following-cancel" class="following-text" type="button">Cancel</button><button id="following-else" class="following-text" type="button" hidden>Share something else</button><button id="following-submit" class="following-featured" type="submit">Share</button></div>
  </form>
  <div id="following-notice" role="status" aria-live="polite"></div>
+ <div id="following-all" aria-live="polite"></div>
  <div id="following-posts" aria-live="polite"></div>
  <div class="following-controls">
   <button id="following-expand" class="following-text" type="button" hidden>View all reflections</button>
@@ -546,17 +543,24 @@ html[data-theme=light] #theme-btn .moon{display:block}
 <button type="button" role="menuitem" data-action="journey"><span class="menu-ico" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg></span>Your journey</button>
 <button type="button" role="menuitem" data-action="circles"><span class="menu-ico" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Circles</button>
 <button type="button" role="menuitem" data-action="settings"><span class="menu-ico" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span>Daily email</button>
+<button type="button" role="menuitem" data-action="theme" id="theme-btn"><span class="menu-ico" aria-hidden="true"><svg class="ui-icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ui-icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span><span>Light mode</span></button>
 <button type="button" role="menuitem" data-action="share"><span class="menu-ico" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></span>Share this plan</button>
 <button type="button" role="menuitem" data-action="info"><span class="menu-ico" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>About this plan</button>
 <button type="button" role="menuitem" data-action="stop" class="danger"><span class="menu-ico" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg></span><span id="stop-label">Pause this plan</span></button>
 </div>
+<script>{
+ // Theme: dark by default; the light choice is remembered on this device.
+ const root=document.documentElement,btn=document.getElementById('theme-btn'),meta=document.querySelector('meta[name=theme-color]');
+ const show=()=>{const light=root.dataset.theme==='light';btn.lastElementChild.textContent=light?'Dark mode':'Light mode';meta.content=light?'#f7f3ea':'#0e0d0c'};
+ btn.onclick=()=>{const light=root.dataset.theme!=='light';if(light)root.dataset.theme='light';else delete root.dataset.theme;try{localStorage.setItem('obeytools:theme:v1',light?'light':'dark')}catch{}show()};show();
+}</script>
 <div id="dialog-overlay" class="dialog-overlay" hidden>
 <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
 <h2 id="dialog-title"></h2><div id="dialog-body"></div>
 <div class="dialog-actions"><button id="dialog-cancel" type="button" class="secondary">Close</button><button id="dialog-confirm" type="button" class="primary" hidden>Confirm</button></div>
 </div></div>
 
-<script src="/daily-sos-scripture.js"></script>
+<script async id="scripture-data" src="/daily-sos-scripture.js" onerror="this.dataset.failed=1"></script>
 <script src="/daily-sos-readings.js"></script>
 <script src="/daily-sos-insights-first30.js"></script>
 <script src="/daily-sos-insights-days31-110.js"></script>
@@ -601,18 +605,17 @@ if(!existingV2){
  }catch{}
 }
 // Email reminders link directly to the correct reading day.
-const linkedDay=Number(new URLSearchParams(location.search).get('day'));
+let linkedDay=Number(new URLSearchParams(location.search).get('day'));
 if(Number.isInteger(linkedDay)&&linkedDay>=1&&linkedDay<=readings.length){state.day=linkedDay-1;try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
 function entry(day=state.day){return state.entries[day]||{}}
 // Return to the selected reading, advancing only when that reading is finished.
 function resumeDay(snapshot){
  const entries=snapshot.entries||{};
  let day=Math.max(0,Math.min(readings.length-1,Number(snapshot.day)||0));
- const complete=e=>!!(e&&e.read&&e.insight&&String(e.say||'').trim()&&String(e.obey||'').trim()&&String(e.share||'').trim());
- while(day<readings.length-1&&complete(entries[day]))day++;
+ while(day<readings.length-1&&window.OBEY_SOS_JOURNEY.isComplete(entries[day]))day++;
  return day;
 }
-const hasLinkedDay=Number.isInteger(linkedDay)&&linkedDay>=1&&linkedDay<=readings.length;
+let hasLinkedDay=Number.isInteger(linkedDay)&&linkedDay>=1&&linkedDay<=readings.length;
 if(!hasLinkedDay){state.day=resumeDay(state);try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
 
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));window.dispatchEvent(new Event('sos:progress-saved'));return true}catch{return false}}
@@ -626,7 +629,7 @@ function markPart(part){
  render();if(celebrate())window.dispatchEvent(new CustomEvent('sos:day-completed',{detail:{fresh:true}}));
  return true;
 }
-const isComplete=e=>!!(e&&e.read&&e.insight&&String(e.say||'').trim()&&String(e.obey||'').trim()&&String(e.share||'').trim());
+const isComplete=e=>window.OBEY_SOS_JOURNEY.isComplete(e);
 // The reader's "today": a primary Circle's shared calendar day, otherwise the
 // furthest point of personal progress (one reading per day, at their own pace).
 let homeDay=state.day;
@@ -662,9 +665,17 @@ function parseReadingReference(ref){
  if(endChapter<startChapter||(endChapter===startChapter&&endVerse<startVerse))return null;
  return {book:m[1],startChapter,startVerse,endChapter,endVerse};
 }
+let scriptureWanted=null;
 function showScripture(ref){
  const target=$('scripture-copy'),parsed=parseReadingReference(ref);
- target.replaceChildren();
+ target.replaceChildren();scriptureWanted=ref;
+ // The whole text is large, so the page doesn't wait for it.
+ const data=$('scripture-data');
+ if(!window.OBEY_WEBU&&data&&!data.dataset.failed){
+  const wait=document.createElement('p');wait.textContent='Loading the passage…';target.append(wait);
+  const again=()=>{if(scriptureWanted===ref)showScripture(ref)};
+  data.addEventListener('load',again,{once:true});data.addEventListener('error',again,{once:true});return;
+ }
  if(!parsed||!window.OBEY_WEBU?.[parsed.book]){
   const error=document.createElement('p');error.className='scripture-error';error.textContent='Scripture text is temporarily unavailable. The reference above is still available.';target.append(error);return;
  }
@@ -955,7 +966,7 @@ function save(silent=false){
  if(!silent){
   const done=isComplete(entry()),fresh=done&&celebrate();
   if(done&&!fresh&&celebratedDay!==state.day){$('status').classList.add('complete');$('status').textContent='Day '+(state.day+1)+' is complete and saved.'}
-  else if(!done){$('status').classList.remove('complete');$('status').textContent=hasAnswer?(e.say&&e.obey&&e.share?'SOS saved. Read the passage and Insight to complete the day.':'Saved. Finish the rest anytime.'):'Write one answer to start. You can finish the rest later.'}
+  else if(!done){$('status').classList.remove('complete');$('status').textContent=hasAnswer?(e.say&&e.obey?'SOS saved. Read the passage and Insight to complete the day.':'Saved. Finish the rest anytime.'):'Write one answer to start. You can finish the rest later.'}
   if(done)window.dispatchEvent(new CustomEvent('sos:day-completed',{detail:{fresh}}));
  }
  renderAfterSave();
@@ -976,7 +987,7 @@ function celebrate(){
  const before=storedMilestones(),count=completedCount();
  const fresh=J.MILESTONES.filter(m=>count>=m&&!before.includes(m)).pop()||null;
  recordMilestones();
- const c=J.celebration({day:i+1,count,newMilestone:fresh});
+ const c=J.celebration({day:i+1,count,newMilestone:fresh,row:J.daysInARow({entries:state.entries,revisions:readRevisions(),index:i})});
  const box=document.createElement('div');box.className='celebrate';
  box.innerHTML='<svg class="done-mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20"/><path d="M12 20.5l5.5 5.5L28.5 15"/></svg>';
  const text=document.createElement('div');
@@ -987,6 +998,8 @@ function celebrate(){
   const q=node('p',fastEnd?'You finished Rise & Shine. Who could you invite to read the next 21 days with you?':'Who could you begin following Jesus with?','invite-q');text.append(q);
  }
  const links=document.createElement('div');links.className='celebrate-links';
+ // Day three turns a personal win into a word for someone else.
+ if(c.encourage){const a=node('a','Encourage someone in your Circle');a.href='/follow-circles.html';links.append(a)}
  const journey=node('button','See your journey');journey.type='button';journey.addEventListener('click',journeyDialog);links.append(journey);
  if(fresh||fastEnd){
   const inv=node('button','Invite a friend');inv.type='button';
@@ -1086,7 +1099,7 @@ document.querySelectorAll('[data-check]').forEach(b=>b.addEventListener('click',
 }));
 $('friends-line').addEventListener('click',()=>{$('following-together').scrollIntoView({behavior:'smooth',block:'start'})});
 $('following-manage').addEventListener('click',function(){this.href='/follow-circles.html?day='+(state.day+1)});
-$('share-btn').addEventListener('click',async()=>{if(!$('sos-panel').hidden)save(true);const r=readings[state.day],e=entry(),msg='Following Jesus’ Way · SOS: '+r[0]+' ('+r[1]+')\nSay: '+(e.say||'')+'\nObey: '+(e.obey||'')+'\nShare: '+(e.share||'')+'\nhttps://obey.tools/daily-sos.html';try{if(navigator.share)await navigator.share({title:'Following Jesus’ Way · SOS',text:msg});else if(navigator.clipboard){await navigator.clipboard.writeText(msg);$('send-status').textContent='Copied to clipboard.'}else $('send-status').textContent='Sharing is unavailable here.'}catch(err){if(err.name!=='AbortError')$('send-status').textContent='Sharing failed.'}});
+$('share-btn').addEventListener('click',sendToFriend);
 
 const MENU_KEY='obeytools:daily-sos:preferences:v1';
 let prefs={startDate:null,paused:false,reminderTime:'07:00',timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||'local'};
@@ -1106,6 +1119,39 @@ function dialog(title,body,confirmText=null,onConfirm=null){
  overlay.hidden=false;overlay.querySelector('.dialog-card').scrollTop=0;cancelBtn.focus({preventScroll:true})
 }
 function node(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el}
+// Send to a friend: the person sees and edits the exact message first. It starts
+// with the passage only; their own answers are added only if they choose to.
+function sendToFriend(){
+ if(!$('sos-panel').hidden)save(true);
+ const r=readings[state.day],e=entry(),url='https://obey.tools/daily-sos.html?day='+(state.day+1);
+ const body=node('div',null,'send-friend'),label=node('label','Your message. Change anything you like.'),box=node('textarea');
+ box.id='send-text';box.rows=7;box.maxLength=4000;label.htmlFor=box.id;
+ box.value='I read '+r[1]+' today: '+r[0]+'. Want to read it with me?\n\n'+url;
+ body.append(label,box);
+ const extras=[['say','Add what God is saying','What God is saying to me: '],['obey','Add my step','My step: ']].filter(([k])=>String(e[k]||'').trim());
+ if(extras.length){
+  const row=node('div',null,'chips');
+  for(const [k,text,lead] of extras){
+   const b=node('button',text),line=lead+String(e[k]).trim()+'\n\n';b.type='button';b.setAttribute('aria-pressed','false');
+   b.addEventListener('click',()=>{
+    const on=box.value.includes(line);
+    if(on)box.value=box.value.replace(line,()=>'');
+    else{const at=box.value.lastIndexOf(url);box.value=at<0?box.value.trimEnd()+'\n\n'+line.trim():box.value.slice(0,at)+line+box.value.slice(at)}
+    b.setAttribute('aria-pressed',String(!on));autoGrow(box);
+   });
+   row.append(b);
+  }
+  body.append(row,node('p','Your answers stay private unless you add them.','flow-hint'));
+ }
+ dialog('Send to a friend',body,navigator.share?'Send':'Copy message',async()=>{
+  const text=box.value.trim();if(!text)return;
+  try{
+   if(navigator.share)await navigator.share({text});
+   else{await navigator.clipboard.writeText(text);$('send-status').textContent='Copied. Paste it in a text to your friend.'}
+  }catch(err){if(err.name!=='AbortError')$('send-status').textContent='That didn’t work. Please try again.'}
+ });
+ autoGrow(box);
+}
 function planShare(){const text="Following Jesus’ Way: a Gospel harmony focused on how Jesus made disciples. Practice SOS: Say, Obey, Share. https://obey.tools/daily-sos.html";
  closeMenu();
  if(navigator.share){navigator.share({title:'Following Jesus’ Way',text,url:'https://obey.tools/daily-sos.html'}).catch(()=>{})}
@@ -1165,6 +1211,8 @@ window.sosCircleBridge={
   window.sosPrimarySchedule=next;
   render();
  },
+ // A notification opened this day: account sync must not move the page off it.
+ holdDay:(n)=>{linkedDay=n;hasLinkedDay=true},
  soloDay:()=>resumeDay(state)+1,
  day:()=>state.day+1,
  goToDay:(requested)=>{
@@ -1174,10 +1222,7 @@ window.sosCircleBridge={
  // Today's Say and Obey, only to offer them as a starting point for a Circle
  // reflection. Nothing is shared until the person taps Share.
  answers:()=>{const e=entry();return {say:String(e.say||'').trim(),obey:String(e.obey||'').trim()}},
- completed:()=>{
-  const e=entry();
-  return !!(e.read&&e.insight&&String(e.say||'').trim()&&String(e.obey||'').trim()&&String(e.share||'').trim());
- }
+ completed:()=>isComplete(entry())
 };
 recordMilestones(); // already-earned milestones are kept, never celebrated retroactively
 render();
@@ -1196,4 +1241,4 @@ window.sosSyncAdapter={
  },
  flush(){if(!$('sos-panel').hidden)save(true)}
 };
-</script><script src="/daily-sos-flow.js"></script><script type="module" src="/daily-sos-sync.js"></script><script type="module" src="/daily-sos-email.js"></script><script type="module" src="/daily-sos-circles.js"></script></body></html>
+</script><script src="/daily-sos-flow.js"></script><script type="module" src="/daily-sos-sync.js"></script><script type="module" src="/daily-sos-email.js"></script><script type="module" src="/daily-sos-circles.js"></script><script type="module" src="/circle-notifications-page.js"></script></body></html>

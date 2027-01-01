@@ -77,6 +77,13 @@
         .note { font-size: 12px; color: var(--muted); margin: 8px 4px 0; }
 
         .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 26px; }
+        .fast-lights { margin: 24px 0 0; padding: 18px 16px; border-radius: 18px; background: #0e0d0c; color: #f3f0e8; text-align: center; }
+        .fast-lights[hidden] { display: none; }
+        .fast-lights figcaption { font-size: 15px; font-weight: 700; color: #dfd0ae; }
+        .fast-lights canvas { display: block; width: 100%; max-width: 440px; margin: 8px auto; aspect-ratio: 975 / 610; }
+        .fast-lights p { margin: 0; font-size: 17px; font-weight: 700; }
+        .fast-lights p b { font-size: 26px; font-variant-numeric: tabular-nums; }
+        .fast-lights small { display: block; margin-top: 4px; font-size: 14px; color: #c6c3bb; }
         .btn { display: block; width: 100%; padding: 13px 16px; border-radius: 12px; border: 0; cursor: pointer;
                font: inherit; font-weight: 700; font-size: 15px; text-align: center; text-decoration: none; }
         .btn-primary { background: var(--ink); color: var(--bg); }
@@ -156,9 +163,28 @@
             } catch { window.prompt(text, url) }
         }
 
+        // The fast's lights: real signups only, one per region, kept all year.
+        let lights = null
+        function lightsText() {
+            if (!lights) return
+            $('lights-count').textContent = num(lights.count)
+            $('lights-note').textContent = tr('map_views.lights_note', { n: lights.lights.length }, 'January 1–21, 2027. Lights on in ' + lights.lights.length + ' places.')
+        }
+        async function loadLights() {
+            try {
+                const r = await fetch('https://mjiswwujcsmayuytoaul.supabase.co/functions/v1/follow-circle-announcements/lights?campaign=fast21')
+                const j = r.ok ? await r.json() : null
+                if (!(j?.count >= 5) || !j.lights?.length || !window.RiseMap) return
+                lights = j
+                lightsText()
+                $('fast-lights').hidden = false
+                window.RiseMap($('fast-lights').querySelector('canvas'), { actualOnly: true, spread: false, sky: false, loadLights: () => Promise.resolve(j) })
+            } catch { /* the page stands without them */ }
+        }
+
         // Re-render once translations arrive (country names follow the language too).
-        window.addEventListener('i18n:ready', render)
-        load()
+        window.addEventListener('i18n:ready', () => { render(); lightsText() })
+        load().then(loadLights)
     </script>
     <link rel="stylesheet" href="/site-pages.css">
 </head>
@@ -184,6 +210,13 @@
                 <div class="stat"><b id="countries">—</b><span data-i18n="progress_page.countries">Countries</span></div>
             </div>
 
+            <figure class="fast-lights" id="fast-lights" hidden>
+                <figcaption data-i18n="map_views.lights_public">Rise &amp; Shine 2027</figcaption>
+                <canvas aria-hidden="true"></canvas>
+                <p><b id="lights-count"></b> <span data-i18n="map_views.lights_line">of us, fasting together</span></p>
+                <small id="lights-note"></small>
+            </figure>
+
             <h2 data-i18n="progress_page.by_country">By country</h2>
             <div class="list" id="country-list"></div>
             <p class="note" id="more-note" style="display:none" data-i18n="progress_page.more_note">Some countries are counted but not named, to keep people there safe.</p>
@@ -197,6 +230,7 @@
     </div>
     <div class="toast" id="toast"></div>
     <script src="/geo.js"></script>
+    <script src="/rise-map.js?v=20261231-finish"></script>
     <script type="module" src="/i18n.js"></script>
     <script src="/pwa.js" defer></script>
 </body>

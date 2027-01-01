@@ -163,7 +163,7 @@ async function device({ base = APPURL, offline = false } = {}) {
   ctx.__offline = offline
   await ctx.route('**/*', (route) => {
     const url = route.request().url()
-    if (url.endsWith('/vendor/supabase-js.mjs') || url.includes('cdn.jsdelivr.net/npm/@supabase/supabase-js')) return route.fulfill({ contentType: 'text/javascript', body: STUB })
+    if (url.endsWith('/vendor/supabase-js.mjs') || /\/supabase-js[-@]/.test(url)) return route.fulfill({ contentType: 'text/javascript', body: STUB })
     if (url.includes('/__mock/')) return ctx.__offline || cloud.offline ? route.abort('internetdisconnected') : route.continue()
     if (url.startsWith(base)) return route.continue()
     return route.abort('internetdisconnected') // everything off-device is unreachable in these tests
@@ -622,7 +622,7 @@ console.log('\n── D. Website regressions ──')
     put('firstOnMapChecked', ['country_code:US'])
     put('churchAssessmentState', { a: 2 }); put('isChurch', true); put('churchGeneration', 'gen2+'); put('baptismCount', '3')
     put('churchAssessment-synced', { userId: uid, data: { assessment_state: { a: 2 }, is_church: true, church_generation: 'gen2+', baptism_count: 3 } })
-    put('obeytools:following:seen:v1', ['post-1']); put('mawl_last_network', 'n1'); put('mawl_last_checklist', 'c1')
+    put('obeytools:following:seen:v1', ['post-1']); put('obeytools:following:last:v1', { user: uid, words: 'secret' }); put('obeytools:notifications:last:v1', { user: uid, words: 'secret' }); put('mawl_last_network', 'n1'); put('mawl_last_checklist', 'c1')
     put('live-host-abc', 'token')
     // Daily SOS: the working copy belongs to the account; the guest has their own bucket.
     put('obeytools:daily-sos:sync-owner:v1', uid)

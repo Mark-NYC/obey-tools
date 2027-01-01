@@ -31,6 +31,7 @@ function where(filters) {
     switch (op) {
       case 'eq': return `${c} = ${lit(v)}`;
       case 'neq': return `${c} <> ${lit(v)}`;
+      case 'gt': return `${c} > ${lit(v)}`;
       case 'gte': return `${c} >= ${lit(v)}`;
       case 'lte': return `${c} <= ${lit(v)}`;
       case 'ilike': return `${c} ilike ${lit(v)}`;
@@ -65,7 +66,8 @@ async function handle(body) {
     const args = Object.entries(body.args || {}).map(([k, v]) => {
       const i = (info.names || []).indexOf(k);
       if (i < 0) throw new Error('unknown argument ' + k);
-      return `${q(k)} => ${lit(v)}::${info.types[i]}`;
+      const arg = Array.isArray(v) && info.types[i].endsWith('[]') ? lit('{' + v.join(',') + '}') : lit(v); // ids only
+      return `${q(k)} => ${arg}::${info.types[i]}`;
     }).join(',');
     const call = `public.${q(body.rpc)}(${args})`;
     const sql = info.set ? `select coalesce(json_agg(r),'[]') from ${call} r`
@@ -135,7 +137,7 @@ async function call(body){const r=await fetch('/__db',{method:'POST',headers:{'c
 class Q{constructor(t){this.b={table:t,op:'select',filters:[],order:[]}}
  select(c,o){if(this.b.op==='select')this.b.columns=c||'*';else this.b.returning=c||'*';return this}
  eq(c,v){this.b.filters.push(['eq',c,v]);return this}neq(c,v){this.b.filters.push(['neq',c,v]);return this}
- gte(c,v){this.b.filters.push(['gte',c,v]);return this}lte(c,v){this.b.filters.push(['lte',c,v]);return this}
+ gt(c,v){this.b.filters.push(['gt',c,v]);return this}gte(c,v){this.b.filters.push(['gte',c,v]);return this}lte(c,v){this.b.filters.push(['lte',c,v]);return this}
  ilike(c,v){this.b.filters.push(['ilike',c,v]);return this}is(c,v){this.b.filters.push(['is',c,v]);return this}
  in(c,v){this.b.filters.push(['in',c,v]);return this}
  order(c,o){this.b.order.push([c,o?.ascending!==false]);return this}

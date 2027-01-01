@@ -47,8 +47,11 @@
     "conversation_box": "Conversation Box",
     "follow_daily": "Follow Daily",
     "stories_of_hope": "Stories of Hope",
+    "stories_of_hope_for": "For seekers",
     "four_questions": "4-1-1 (4 Questions)",
+    "four_questions_for": "For believers · start here",
     "commands_of_christ": "Commands of Christ",
+    "commands_of_christ_for": "For believers · next",
     "church_circle": "Church Circle",
     "leader_tools": "Leader Tools",
     "tagline": "Simple tools to understand, obey, and pass on the commands of&nbsp;Jesus."
@@ -458,6 +461,8 @@
   "stories_of_hope": {
     "title": "Stories of Hope",
     "subtitle": "Real stories. Real change.",
+    "audience_title": "Yellow light: Seekers",
+    "audience": "Open to learning more, but have not yet trusted Jesus as King. Also use to train new believers to reach the lost around them.",
     "story_1_title": "Hope For The Rejected",
     "story_1_sub": "Repentant Woman — Luke 7:36-50",
     "story_1_name": "Repentant Woman",
@@ -490,6 +495,8 @@
   "commands_of_christ": {
     "title": "Commands of Christ",
     "subtitle": "Obey everything he commanded.",
+    "audience_title": "Green light: Believers",
+    "audience": "New or existing. After 4-1-1, learn to practice the basic commands of Christ and train others to do the same.",
     "cmd_1_title": "Repent & Believe",
     "cmd_1_ref": "Mk 1:15 / Lk 19:1-10 (Zacchaeus)",
     "cmd_2_title": "Be Baptized",
@@ -1021,6 +1028,8 @@
     "title": "4-1-1 (4 Questions)",
     "title_paren": "(4 Questions)",
     "subtitle": "Start here with new believers <span class=\"green\">(green lights)</span> or believers who need to be trained in getting started.",
+    "audience_title": "Green light: Believers",
+    "audience": "Start here with new believers, or believers who need to be trained in getting started. Next: Commands of Christ.",
     "tab_intro": "Intro",
     "tab_why": "Why",
     "tab_who": "Who",
@@ -1713,5 +1722,13 @@
     "growing": "▲ {n} weeks growing",
     "points": "{n} pts",
     "error": "Could not load data. Please try again."
+  },
+  "map_views": {
+    "following": "Following",
+    "following_line": "people reading the Daily SOS",
+    "following_note": "A region lights up once 3 people there add their ZIP code.",
+    "lights_line": "of us, fasting together",
+    "lights_note": "January 1–21, 2027. Lights on in {n} places.",
+    "lights_public": "Rise & Shine 2027"
   }
 }

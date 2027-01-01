@@ -33,6 +33,10 @@ export const PRIVATE_DEVICE_KEYS = [
     'conversations-synced', 'cbMarks-synced', 'churchAssessment-synced', 'obey-local-owner', 'obey-sync-recovery',
     // Follow Daily Circles: which friends' reflections were seen
     'obeytools:following:seen:v1',
+    // Follow Daily Circles: the last messages and notifications shown (names, words)
+    'obeytools:following:last:v1', 'obeytools:notifications:last:v1',
+    // Follow Daily Circles: when replies to you were last seen (holds the account id)
+    'obeytools:following:activity-seen:v1',
     // Follow & Fish 2027 invitation waiting for its email link: name and email
     'obey-follow-fish-2027-pending',
     // Leader tools: last network and checklist opened

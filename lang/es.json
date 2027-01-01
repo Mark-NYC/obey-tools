@@ -43,8 +43,11 @@
     "conversation_box": "Caja de Conversación",
     "follow_daily": "Seguir cada día",
     "stories_of_hope": "Historias de Esperanza",
+    "stories_of_hope_for": "Para buscadores",
     "four_questions": "4-1-1 (4 Preguntas)",
+    "four_questions_for": "Para creyentes · empieza aquí",
     "commands_of_christ": "Mandamientos de Cristo",
+    "commands_of_christ_for": "Para creyentes · después",
     "church_circle": "Círculo de Iglesia",
     "leader_tools": "Herramientas de Líder",
     "tagline": "Herramientas sencillas para entender, obedecer y transmitir los mandamientos de&nbsp;Jesús."
@@ -454,6 +457,8 @@
   "stories_of_hope": {
     "title": "Historias de Esperanza",
     "subtitle": "Historias reales. Cambio real.",
+    "audience_title": "Luz amarilla: Buscadores",
+    "audience": "Dispuestos a aprender más, pero aún no confían en Jesús como Rey. También para entrenar a nuevos creyentes a alcanzar a los perdidos a su alrededor.",
     "story_1_title": "Esperanza Para el Rechazado",
     "story_1_sub": "Mujer Arrepentida — Lucas 7:36-50",
     "story_1_name": "Mujer Arrepentida",
@@ -486,6 +491,8 @@
   "commands_of_christ": {
     "title": "Mandamientos de Cristo",
     "subtitle": "Obedece todo lo que ordenó.",
+    "audience_title": "Luz verde: Creyentes",
+    "audience": "Nuevos o con más tiempo en la fe. Después del 4-1-1, aprendan a practicar los mandamientos básicos de Cristo y a entrenar a otros.",
     "cmd_1_title": "Arrepentirse y Creer",
     "cmd_1_ref": "Mr 1:15 / Lc 19:1-10 (Zaqueo)",
     "cmd_2_title": "Bautizarse",
@@ -989,6 +996,8 @@
     "title": "4-1-1 (4 Preguntas)",
     "title_paren": "(4 Preguntas)",
     "subtitle": "Comienza aquí con nuevos creyentes <span class=\"green\">(luces verdes)</span> o creyentes que necesitan ser entrenados para comenzar.",
+    "audience_title": "Luz verde: Creyentes",
+    "audience": "Comienza aquí con nuevos creyentes o creyentes que necesitan ser entrenados para comenzar. Después: Mandamientos de Cristo.",
     "tab_intro": "Intro",
     "tab_why": "Por qué",
     "tab_who": "Quién",
@@ -1160,5 +1169,13 @@
     "cta_map": "¿Iniciaste sesión? Ver el mapa en vivo →",
     "share_text": "Progreso en todo el mundo",
     "load_error": "No se pudo cargar el progreso ahora."
+  },
+  "map_views": {
+    "following": "Siguiendo",
+    "following_line": "personas leyendo el Daily SOS",
+    "following_note": "Una región se ilumina cuando 3 personas de allí agregan su código postal.",
+    "lights_line": "de nosotros, ayunando juntos",
+    "lights_note": "Del 1 al 21 de enero de 2027. Luces encendidas en {n} lugares.",
+    "lights_public": "Rise & Shine 2027"
   }
 }

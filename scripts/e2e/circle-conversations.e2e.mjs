@@ -30,7 +30,8 @@ for (const f of ['scripts/circles-test-bootstrap.sql', 'supabase/migrations/2026
   'supabase/migrations/20261122190000_follow_circle_shared_schedules.sql', 'supabase/migrations/20261123090000_follow_circle_conversations.sql',
   'supabase/migrations/20261124090000_follow_circle_activities.sql',
   'supabase/migrations/20261211120000_follow_circle_announcements.sql', 'supabase/migrations/20261211180000_follow_circle_guests.sql',
-  'supabase/migrations/20261211200000_follow_circle_guest_lights.sql', 'supabase/migrations/20261211220000_follow_circle_column_guards.sql', 'supabase/migrations/20261230160000_community_avatars.sql',
+  'supabase/migrations/20261211200000_follow_circle_guest_lights.sql', 'supabase/migrations/20261211220000_follow_circle_column_guards.sql',
+  'supabase/migrations/20261230160000_community_avatars.sql', 'supabase/migrations/20261231090000_circle_notifications.sql', 'supabase/migrations/20261231120000_circle_social.sql', 'supabase/migrations/20261231230000_circle_all.sql', 'supabase/migrations/20261231240000_circles_home.sql',
   // Proposed, not yet applied to production: Conversation Box transactional sync.
   'scripts/e2e/fixtures.sql', 'supabase/proposed/04_conversation_box_transactional_sync.sql']) await sql(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 
@@ -44,7 +45,7 @@ async function as(who, {width = 390, height = 844, local = {}} = {}) {
   await ctx.addInitScript(() => { try { localStorage.setItem('obeytools:sos-countdown-seen:v1', new Date().toDateString()) } catch {} });
   await ctx.route('**/*', (route) => {
     const url = route.request().url();
-    if (url.includes('cdn.jsdelivr.net/npm/@supabase/supabase-js')) return route.fulfill({contentType: 'text/javascript', body: CLIENT});
+    if (/\/supabase-js[-@]/.test(url)) return route.fulfill({contentType: 'text/javascript', body: CLIENT});
     if (url.startsWith(BASE)) return route.continue();
     return route.abort();
   });
@@ -83,12 +84,14 @@ try {
   await bob.fill('#join-name', 'Bob');
   await bob.click('#join-form button[type=submit]');
   await bob.waitForSelector('#circle-view:not([hidden])');
+  await bob.waitForSelector('[data-tab="conversations"]', {timeout: 15000}).catch(() => {});
   check(await bob.isVisible('[data-tab="conversations"]'), 'Conversations tab appears once the migration is live');
 
   // ── Alice works her Conversation Box and shares steps ───────────────────
   const cb = await as('alice', {local: {conversations: {casual: [{name: 'Maria', date: ''}, {name: 'James', date: ''}], meaningful: [{name: 'Lena', date: ''}], spiritual: [{name: 'Jonah Kim', date: ''}], discovery: []}}});
   await cb.goto(BASE + '/conversation-box.html');
   await cb.waitForTimeout(1200);
+  await cb.waitForSelector('#cb-circles-link', {timeout: 15000}).catch(() => {});
   check(await cb.isVisible('#cb-circles-link'), 'Conversation Box links to your Circles when you have one');
   check(Number(await sql(`select count(*) from public.conversation_people where user_id='${USERS.alice.id}'`)) === 4, 'Conversation Box synced to the account first');
 
