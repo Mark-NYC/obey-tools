@@ -284,6 +284,13 @@ textarea,input,select{font:inherit;color:var(--ink)}
 .sync-row button:disabled{opacity:.6;cursor:wait}
 .sync-secondary{font-size:13px!important;margin-top:10px!important}
 .email-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.email-track{border:0;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.email-track legend{font-size:13px;font-weight:650;padding:0;margin:0 0 6px}
+.foot-body .email-track label{display:flex;gap:12px;align-items:flex-start;margin:0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--card);cursor:pointer;font-weight:400}
+.foot-body .email-track input{flex:none;width:20px;height:20px;min-height:0;margin:1px 0 0;padding:0;accent-color:var(--green)}
+.email-track b{display:block;font-size:15px;color:var(--ink)}
+.email-track small{display:block;margin-top:2px;font-size:13px;line-height:1.45;color:var(--muted)}
+#email-own-time[hidden]{display:none}
 .email-caption{font-size:12px!important;margin-top:12px!important}
 #email-reminder-status{font-size:13px;color:var(--green-ink);overflow-wrap:anywhere}
 #email-not-ready{font-size:14px;color:var(--muted);background:var(--soft);padding:12px;border-radius:12px}
@@ -511,13 +518,17 @@ html[data-theme=light] #theme-btn .moon{display:block}
   <summary><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span>Daily email<small>One passage in your inbox each morning</small></span><svg class="ui-icon chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></summary>
   <div class="foot-body">
    <div class="foot-title"><h2>Following Jesus’ Way in your inbox</h2></div>
-   <p>Emails start at Day 1 and follow their own daily schedule. No account needed.</p>
+   <p>One passage each morning. No account needed.</p>
    <div id="email-not-ready">Email reminders are being prepared. They are not sending yet.</div>
    <div id="email-public-signup" hidden>
     <form id="follow-daily-form">
      <label for="email-input">Email address</label>
      <input type="email" id="email-input" autocomplete="email" placeholder="you@example.com" required>
-     <div class="email-grid">
+     <fieldset class="email-track"><legend>How do you want to read?</legend>
+      <label><input type="radio" name="email-track" value="together" checked><span><b>With everyone</b><small id="email-together-note">The same passage we’re all reading that day. 7:00 AM Eastern.</small></span></label>
+      <label><input type="radio" name="email-track" value="own"><span><b>At my own pace</b><small>Start at Day 1, at the time you choose.</small></span></label>
+     </fieldset>
+     <div class="email-grid" id="email-own-time" hidden>
       <div><label for="email-hour">Delivery time</label><select id="email-hour">
        <option value="6">6:00 AM</option><option value="7" selected>7:00 AM</option><option value="8">8:00 AM</option><option value="9">9:00 AM</option>
        <option value="10">10:00 AM</option><option value="12">12:00 PM</option><option value="18">6:00 PM</option><option value="20">8:00 PM</option><option value="21">9:00 PM</option>

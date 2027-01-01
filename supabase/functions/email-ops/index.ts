@@ -7,7 +7,7 @@
 import {createClient} from "npm:@supabase/supabase-js@2.110.6";
 import {resend,resendKey,type Call} from "../_shared/resend.ts";
 import {drain,FROM} from "../_shared/deliver.ts";
-import {announcementTemplate,cleanName,readingTemplate,sendDue,setup,sync} from "../_shared/broadcast.ts";
+import {announcementTemplate,cleanName,loadText,readingTemplate,sendDue,setup,sync} from "../_shared/broadcast.ts";
 const env=(k:string)=>Deno.env.get(k)||"";
 const keys=JSON.parse(env("SUPABASE_SECRET_KEYS")||"{}");
 const db=createClient(env("SUPABASE_URL"),keys.default||env("SUPABASE_SERVICE_ROLE_KEY"),{auth:{persistSession:false,autoRefreshToken:false}});
@@ -48,6 +48,7 @@ async function test(call:Call,body:any){
  const check=await call("GET","/segments/"+id+"/contacts?limit=100");
  if(!check.ok||check.data.data.length!==1||check.data.data[0].email.toLowerCase()!==to)throw Error("Test segment must hold only the test address");
  const {data:a}=b.announcement_id?await db.from("follow_circle_announcements").select("circle_id,subject,body,button_label,button_url").eq("id",b.announcement_id).single():{data:null};
+ if(!a&&b.day_no>21)await loadText();
  const t=a?announcementTemplate(a):readingTemplate(b.day_no);
  const made=await call("POST","/broadcasts",{name:"test-"+b.key,segment_id:id,from:FROM,subject:"[Test] "+t.subject,html:t.html,text:t.text});if(!made.ok)throw Error(made.message);
  const sent=await call("POST","/broadcasts/"+made.data.id+"/send",{});if(!sent.ok)throw Error(sent.message);

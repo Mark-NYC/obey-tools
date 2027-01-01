@@ -17,6 +17,10 @@ button{background:#00a468;color:#fff;border:0;border-radius:5px;padding:16px 24p
 button:disabled{opacity:.55;cursor:wait}
 a{color:#007b4e}a:focus-visible,button:focus-visible{outline:3px solid #005d37;outline-offset:3px}
 #message{margin-top:20px;font-size:15px;line-height:1.6}
+#circle{border-top:1px solid #e1eae4;margin-top:32px;padding-top:26px}
+h2{font:700 24px/1.25 Georgia,serif;color:#08301f;margin:0 0 10px}
+.join{display:inline-block;background:#00a468;color:#fff;border-radius:5px;padding:14px 24px;font-weight:700;text-decoration:none}
+button.quiet{display:block;background:none;color:#007b4e;width:auto;padding:12px 0;margin-top:20px;font-size:15px;text-decoration:underline}
 #back{display:inline-block;margin-top:26px;font-size:14px}
 [hidden]{display:none!important}
 </style><script type="module" src="/i18n.js"></script>
@@ -25,9 +29,15 @@ a{color:#007b4e}a:focus-visible,button:focus-visible{outline:3px solid #005d37;o
 <main>
 <div class="eyebrow">FOLLOW DAILY</div>
 <h1 id="heading">Confirming your daily emails…</h1>
-<p id="description">Getting your 365-day journey ready. Your first reading will arrive tomorrow at the time you chose.</p>
+<p id="description">Getting your 365-day journey ready. This takes a second.</p>
 <button id="confirm" type="button" hidden disabled>Try confirmation again</button>
 <p role="status" aria-live="polite" id="message">Securely confirming your subscription…</p>
+<section id="circle" hidden>
+<h2>Want to talk about it?</h2>
+<p>The Follow &amp; Fish 2027 Circle reads the same passage each day and shares what stands out. You’re welcome to join.</p>
+<a class="join" href="/follow-circles.html?invite=8c58288b3b8543a9b4fe158d88c24d2edae8f0741cfe429fb7042aa4b23aa1e9">See the Circle</a>
+</section>
+<button id="own-pace" type="button" class="quiet" hidden>I’d rather go at my own pace</button>
 <a id="back" href="/daily-sos.html#email-reminders">Back to Follow Daily</a>
 </main>
 <script src="/follow-daily-action.js" defer></script>

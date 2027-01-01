@@ -3,7 +3,7 @@
 import type {Call,Reply} from "./resend.ts";
 import {FROM} from "./deliver.ts";
 import {render} from "./announcement.ts";
-import {emailFor} from "./fast21-email.ts";
+import {emailFor,useText} from "./fast21-email.ts";
 
 type Person={email:string;recipient:string;first_name:string;why:string|null;read_token:string|null};
 type Contact={email:string;contact_id:string|null;synced_hash:string|null;segments:string[];stop_token:string};
@@ -26,11 +26,27 @@ export function announcementTemplate(a:{circle_id:string;subject:string;body:str
  if(!html.includes(WHY)||!html.includes(ALL)||!html.includes("stop="+STOP))throw Error("Announcement template lost a merge tag");
  return {subject:a.subject,html,text:m.text+"\nStop all group emails: "+ALL};
 }
+// Days 1-21 are built in. The rest of the year (580 KB) is read from the same files
+// the website uses. If they can't be read the broadcast waits, then the one-to-one sender takes over.
+let loaded=false;
+export async function loadText(get:typeof fetch=fetch){
+ if(loaded)return;
+ const file=async(f:string)=>{
+  const r=await get("https://obey.tools/"+f,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error("Reading text unavailable: HTTP "+r.status);
+  const t=await r.text();return JSON.parse(t.slice(t.indexOf("=",t.indexOf("window."))+1,t.lastIndexOf(";")));
+ };
+ const [readings,books]=await Promise.all([file("daily-sos-readings.js"),file("daily-sos-scripture.js")]);
+ if(readings?.length!==365||!books?.Acts)throw Error("Reading text is incomplete");
+ useText(readings,books);loaded=true;
+}
+const CIRCLE_LINE='<p style="font:15px/1.6 Arial,Helvetica,sans-serif;text-align:center;color:#526259;margin:0 0 30px">Want to talk about it? <a href="https://obey.tools/follow-circles.html?invite=8c58288b3b8543a9b4fe158d88c24d2edae8f0741cfe429fb7042aa4b23aa1e9" style="color:#007b4e;text-decoration:underline">Follow &amp; Fish 2027</a> is reading this today too.</p>';
 export function readingTemplate(day:number){
- const m=emailFor(day,{delivery_id:"",sub_id:"",recipient:"",day_no:day,tz:"",unsubscribe_id:"READTOKEN"},null,true);
+ const fast=day<=21;
+ const m=emailFor(day,{delivery_id:"",sub_id:"",recipient:"",day_no:day,tz:"",unsubscribe_id:"READTOKEN"},null,fast);
  const link=' &nbsp;·&nbsp; <a href="'+ALL+'" style="color:#007b4e;text-decoration:underline">Stop all group emails</a></p>';
- const html=m.html.replaceAll("READTOKEN",READ).replace(/Unsubscribe<\/a><\/p>/,"Unsubscribe</a>"+link);
- if(!html.includes(ALL)||!html.includes("stop="+READ))throw Error("Reading template lost a merge tag");
+ let html=m.html.replaceAll("READTOKEN",READ).replace(/Unsubscribe<\/a><\/p>/,"Unsubscribe</a>"+link);
+ if(!fast){const say=/(Read · Say · Obey · Share<\/p>)/;if(!say.test(html))throw Error("Reading template changed");html=html.replace(say,"$1"+CIRCLE_LINE)}
+ if(!html.includes(ALL)||!html.includes((fast?"stop=":"token=")+READ))throw Error("Reading template lost a merge tag");
  return {subject:m.subject,html,text:m.text.replaceAll("READTOKEN",READ)+"\nStop all group emails: "+ALL};
 }
 
@@ -73,7 +89,7 @@ export async function sync(db:any,call:Call,maxCalls=250){
  const want=new Map<string,Person&{segments:string[]}>();
  for(const a of audiences)for(const p of must(await db.rpc("email_audience_people",{p_audience:a.key}),"Audience") as Person[]){
   const w=want.get(p.email);
-  if(w){w.segments.push(a.segment_id);w.read_token||=p.read_token;w.why||=p.why}else want.set(p.email,{...p,segments:[a.segment_id]});
+  if(w){w.segments.push(a.segment_id);w.read_token||=p.read_token;w.first_name||=p.first_name;w.why||=p.why}else want.set(p.email,{...p,segments:[a.segment_id]});
  }
  let calls=0,changed=0,pending=0;
  const ours=new Set(audiences.map(a=>a.segment_id));
@@ -108,7 +124,7 @@ export async function sync(db:any,call:Call,maxCalls=250){
 }
 
 const FALLBACK_AFTER=30*60e3;
-export async function sendDue(db:any,call:Call,now=()=>Date.now()){
+export async function sendDue(db:any,call:Call,now=()=>Date.now(),load=loadText){
  const b=must(await db.rpc("email_claim_broadcast"),"Claiming a broadcast")?.[0] as Broadcast|undefined;
  if(!b)return null;
  const set=async(row:Record<string,unknown>)=>must(await db.from("email_broadcasts").update(row).eq("key",b.key),"Saving broadcast");
@@ -133,7 +149,7 @@ export async function sendDue(db:any,call:Call,now=()=>Date.now()){
   }
   let t;
   if(b.announcement_id)t=announcementTemplate(must(await db.from("follow_circle_announcements").select("circle_id,subject,body,button_label,button_url").eq("id",b.announcement_id).single(),"Announcement"));
-  else t=readingTemplate(b.day_no!);
+  else{if(b.day_no!>21)await load();t=readingTemplate(b.day_no!)}
   if(!b.resend_id){
    // Find a draft left by a run that died before saving its id.
    b.resend_id=(await list(call,"/broadcasts")).find(x=>x.name===b.key&&x.status==="draft")?.id

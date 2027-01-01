@@ -1,5 +1,6 @@
 // Follow Daily email-only opt-in. No password, account, or magic-link login.
-const endpoint='https://mjiswwujcsmayuytoaul.supabase.co/functions/v1/daily-sos-delivery';
+const functions='https://mjiswwujcsmayuytoaul.supabase.co/functions/v1/';
+const endpoint=functions+'daily-sos-delivery',signup=functions+'follow-daily';
 const $=id=>document.getElementById(id);
 const card=$('email-reminders');
 const REQUESTED_KEY='obeytools:sos-email:requested:v1',DISMISS_KEY='obeytools:sos-email:nudge-dismissed:v1';
@@ -13,6 +14,19 @@ if(card){
  try{for(const z of Intl.supportedValuesOf('timeZone'))zones.add(z)}catch{}
  for(const z of [...zones].sort()){const o=document.createElement('option');o.value=z;o.textContent=z.replaceAll('_',' ');tz.append(o)}
  tz.value=zone;
+ // "With everyone" is one shared email at 7:00 AM Eastern; only your own pace has a time to choose.
+ const track=()=>card.querySelector('input[name="email-track"]:checked')?.value||'together';
+ const showTrack=()=>{$('email-own-time').hidden=track()!=='own'};
+ for(const r of card.querySelectorAll('input[name="email-track"]'))r.addEventListener('change',showTrack);
+ showTrack();
+ const sharedTime=(()=>{
+  const now=new Date(),at=z=>new Intl.DateTimeFormat('en-US',{timeZone:z,hour:'numeric',minute:'2-digit'});
+  // The moment it is next 7:00 AM in New York, shown on this person's clock.
+  const ny=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',hour:'numeric',minute:'numeric'}).formatToParts(now).map(p=>[p.type,+p.value]));
+  const seven=new Date(now.getTime()+((7-ny.hour+24)%24*60-ny.minute)*60e3),local=at(zone).format(seven);
+  return '7:00 AM Eastern'+(local.replace(/\s/g,' ')==='7:00 AM'?'':' ('+local+' your time)');
+ })();
+ $('email-together-note').textContent='The same passage we’re all reading that day. '+sharedTime+'.';
  const feedback=message=>{status.textContent=message};
  let ready=false,busy=false;
  try{const r=await fetch(endpoint+'/health',{cache:'no-store'});ready=r.ok&&!!(await r.json()).ready}catch{}
@@ -23,9 +37,9 @@ if(card){
  // One request path for the footer form and the after-finishing prompt.
  // Resolves to 'ok', 'limited' or 'failed'. Delivery still needs the
  // one-click confirmation from the inbox (double opt-in).
- async function subscribe(email,timezone,sendHour){
+ async function subscribe(email,track,timezone,sendHour){
   try{
-   const res=await fetch(endpoint+'/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,timezone,sendHour})});
+   const res=await fetch(signup+'/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,track,timezone,sendHour})});
    if(res.status===429)return 'limited';
    if(!res.ok)return 'failed';
    try{localStorage.setItem(REQUESTED_KEY,'1')}catch{}
@@ -38,9 +52,9 @@ if(card){
   const email=$('email-input').value.trim();
   if(!valid(email)){feedback('Enter a valid email address.');return}
   busy=true;button.disabled=true;feedback('Sending your confirmation email…');
-  const r=await subscribe(email,tz.value,Number(hour.value));
+  const r=await subscribe(email,track(),tz.value,Number(hour.value));
   if(r==='limited')feedback('Too many requests. Please try again later.');
-  else if(r==='ok'){feedback('Check your inbox. Tap Confirm Daily Emails to start your journey. No account needed.');button.textContent='Confirmation email requested'}
+  else if(r==='ok'){feedback('Check your inbox. Tap Confirm Daily Emails to start. No account needed.');button.textContent='Confirmation email requested'}
   else feedback('Could not send your confirmation. Please try again.');
   busy=false;button.disabled=false;
  });
@@ -61,7 +75,7 @@ if(card){
   const go=document.createElement('button');go.type='submit';go.textContent='Email me each morning';
   row.append(input,go);
   const note=document.createElement('p');note.className='email-nudge-note';note.setAttribute('role','status');
-  note.textContent='7:00 AM your time. Confirm from your inbox. Unsubscribe anytime.';
+  note.textContent='The passage everyone is reading, '+sharedTime+'. Prefer your own pace? You can switch when you confirm.';
   const later=document.createElement('button');later.type='button';later.className='email-nudge-later';later.textContent='Not now';
   later.addEventListener('click',()=>{try{localStorage.setItem(DISMISS_KEY,new Date().toDateString())}catch{}wrap.remove()});
   wrap.append(head,row,note,later);
@@ -69,7 +83,7 @@ if(card){
    ev.preventDefault();const email=input.value.trim();
    if(!valid(email)){note.textContent='Enter a valid email address.';input.focus();return}
    go.disabled=true;note.textContent='Sending your confirmation email…';
-   const r=await subscribe(email,zone,7);
+   const r=await subscribe(email,'together',zone,7);
    if(r==='ok'){row.remove();later.remove();head.textContent='Almost there.';note.textContent='Check your inbox and tap Confirm Daily Emails. The first passage arrives the next morning.'}
    else{go.disabled=false;note.textContent=r==='limited'?'Too many requests. Please try again later.':'Could not send your confirmation. Please try again.'}
   });

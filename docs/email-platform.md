@@ -9,7 +9,8 @@ Shared email goes out as Resend Broadcasts. Everything personal goes one-to-one 
 | Missed-day and leader reminders | One-to-one, normal |
 | Invitations | One-to-one, bulk |
 | Circle replies, mentions, encouragement, weekly digest | No email. On screen and phone notifications only (`20261231120000_circle_social.sql`) |
-| Personal Daily SOS, readings after Day 21 | One-to-one, own sender, budget enforced in `sos_claim_due` / `fast21_reading_claim` |
+| Follow Daily, **with everyone** (`track=together`), from Day 22 | Broadcast, on the same Resend list the 21 days used |
+| Follow Daily, **own pace** (`track=own`), and "with everyone" before Day 22 | One-to-one, own sender, budget enforced in `sos_claim_due` |
 | Passwords and sign-in links | Supabase Auth. Counted in the budget, not controlled by it |
 
 **Allowance.** `email_runtime` holds the caps (100/day, 3,000/month) and the essential reserve (25/day, 300/month). Days reset at 00:00 UTC. Bulk stops first, then normal; essential can use everything. A quota error pauses all sending until the reset; a rate limit is waited out. Nothing is dropped: messages end as `sent`, `failed` or `expired`, with the reason, on `/email.html`.
@@ -19,6 +20,18 @@ Shared email goes out as Resend Broadcasts. Everything personal goes one-to-one 
 **Never twice, never missed.** While a broadcast owns an email the original sender waits. If the broadcast can't be sent within 30 minutes (45 if the worker is dead) the original sender takes over. If Resend's answer to "send" was lost, the worker asks Resend before doing anything else. If Resend can't confirm either way, the email is held rather than risk a duplicate, and `/email.html` shows it.
 
 **Add another list.** Insert a row in `email_audiences` with `source='circle_announcements'` and the Circle's id. Its future announcements become broadcasts. The free plan may allow only 3 segments; two are lists and one is Resend's default "General", which test sends borrow.
+
+## Follow Daily with everyone
+
+January 1, 2027 is Day 1, sent at 7:00 AM Eastern, the same calendar as the Follow & Fish 2027 Circle. It is the default choice on the website sign-up. Everyone subscribed before it launched, and sign-ups from iOS 1.2.0 and earlier, stay on their own pace.
+
+- Sign-up, confirm and preferences: `follow-daily` function. `daily-sos-delivery` still sends the one-to-one readings and serves the older form.
+- Switching to "with everyone" saves a person's own day and hour; switching back picks up there. Missed days are skipped, not sent late.
+- Rise & Shine readers who choose "keep going" move to this list for Day 22. Those who don't get nothing more.
+- `email-ops` reads Days 22–365 from `obey.tools/daily-sos-readings.js` and `daily-sos-scripture.js` at send time. If it can't, the one-to-one sender takes over after 30 minutes.
+- The plan ends December 31, 2027. After that, new sign-ups get their own pace until a 2028 calendar is added.
+
+To launch: apply `supabase/migrations/20270101160000_follow_daily_together.sql`, deploy `follow-daily` and `email-ops` (both `verify_jwt=false`, with their `../_shared` files), then merge the website.
 
 ## Rollout
 

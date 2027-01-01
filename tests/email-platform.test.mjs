@@ -74,6 +74,7 @@ test.before(()=>{
  file('supabase/migrations/20261226130954_fast21_reading_track.sql')
  file('supabase/migrations/20261231000858_email_platform.sql')
  file('supabase/migrations/20261231000858_email_platform.sql') // safe to run twice
+ file('supabase/migrations/20270101160000_follow_daily_together.sql');file('supabase/migrations/20270101160000_follow_daily_together.sql')
  psql(`update public.sos_email_runtime set enabled=true;
  delete from public.follow_circle_members where circle_id='${CIRCLE}';
  insert into public.follow_circle_members(circle_id,user_id,display_name,role,joined_at) values('${CIRCLE}','11111111-1111-4111-8111-111111111111','Alice <b>{{{x}}}','steward',now()-interval '9 days'),('${CIRCLE}','22222222-2222-4222-8222-222222222222','Bob','member',now()-interval '9 days');
@@ -214,6 +215,83 @@ test('only listed admins can open the dashboard, and tables are closed to the br
  const d=JSON.parse(as(alice,'select public.email_dashboard()'));assert.ok(d.budget&&d.broadcasts.length);assert.doesNotMatch(JSON.stringify(d),/stopped@example/)
  for(const t of ['email_messages','email_contacts','email_runtime'])assert.throws(()=>as(alice,'select * from public.'+t))
  for(const f of ["email_apply_unsubscribe('a@b.c')","email_audience_people('rise-shine-2027')",'email_plan_broadcasts()'])assert.throws(()=>as(alice,'select public.'+f))
+})
+// Follow Daily "together". The database clock is replaced to move through the year.
+const clock=t=>psql(`create or replace function public.follow_daily_now() returns timestamptz language sql stable set search_path='' as $$ select timestamptz '${t}' $$`)
+const signUp=(email,track,hour=7)=>{const k=one(`insert into public.sos_email_pending(email,timezone,send_hour,track) values('${email}','America/Chicago',${hour},'${track}') on conflict(email) do update set track=excluded.track,send_hour=excluded.send_hour returning confirmation_token`);return JSON.parse(one(`select public.follow_daily_confirm('${k}')`))}
+const sub=e=>rows(`select * from public.sos_email_subscriptions where email='${e}'`)[0]
+const claim=()=>rows('select * from public.sos_claim_due(50)').filter(r=>/^tg-/.test(r.recipient)).map(r=>[r.recipient,r.day_no,r.delivery_id])
+const clean=x=>x.map(r=>r.slice(0,2)).sort()
+const local=f=>async u=>new Response(fs.readFileSync(R(u.split('/').at(-1)),'utf8'))
+test('together: same day for everyone at 7 AM Eastern; own pace starts at Day 1; each keeps its place',()=>{
+ psql("update public.email_runtime set daily_cap=1000,blocked_until=null;update public.sos_email_runtime set daily_limit=1000,max_per_run=100")
+ clock('2027-01-05 15:00Z')
+ const a=signUp('tg-a@example.test','together'),o=signUp('tg-own@example.test','own',9)
+ assert.equal(a.track,'together');assert.equal(a.day,6);assert.equal(new Date(a.next_send_at).toISOString(),'2027-01-06T12:00:00.000Z')
+ assert.equal(o.day,1);assert.equal(sub('tg-own@example.test').send_hour,9)
+ assert.equal(one("select coalesce(public.follow_daily_confirm(gen_random_uuid())::text,'none')"),'none')
+ assert.deepEqual(claim(),[],'nothing today');clock('2027-01-06 11:59Z');assert.deepEqual(claim(),[],'not before 7 AM')
+ clock('2027-01-06 12:01Z');const c=claim();assert.deepEqual(clean(c),[['tg-a@example.test',6]])
+ psql(`select public.sos_mark_sent('${c[0][2]}','x')`);assert.deepEqual(claim(),[],'once a day')
+ clock('2027-01-09 13:00Z');assert.deepEqual(clean(claim()),[['tg-a@example.test',9]],'missed days are skipped, not piled up')
+ // Before 7 AM Eastern, today's reading is still ahead.
+ clock('2027-01-10 07:00Z');assert.equal(signUp('tg-night@example.test','together').day,10)
+})
+test('switching tracks keeps your own place and never blocks a day',()=>{
+ clock('2027-01-10 15:00Z')
+ psql("update public.sos_email_subscriptions set next_day=12 where email='tg-own@example.test';insert into public.sos_email_deliveries(subscription_id,day_no,status,sent_at) select id,11,'sent',now() from public.sos_email_subscriptions where email='tg-own@example.test'")
+ const k=sub('tg-own@example.test').unsubscribe_token,m=x=>JSON.parse(one(`select public.follow_daily_manage('${k}',${x})`))
+ let r=m("p_track=>'together'");assert.deepEqual([r.track,r.nextDay,r.ownDay],['together',11,12])
+ clock('2027-01-11 12:01Z');const c=claim().find(x=>x[0]==='tg-own@example.test');assert.equal(c[1],11,'even a day already read alone');psql(`select public.sos_mark_sent('${c[2]}','x')`)
+ r=m("p_track=>'own'");assert.deepEqual([r.track,r.nextDay],['own',12]);assert.equal(sub('tg-own@example.test').send_hour,9)
+ r=m("p_status=>'paused'");assert.equal(r.status,'paused');clock('2027-01-15 12:01Z');assert.ok(!claim().some(x=>x[0]==='tg-own@example.test'))
+ assert.equal(m("p_status=>'active'").nextDay,12)
+})
+test('Rise & Shine readers get one copy, and "keep going" moves them to the shared list',()=>{
+ psql(`insert into public.follow_circle_guests(circle_id,email,first_name,status,confirmed_at) values('${CIRCLE}','tg-fast@example.test','Fay','confirmed',now()),('${CIRCLE}','tg-done@example.test','Don','confirmed',now());
+ insert into public.fast21_reading_subscriptions(guest_id) select id from public.follow_circle_guests where email in('tg-fast@example.test','tg-done@example.test')`)
+ clock('2027-01-19 15:00Z');signUp('tg-fast@example.test','together');clock('2027-01-20 12:01Z')
+ assert.ok(!claim().some(x=>x[0]==='tg-fast@example.test'),'the fast email already has this reading')
+ psql("delete from public.sos_email_subscriptions where email='tg-fast@example.test'")
+ clock('2027-01-21 15:00Z');psql("update public.fast21_reading_subscriptions s set continued_at=now() from public.follow_circle_guests g where g.id=s.guest_id and g.email='tg-fast@example.test'")
+ assert.deepEqual([sub('tg-fast@example.test').track,sub('tg-fast@example.test').next_day],['together',22])
+ assert.equal(rows("select * from public.fast21_reading_claim('2027-01-22 12:05Z',40)").length,0)
+ assert.equal(sub('tg-done@example.test'),undefined,'no reply means no more emails')
+})
+test('from Day 22 everyone reading together gets one broadcast, outside the daily allowance',async()=>{
+ const A="'rise-shine-2027-readings'",people=()=>rows(`select * from public.email_audience_people(${A})`).map(p=>p.email).sort()
+ clock('2027-01-21 15:00Z');assert.ok(people().includes('tg-done@example.test'));assert.ok(!people().includes('tg-a@example.test'))
+ one('select public.email_plan_broadcasts()');assert.equal(one("select string_agg(key,',' order by day_no) from public.email_broadcasts where day_no>21"),[22,23,24,25,26,27,28].map(d=>'follow-daily-'+d).join())
+ clock('2027-01-22 12:01Z');assert.deepEqual(people(),['tg-a@example.test','tg-fast@example.test','tg-night@example.test'])
+ const arrive=(d,ago='1 minute')=>psql(`update public.email_broadcasts set send_at=now()-interval '${ago}' where key='follow-daily-${d}'`)
+ arrive(22);assert.deepEqual(claim().filter(x=>x[0]!=='tg-own@example.test'),[],'the broadcast owns it')
+ const used=one("select public.email_used_since(now()-interval '1 day')"),load=()=>B.loadText(local())
+ const r=await B.sendDue(db,S.call,()=>Date.now(),load);assert.equal(r.sent,3,JSON.stringify(r))
+ assert.equal(one("select public.email_used_since(now()-interval '1 day')"),used)
+ const got=S.delivered.filter(d=>d.key==='follow-daily-22');assert.equal(got.length,3)
+ for(const d of got){assert.match(d.html,/FOLLOW DAILY &nbsp;·&nbsp; DAY 22 OF 365/);assert.match(d.html,new RegExp('follow-daily-manage\\.html\\?token='+sub(d.to).unsubscribe_token));assert.match(d.html,/Follow &amp; Fish 2027/);assert.doesNotMatch(d.html+d.text,/\{\{\{|READTOKEN/)}
+ assert.equal(sub('tg-a@example.test').next_day,23);assert.deepEqual(claim().filter(x=>x[0]!=='tg-own@example.test'),[])
+ // Signed up after the list was sent: tomorrow, not twice today.
+ clock('2027-01-22 12:20Z');assert.equal(signUp('tg-late@example.test','together').day,23)
+ // Website text unavailable: waits, then the one-to-one sender takes over.
+ clock('2027-01-23 12:01Z');arrive(23);const broken=async()=>{throw Error('Reading text unavailable')}
+ assert.match((await B.sendDue(db,S.call,()=>Date.now(),broken)).error,/unavailable/);assert.deepEqual(claim().filter(x=>x[0]!=='tg-own@example.test'),[])
+ psql("update public.email_broadcasts set lease_until=null where key='follow-daily-23'");arrive(23,'31 minutes')
+ assert.equal((await B.sendDue(db,S.call,()=>Date.now(),broken)).fallback,true)
+ assert.deepEqual(clean(claim()).filter(x=>x[0]!=='tg-own@example.test'),['a','fast','late','night'].map(n=>['tg-'+n+'@example.test',23]))
+})
+test('unsubscribing from the broadcast stops the shared emails; stopping the fast does too',async()=>{
+ S.contacts.get('tg-night@example.test').unsubscribed=true;await B.sync(db,S.call);assert.equal(sub('tg-night@example.test').status,'stopped')
+ psql("update public.fast21_reading_subscriptions s set stopped_at=now(),continued_at=null from public.follow_circle_guests g where g.id=s.guest_id and g.email='tg-fast@example.test'")
+ assert.equal(sub('tg-fast@example.test').status,'stopped');assert.equal(sub('tg-own@example.test').status,'active')
+})
+test('the year ends cleanly and every day has a reading',async()=>{
+ clock('2027-12-31 12:01Z');const c=claim().find(x=>x[0]==='tg-a@example.test');assert.equal(c[1],365);psql(`select public.sos_mark_sent('${c[2]}','x')`);assert.equal(sub('tg-a@example.test').status,'completed')
+ assert.equal(signUp('tg-2028@example.test','together').track,'own','no shared plan after December 31')
+ await B.loadText(local());for(let d=22;d<=365;d++)assert.ok(B.readingTemplate(d).html.length>3000,'day '+d)
+})
+test('browsers cannot call the new functions',()=>{
+ for(const f of ['follow_daily_confirm(gen_random_uuid())','follow_daily_manage(gen_random_uuid())'])for(const r of ['anon','authenticated'])assert.throws(()=>psql(`set role ${r};select public.${f}`))
 })
 test('reading template is generated from the live sender and is current',()=>{
  assert.equal(fs.readFileSync(R('supabase/functions/_shared/fast21-email.ts'),'utf8'),build());for(let d=1;d<=21;d++)assert.ok(B.readingTemplate(d).html.length>3000)
